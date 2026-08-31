@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>中宇产能表生成器</title>
+  <script src="https://unpkg.com/vue@3.4/dist/vue.global.prod.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/element-plus@2.7/dist/index.css">
+  <script src="https://unpkg.com/element-plus@2.7/dist/index.full.min.js"></script>
+  <style>
+    body { margin: 0; font-family: 'Microsoft YaHei', sans-serif; background: #f5f7fa; }
+    .header { background: #1a1a2e; color: #fff; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: 18px; margin: 0; font-weight: 500; }
+    .header .date { font-size: 13px; color: #889; }
+    .main { max-width: 1100px; margin: 20px auto; padding: 0 20px; }
+    .card { background: #fff; border-radius: 6px; padding: 18px 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .card h3 { margin: 0 0 12px; font-size: 15px; color: #303133; border-left: 3px solid #409eff; padding-left: 10px; }
+    .file-ok { color: #67c23a; }
+    .file-warn { color: #e6a23c; }
+    .file-miss { color: #909399; }
+    .tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; margin-right: 6px; }
+    .tag-y { background: #fdf6ec; color: #e6a23c; }
+    .tag-r { background: #fef0f0; color: #f56c6c; }
+    .tag-g { background: #f0f9eb; color: #67c23a; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .row > .half { flex: 1; min-width: 340px; }
+    .num { font-size: 28px; font-weight: 600; color: #303133; }
+    .num-label { font-size: 12px; color: #909399; margin-top: 2px; }
+    .stat-block { text-align: center; padding: 12px; border-radius: 4px; background: #fafafa; min-width: 80px; }
+    .warn-box { background: #fdf6ec; border: 1px solid #faecd8; border-radius: 4px; padding: 10px 14px; margin: 10px 0; font-size: 13px; color: #e6a23c; }
+    .ok-box { background: #f0f9eb; border: 1px solid #e1f3d8; border-radius: 4px; padding: 10px 14px; margin: 10px 0; font-size: 13px; color: #67c23a; }
+    .err-box { background: #fef0f0; border: 1px solid #fde2e2; border-radius: 4px; padding: 10px 14px; margin: 10px 0; font-size: 13px; color: #f56c6c; }
+    .el-button--primary { background: #409eff; }
+    .source-hint { font-size: 11px; color: #909399; cursor: help; border-bottom: 1px dashed #c0c4cc; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>中宇产能表生成器</h1>
+    <span class="date">目标日期: {{ targetDate || (previewData && previewData.target_date) || '自动(取MES最新一天)' }}</span>
+  </div>
+  <div class="main">
+
+    <div style="background:#f0f9eb;border:1px solid #e1f3d8;border-radius:4px;padding:8px 16px;margin-bottom:16px;font-size:13px;color:#303133;">
+      ① 把当天 MES、QLBG、涂印邮件表、前一天产能表放进 <code>inbox/</code> →
+      ② 点「预览」确认 →
+      ③ 点「生成」,去 <code>outbox/</code> 取表 →
+      ④ 补齐仍需手填的格子
+    </div>
+
+    <!-- ① 扫描区 -->
+    <div class="card">
+      <h3>① 识别到的文件</h3>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <el-button type="primary" size="small" @click="scan" :loading="scanning">
+          {{ scanning ? '扫描中…' : '重新扫描' }}
+        </el-button>
+        <span v-if="scanError" style="color:#f56c6c;font-size:13px;">{{ scanError }}</span>
+      </div>
+      <div v-if="scanResult && scanResult.ok" style="display:flex;gap:12px;flex-wrap:wrap;">
+        <div v-for="f in scanResult.files" :key="f.name" class="stat-block" style="flex:1;min-width:180px;">
+          <div><span :class="f.role==='UNKNOWN'?'file-warn':'file-ok'" style="font-size:15px;">{{ f.role==='UNKNOWN' ? '⚠' : '✓' }}</span> {{ f.name }}</div>
+          <div class="num-label">{{ f.label }} · {{ (f.size/1024).toFixed(0) }} KB</div>
+        </div>
+      </div>
+      <div v-if="scanResult && scanResult.missing && scanResult.missing.length" class="warn-box">
+        缺少: {{ scanResult.missing.join('、') }}
+      </div>
+      <div v-if="scanResult && scanResult.inferred_target_date" style="background:#f0f9eb;border-radius:4px;padding:6px 12px;margin-top:6px;font-size:13px;color:#303133;">
+        将生成 <b>{{ scanResult.inferred_target_date }}</b> 的总表(取自 MES 最新投产日)
+      </div>
+    </div>
+
+    <!-- ②③ 预览区(点击预览后出现) -->
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+      <span style="font-size:14px;color:#303133;white-space:nowrap;">目标日期:</span>
+      <el-date-picker v-model="targetDate" type="date" value-format="YYYY-MM-DD"
+                      placeholder="自动(取 MES 最新一天)" clearable style="width:200px;" />
+      <span v-if="!targetDate" style="font-size:12px;color:#909399;">不选则取 MES 最新投产日</span>
+    </div>
+
+    <div class="row">
+      <div class="half">
+        <div class="card">
+          <h3>② 订单明细变化</h3>
+          <div v-if="previewData" class="row">
+            <div class="stat-block"><div class="num">{{ previewData.合并统计?.刷新 || 0 }}</div><div class="num-label">刷新(QLBG→总表)</div></div>
+            <div class="stat-block"><div class="num">{{ previewData.合并统计?.新增 || 0 }}</div><div class="num-label">新增(QLBG独有)</div></div>
+            <div class="stat-block"><div class="num">{{ previewData.合并统计?.保留 || 0 }}</div><div class="num-label">保留(总表独有)</div></div>
+          </div>
+          <div v-else class="num-label" style="padding:20px 0;">点击「预览」查看</div>
+          <div v-if="previewData && previewData.合并统计?.产量空白" class="warn-box">
+            ⚠ {{ previewData.合并统计.产量空白 }} 处「预计产量」在QLBG有值但总表为空,已暂留空,请核实
+          </div>
+        </div>
+      </div>
+      <div class="half">
+        <div class="card">
+          <h3>③ 日考核 {{ targetDate || (previewData && previewData.target_date) || '—' }} 将写入</h3>
+          <div v-if="previewData && previewData.日考核写入">
+            <div class="row">
+              <div v-for="(val, dept) in previewData.日考核写入" :key="dept" class="stat-block">
+                <div class="num">{{ val }}</div>
+                <div>
+                  <span class="tag" :class="val >= getTarget(dept) ? 'tag-g' : 'tag-r'">{{ val >= getTarget(dept) ? '达标' : '未达标' }}</span>
+                  <span class="source-hint" :title="getSource(dept)">源</span>
+                </div>
+                <div class="num-label">{{ dept }} (目标{{ getTarget(dept) }})</div>
+              </div>
+            </div>
+            <div v-if="previewData.手填待办 && previewData.手填待办.length" class="warn-box" style="margin-top:10px;">
+              仍需手填 {{ previewData.手填待办.length }} 项:
+              <ul style="margin:4px 0 0;padding-left:18px;">
+                <li v-for="item in previewData.手填待办" :key="item.内容">
+                  {{ item.区域 }} — {{ item.内容 }}
+                  <span style="font-size:11px;color:#909399;">({{ item.原因 }})</span>
+                </li>
+              </ul>
+            </div>
+            <div v-if="previewData.警告 && previewData.警告.length" class="warn-box" style="margin-top:8px;">
+              <div v-for="w in previewData.警告" :key="w">⚠ {{ w }}</div>
+            </div>
+          </div>
+          <div v-else class="num-label" style="padding:20px 0;">点击「预览」查看</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ④ 操作区 -->
+    <div class="card">
+      <h3>④ 操作</h3>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <el-button type="info" plain @click="doPreview" :loading="previewing" :disabled="!hasFiles">
+          预览(只算不写)
+        </el-button>
+        <el-button type="primary" @click="doGenerate" :loading="generating" :disabled="!hasFiles">
+          生成总表
+        </el-button>
+        <el-button v-if="result" @click="result=null">清除结果</el-button>
+      </div>
+
+      <!-- 结果 -->
+      <div v-if="result && result.success" class="ok-box" style="margin-top:10px;">
+        ✓ 生成成功! 产出: <code>{{ result.output_path }}</code>
+        <div style="margin-top:4px;font-size:12px;">备份在 {{ result.写入详情?.backup_path }}</div>
+        <div style="margin-top:4px;font-size:12px;">自检: 公式{{ result.写入详情?.check?.公式数 || '?' }}个, 订单明细{{ result.写入详情?.check?.['订单明细行数'] || '?' }}行</div>
+      </div>
+      <div v-else-if="result && !result.success" class="err-box" style="margin-top:10px;">
+        ✗ 生成失败: {{ result.error }}
+      </div>
+      <div v-if="result && result.警告 && result.警告.length" class="warn-box" style="margin-top:10px;">
+        <div v-for="w in result.警告" :key="w">⚠ {{ w }}</div>
+      </div>
+
+      <div v-if="reports.length" style="margin-top:14px;">
+        <div style="font-size:13px;color:#909399;margin-bottom:6px;">历史产出:</div>
+        <div v-for="r in reports" :key="r.name" style="font-size:12px;padding:2px 0;">
+          <a :href="'/api/report/'+r.name" style="color:#409eff;">{{ r.name }}</a>
+          <span style="color:#909399;">({{ new Date(r.modified).toLocaleString('zh') }})</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const { createApp, ref, reactive, onMounted } = Vue;
+const { ElMessage } = ElementPlus;
+
+createApp({
+  setup() {
+    const targetDate = ref('');
+    const scanning = ref(false); const scanResult = ref(null); const scanError = ref('');
+    const previewing = ref(false); const previewData = ref(null);
+    const generating = ref(false); const result = ref(null);
+    const reports = ref([]);
+    const hasFiles = ref(false);
+
+    const targets = { SP组装:5000, BC组装:1400, LP组装:800, 涂装:7500 };
+    const sources = { SP组装:'MES投产→SP各线当班完工', BC组装:'MES投产→BC各线当班完工', LP组装:'MES投产→LP各线当班完工', 涂装:'涂印邮件表→涂装转料K/N列' };
+
+    async function scan() {
+      scanning.value = true; scanError.value = '';
+      try { const r = await fetch('/api/scan'); const d = await r.json(); scanResult.value = d; hasFiles.value = d.ok; if (!d.ok) scanError.value = d.error || '扫描失败'; }
+      catch(e) { scanError.value = e.message; }
+      finally { scanning.value = false; }
+    }
+
+    async function doPreview() {
+      previewing.value = true;
+      try { const r = await fetch(targetDate.value ? '/api/preview?target='+targetDate.value : '/api/preview', {method:'POST'}); previewData.value = await r.json(); }
+      catch(e) { ElMessage.error('预览失败: '+e.message); }
+      finally { previewing.value = false; }
+    }
+
+    async function doGenerate() {
+      generating.value = true;
+      try {
+        const r = await fetch(targetDate.value ? '/api/generate?target='+targetDate.value : '/api/generate', {method:'POST'});
+        const d = await r.json(); result.value = d;
+        if (d.success) { ElMessage.success('生成成功!'); loadReports(); }
+        else { ElMessage.error('生成失败: '+d.error); }
+      }
+      catch(e) { ElMessage.error('生成失败: '+e.message); }
+      finally { generating.value = false; }
+    }
+
+    async function loadReports() {
+      try { const r = await fetch('/api/reports'); const d = await r.json(); reports.value = d.files || []; }
+      catch(e) {}
+    }
+
+    onMounted(() => { scan(); loadReports(); });
+
+    return { targetDate, scanning, scanResult, scanError, previewing, previewData, generating, result, reports, hasFiles, scan, doPreview, doGenerate, targets, sources, getTarget: (d) => targets[d]||'?', getSource: (d) => sources[d]||'' };
+  }
+}).use(ElementPlus).mount('#app');
+</script>
+</body>
+</html>

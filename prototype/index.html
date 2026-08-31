@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日考核自动聚合工具 · 实数据版</title>
+<style>
+:root{
+  --primary:#3B6FE0;--primary-dark:#2E5BC4;--primary-light:#EAF1FD;
+  --success:#22A06B;--success-light:#E7F6EF;--warning:#D9822B;--warning-light:#FCF1E3;
+  --danger:#D64545;--danger-light:#FCEBEB;--purple:#6B4FC4;--purple-light:#F0EBFC;
+  --cyan:#2B8A8A;--cyan-light:#E6F4F4;--gray:#7A8494;--gray-light:#F1F3F6;
+  --text:#1F2733;--text-2:#566070;--text-3:#9AA4B2;--border:#E3E8F0;--bg:#F7F8FA;
+  --band:#EDF1F6;--card:#FFFFFF;--radius:4px;
+  --shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
+  --shadow-lg:0 12px 32px rgba(16,24,40,.16);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --sidebar-bg:#FFFFFF;--sidebar-border:#E3E8F0;
+  --sidebar-text-2:#566070;--sidebar-text-3:#9AA4B2;--sidebar-text-strong:#1F2733;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:var(--font);font-size:14px;color:var(--text);background:var(--bg);line-height:1.6;font-variant-numeric:tabular-nums}
+button{font-family:inherit;cursor:pointer}
+select,input{font-family:inherit;font-size:14px;color:var(--text)}
+a{color:var(--primary);text-decoration:none;cursor:pointer}
+
+#app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:228px;flex:none;background:var(--sidebar-bg);border-right:1px solid var(--sidebar-border);color:var(--sidebar-text-2);display:flex;flex-direction:column}
+.logo{display:flex;align-items:center;gap:10px;padding:18px 16px 16px;border-bottom:1px solid var(--sidebar-border)}
+.logo-icon{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#4E8AF4,#2E5BC4);display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+.logo-icon svg{width:22px;height:22px}
+.logo-text{display:flex;flex-direction:column;line-height:1.25}
+.logo-text strong{color:var(--sidebar-text-strong);font-size:15px;letter-spacing:.5px}
+.logo-text span{font-size:10.5px;color:var(--sidebar-text-3)}
+.menu{flex:1;overflow-y:auto;padding:10px 10px 20px}
+.menu-group{font-size:11px;color:var(--sidebar-text-3);padding:14px 10px 6px;letter-spacing:1px;display:flex;align-items:center;gap:6px}
+.menu-group .mg-dot{width:6px;height:6px;border-radius:50%;background:#4E8AF4;flex:none}
+.menu-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;margin-bottom:2px;cursor:pointer;color:var(--sidebar-text-2);font-size:13.5px;transition:background .15s,color .15s}
+.menu-item:hover{background:#F1F5FB;color:var(--text)}
+.menu-item.active{background:var(--primary-light);color:var(--primary)}
+.menu-item .mi-icon{width:20px;height:20px;display:flex;align-items:center;justify-content:center}
+.menu-item .mi-icon svg{width:18px;height:18px}
+.sidebar-foot{padding:12px 16px;font-size:11px;border-top:1px solid var(--sidebar-border);line-height:1.6}
+.sidebar-user{display:flex;align-items:center;gap:8px;font-size:12px}
+.sidebar-user .su-avatar{width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+.sidebar-user .su-name{color:var(--sidebar-text-strong);font-weight:600}
+.sidebar-user .su-role{color:var(--sidebar-text-3)}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:58px;flex:none;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 22px;gap:12px}
+.topbar-left{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.crumb{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:6px}
+.crumb .sep{color:var(--text-3)}
+.crumb .cur{color:var(--text);font-weight:600}
+.topbar-right{display:flex;align-items:center;gap:12px;flex:none}
+.live-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 10px;border-radius:20px;background:var(--success-light);color:var(--success);font-weight:600;white-space:nowrap}
+.live-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.clock-wrap{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:4px 12px;flex:none}
+.clock-wrap svg{width:14px;height:14px;color:var(--text-3)}
+.clock-text{font-size:12.5px;color:var(--text-2);font-variant-numeric:tabular-nums}
+
+.view{flex:1;overflow-y:auto;padding:24px 24px 40px}
+.page{max-width:1180px;margin:0 auto}
+.page-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:16px;flex-wrap:wrap}
+.page-title{font-size:20px;font-weight:700;display:flex;align-items:center;gap:8px}
+.page-title svg{width:20px;height:20px;color:var(--primary)}
+.page-sub{font-size:13px;color:var(--text-3);margin-top:3px}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px}
+.card-hd{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.card-hd .ch-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card-hd .ch-title svg{width:16px;height:16px;color:var(--text-2)}
+.card-bd{padding:16px 20px}
+
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.stat .s-label{font-size:12px;color:var(--text-2);display:flex;align-items:center;gap:6px}
+.stat .s-label svg{width:14px;height:14px}
+.stat .s-value{font-size:24px;font-weight:700}
+.stat .s-note{font-size:11.5px;color:var(--text-3)}
+
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:12px;color:var(--text-2);font-weight:600}
+.input{height:36px;border:1px solid var(--border);border-radius:4px;background:#fff;color:var(--text);font-size:13.5px;padding:0 10px;outline:none;min-width:150px}
+.input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(59,111,224,.12)}
+
+.table{width:100%;border-collapse:collapse;font-size:13.5px}
+.table th{background:var(--band);color:var(--text-2);text-align:left;padding:10px 12px;font-weight:600;font-size:12px}
+.table td{padding:11px 12px;border-top:1px solid var(--border)}
+.table tbody tr:hover{background:#F4F7FC}
+.table .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.table tr.t-sec td{background:#F8FAFD;font-size:11.5px;font-weight:700;color:var(--text-3);letter-spacing:.06em;padding:8px 12px;border-top:1px solid var(--border)}
+.table tr.t-sec:first-child td{border-top:none}
+.gap-ok{color:var(--primary);font-weight:600}
+.gap-bad{color:var(--warning);font-weight:600}
+.muted{color:var(--text-3)}
+
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 9px;border-radius:20px;white-space:nowrap;line-height:1.6}
+.tag svg{width:13px;height:13px}
+.tag-gray{background:var(--gray-light);color:var(--gray)}
+.tag-blue{background:var(--primary-light);color:var(--primary-dark)}
+.tag-green{background:var(--success-light);color:#1B7F52}
+.tag-orange{background:var(--warning-light);color:var(--warning)}
+.tag-red{background:var(--danger-light);color:var(--danger)}
+
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;color:var(--text);border-radius:4px;padding:7px 14px;font-size:13.5px;transition:border-color .15s,color .15s,background .15s;white-space:nowrap}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark);color:#fff;border-color:var(--primary-dark)}
+.btn-sm{padding:4px 10px;font-size:12.5px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn svg{width:14px;height:14px}
+
+/* 上传区 */
+.upload-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+.upload-zone{border:2px dashed var(--border);border-radius:8px;padding:24px 16px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.upload-zone:hover{border-color:var(--primary);background:var(--primary-light)}
+.upload-zone.dragover{border-color:var(--primary);background:var(--primary-light);transform:scale(1.02)}
+.upload-zone.loaded{border-style:solid;border-color:var(--success);background:var(--success-light)}
+.upload-zone.error{border-style:solid;border-color:var(--danger);background:var(--danger-light)}
+.uz-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+.uz-icon svg{width:20px;height:20px}
+.uz-title{font-size:14px;font-weight:600;margin-bottom:2px}
+.uz-hint{font-size:12px;color:var(--text-3)}
+.uz-loaded-name{font-size:13px;font-weight:600;color:var(--text);word-break:break-all;margin-bottom:4px}
+.uz-loaded-meta{font-size:11.5px;color:var(--text-3);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.uz-remove{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:none;background:var(--danger-light);color:var(--danger);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;line-height:1}
+.uz-remove svg{width:14px;height:14px}
+.uz-status{margin-top:6px}
+
+.empty-state{padding:40px 20px;text-align:center;color:var(--text-3);font-size:13px}
+.empty-state .es-icon{width:46px;height:46px;border-radius:50%;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.empty-state .es-icon svg{width:24px;height:24px}
+.empty-state .es-title{font-size:14px;font-weight:600;color:var(--text-2);margin-bottom:4px}
+.empty-state .es-hint{font-size:12.5px;margin-top:2px}
+
+.modal-mask{position:fixed;inset:0;background:rgba(20,28,40,.55);display:flex;align-items:center;justify-content:center;padding:6vh 16px;z-index:100;overflow-y:auto}
+.modal{background:#fff;border-radius:8px;width:100%;max-width:640px;box-shadow:var(--shadow-lg);animation:pop .18s ease;display:flex;flex-direction:column;max-height:88vh}
+.modal.sm{max-width:480px}
+.modal.lg{max-width:800px}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);flex:none}
+.modal-hd .mh-title{font-size:16px;font-weight:700}
+.modal-hd .mh-close{background:none;border:none;font-size:20px;color:var(--text-3);cursor:pointer;line-height:1;padding:4px}
+.modal-hd .mh-close:hover{color:var(--text)}
+.modal-bd{padding:18px 20px;overflow-y:auto;flex:1}
+.modal-ft{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex:none;background:var(--card)}
+.info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 14px;margin-top:12px}
+.info-grid .ig-item{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#F8FAFD;border-radius:8px}
+.info-grid .ig-label{font-size:11.5px;color:var(--text-3)}
+.info-grid .ig-value{font-size:14px;font-weight:600;word-break:break-all}
+
+#toast-root{position:fixed;top:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:900;align-items:center}
+.toast{background:#1F2733;color:#fff;font-size:13.5px;padding:10px 18px;border-radius:8px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:8px;animation:pop .18s ease;max-width:80vw}
+.toast svg{width:16px;height:16px;flex:none}
+.toast.success{background:var(--success)}
+.toast.danger{background:var(--danger)}
+.toast.warn{background:var(--warning)}
+
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+.source-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:var(--card)}
+.source-card .sc-icon{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+.source-card .sc-icon svg{width:20px;height:20px}
+.source-card .sc-body{flex:1;min-width:0}
+.source-card .sc-name{font-size:14px;font-weight:600}
+.source-card .sc-meta{font-size:12px;color:var(--text-3);margin-top:2px;display:flex;gap:12px;flex-wrap:wrap}
+
+@media(max-width:760px){
+  .upload-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .view{padding:24px 18px 0}
+  .topbar{padding:10px 14px}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:310;transform:translateX(-100%);transition:transform .25s ease;box-shadow:0 18px 50px rgba(16,24,40,.28)}
+  .sidebar.open{transform:none}
+  .page-hd{flex-direction:column;align-items:flex-start;gap:8px}
+}
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="ico-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+<symbol id="ico-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+<symbol id="ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="ico-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="ico-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+<symbol id="ico-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+<symbol id="ico-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="ico-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+<symbol id="ico-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+<symbol id="ico-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol>
+<symbol id="ico-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
+<symbol id="ico-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/></symbol>
+<symbol id="ico-factory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></symbol>
+<symbol id="ico-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+<symbol id="ico-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>
+<symbol id="ico-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+</svg>
+
+<div id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">
+      <div class="logo-icon"><svg><use href="#ico-factory"/></svg></div>
+      <div class="logo-text"><strong>前制程日考核</strong><span>自动聚合工具</span></div>
+    </div>
+    <nav class="menu" id="menu"></nav>
+    <div class="sidebar-foot"><div class="sidebar-user" id="sidebarUser"></div></div>
+  </aside>
+  <section class="main">
+    <header class="topbar">
+      <div class="topbar-left"><div class="crumb" id="crumb"></div></div>
+      <div class="topbar-right">
+        <span class="live-badge"><span class="dot"></span> 实数据模式</span>
+        <div class="clock-wrap"><svg><use href="#ico-clock"/></svg><span class="clock-text" id="clockText"></span></div>
+      </div>
+    </header>
+    <main id="view" class="view"></main>
+  </section>
+</div>
+<div id="toast-root"></div>
+<div id="modal-root"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script>
+'use strict';
+
+// ==================== 常量 ====================
+const LEADTIME_JINGJI = 5;
+const LEADTIME_OTHER = 10;
+
+const ROWS = [
+  {name:"注塑",kind:"ready",source:"orders",cert:"estimate",lead:LEADTIME_OTHER},
+  {name:"注塑（涂装）",kind:"ready",source:"orders",cert:"estimate",lead:LEADTIME_OTHER},
+  {name:"注塑（组装）",kind:"ready",source:"orders",cert:"estimate",lead:LEADTIME_OTHER},
+  {name:"五金（压铸，冲压）",kind:"ready",source:"orders",cert:"estimate",lead:LEADTIME_OTHER},
+  {name:"精机",kind:"ready",source:"orders",cert:"estimate",lead:LEADTIME_JINGJI},
+  {name:"外采",kind:"ready",source:"orders",cert:"exact",lead:null},
+  {name:"涂装",kind:"ready",source:"tuyin",cert:"exact",lead:null},
+  {name:"印刷",kind:"ready",source:"tuyin",cert:"exact",lead:null},
+  {name:"SP组装",kind:"output",source:"mes",cert:"exact",line:"SP"},
+  {name:"BC组装",kind:"output",source:"mes",cert:"exact",line:"BC"},
+  {name:"LP组装",kind:"output",source:"mes",cert:"exact",line:"LP"},
+];
+
+const KNOWN_DEPTS = [
+  "注塑","注塑（涂装）","注塑（组装）","五金（压铸，冲压）","精机","外采",
+  "涂装","印刷","小计","SP组装","BC组装","LP组装","合计",
+];
+
+const CUMULATIVE_ROWS = new Set([
+  "注塑","注塑（涂装）","注塑（组装）","五金（压铸，冲压）","精机","外采"
+]);
+
+const EXPORT_WRITE = {
+  "SP组装":{block:"zuzhuang",col:"daily"},
+  "BC组装":{block:"zuzhuang",col:"daily"},
+  "LP组装":{block:"zuzhuang",col:"daily"},
+  "涂装":{block:"qianzhi",col:"daily"},
+  "印刷":{block:"qianzhi",col:"daily"},
+  "外采":{block:"qianzhi",col:"cum"},
+};
+
+const FILL_OK_RGB = "FFFF00";
+const FILL_BAD_RGB = "FF0000";
+
+const EXPECTED_SHEETS = {
+  master: {names:['订单明细','日考核'], label:'中宇产能表'},
+  mes: {names:['投产'], label:'MES.xlsx'},
+  tuyin: {names:['sheet1'], label:'齐套涂印V2'},
+};
+
+// ==================== 状态 ====================
+const state = {
+  view: 'kaohe',
+  files: {master:null, mes:null, tuyin:null},
+  fileBuffers: {master:null, mes:null, tuyin:null},
+  workbooks: {master:null, mes:null, tuyin:null},
+  date: '',
+  rows: null,
+  loading: false,
+  step: null,
+  error: null,
+  exportLog: JSON.parse(localStorage.getItem('rk-export-log')||'[]'),
+};
+
+// ==================== 工具函数 ====================
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtNum = n => (n===null||n===undefined) ? '—' : Number(n).toLocaleString('en-US');
+const ico = name => `<svg><use href="#ico-${name}"/></svg>`;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function tag(cls, text, iconName) {
+  const iconHtml = iconName ? `<svg><use href="#ico-${iconName}"/></svg>` : '';
+  return `<span class="tag tag-${cls}">${iconHtml} ${esc(text)}</span>`;
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1048576).toFixed(1) + ' MB';
+}
+
+function toDateString(v) {
+  if (v instanceof Date) {
+    const y = v.getUTCFullYear();
+    const m = String(v.getUTCMonth()+1).padStart(2,'0');
+    const d = String(v.getUTCDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+  }
+  if (typeof v === 'string') {
+    const s = v.trim();
+    const m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  }
+  if (typeof v === 'number' && v > 25569 && v < 60000) {
+    const dt = new Date(Math.round((v-25569)*86400*1000));
+    return toDateString(dt);
+  }
+  return null;
+}
+
+function toInt(v) {
+  if (typeof v === 'boolean') return null;
+  if (typeof v === 'number' && !isNaN(v)) return Math.trunc(v);
+  if (typeof v === 'string') {
+    const n = parseFloat(v.trim());
+    if (!isNaN(n)) return Math.trunc(n);
+  }
+  return null;
+}
+
+function isBlank(v) {
+  if (v === null || v === undefined) return true;
+  if (typeof v === 'string' && v.trim() === '') return true;
+  return false;
+}
+
+function getMonday(dateStr) {
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m-1, d));
+  const day = dt.getUTCDay();
+  const diff = day === 0 ? -6 : 1-day;
+  dt.setUTCDate(dt.getUTCDate()+diff);
+  return toDateString(dt);
+}
+
+function detectDate(filename) {
+  const m = filename.match(/(\d{8})/);
+  if (!m) return null;
+  const d = m[1];
+  const y = d.substring(0,4), mo = d.substring(4,6), da = d.substring(6,8);
+  // data_date = filename_date - 1
+  const dt = new Date(Date.UTC(parseInt(y), parseInt(mo)-1, parseInt(da)));
+  dt.setUTCDate(dt.getUTCDate()-1);
+  return toDateString(dt);
+}
+
+function normalizeDept(s) {
+  s = String(s||'').replace(/[\u3000\s]/g,'').trim();
+  const norm = s.replace(/（/g,'(').replace(/）/g,')');
+  for (const d of KNOWN_DEPTS) {
+    const dn = d.replace(/（/g,'(').replace(/）/g,')');
+    if (norm === dn) return d;
+  }
+  return s;
+}
+
+function getRowCount(ws) {
+  if (!ws || !ws['!ref']) return 0;
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  return range.e.r - range.s.r + 1;
+}
+
+// ==================== Toast / Modal ====================
+function toast(msg, type='') {
+  const root = document.getElementById('toast-root');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  const iconName = type==='danger'?'close':type==='success'?'check':type==='warn'?'alert':'info';
+  el.innerHTML = ico(iconName) + esc(msg);
+  root.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),320);},3000);
+}
+
+let modalCleanup = null;
+function openModal(html, size) {
+  closeModal();
+  const root = document.getElementById('modal-root');
+  const mask = document.createElement('div');
+  mask.className = 'modal-mask';
+  mask.innerHTML = `<div class="modal ${size||''}">${html}</div>`;
+  mask.addEventListener('mousedown', e => {if(e.target===mask) closeModal();});
+  root.appendChild(mask);
+  modalCleanup = () => mask.remove();
+}
+function closeModal() {if(modalCleanup){modalCleanup();modalCleanup=null;}}
+function modalShell(title, body, foot='') {
+  return `<div class="modal-hd"><div class="mh-title">${esc(title)}</div>
+    <button class="mh-close" onclick="closeModal()">${ico('close')}</button></div>
+    <div class="modal-bd">${body}</div>
+    ${foot?`<div class="modal-ft">${foot}</div>`:''}`;
+}
+
+// ==================== 导航 ====================
+function nav(view) {state.view=view;render();}
+function crumbLabel() {
+  const map = {kaohe:'自动聚合',sources:'数据源',exports:'导出记录'};
+  return map[state.view]||'';
+}
+
+// ==================== 文件上传 ====================
+async function handleFile(key, file) {
+  if (!file) return;
+  if (typeof XLSX === 'undefined') {
+    toast('Excel 解析库未加载，请检查网络连接', 'danger');
+    return;
+  }
+  
+  // 设置临时状态
+  state.files[key] = {name: file.name, size: file.size, status: 'loading', error: null, sheets: []};
+  render();
+  
+  try {
+    const buf = await file.arrayBuffer();
+    const data = new Uint8Array(buf);
+    const wb = XLSX.read(data, {type:'array', cellDates:true, cellFormula:true});
+    
+    state.fileBuffers[key] = buf;
+    state.workbooks[key] = wb;
+    
+    // 验证 sheets
+    const expected = EXPECTED_SHEETS[key];
+    const missing = expected.names.filter(s => !wb.SheetNames.includes(s));
+    
+    if (missing.length > 0) {
+      state.files[key] = {
+        name: file.name, size: file.size, status: 'error',
+        error: `缺少 sheet: ${missing.join(', ')}`,
+        sheets: wb.SheetNames
+      };
+      toast(`${expected.label}: 缺少 ${missing.join(', ')}`, 'danger');
+    } else {
+      // 获取关键 sheet 的行数
+      const keySheet = expected.names[0];
+      const ws = wb.Sheets[keySheet];
+      const rowCount = getRowCount(ws);
+      state.files[key] = {
+        name: file.name, size: file.size, status: 'ok',
+        error: null, sheets: wb.SheetNames, keySheet, rowCount
+      };
+      toast(`${expected.label} 已加载`, 'success');
+    }
+    
+    // 自动检测日期
+    if (key === 'master' && state.files[key].status === 'ok') {
+      const detected = detectDate(file.name);
+      if (detected) {
+        state.date = detected;
+        toast(`自动检测数据日期: ${detected}（文件名日期-1天）`, '');
+      }
+    }
+    
+    // 清除之前的聚合结果
+    state.rows = null;
+    state.error = null;
+    render();
+    
+  } catch(e) {
+    state.files[key] = {
+      name: file.name, size: file.size, status: 'error',
+      error: '无法解析文件，请确认是 .xlsx 格式',
+      sheets: []
+    };
+    toast(`${EXPECTED_SHEETS[key].label}: 解析失败`, 'danger');
+    render();
+  }
+}
+
+function removeFile(key) {
+  state.files[key] = null;
+  state.fileBuffers[key] = null;
+  state.workbooks[key] = null;
+  state.rows = null;
+  state.error = null;
+  render();
+}
+
+function handleDrop(e, key) {
+  e.preventDefault();
+  e.stopPropagation();
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(key, file);
+}
+
+function handleFileInput(key, input) {
+  const file = input.files[0];
+  if (file) handleFile(key, file);
+}
+
+function allFilesReady() {
+  return ['master','mes','tuyin'].every(k => state.files[k]?.status === 'ok');
+}
+
+// ==================== 提取器: MES 投产 ====================
+function extractOutput(wb, targetDate) {
+  const ws = wb.Sheets['投产'];
+  if (!ws) throw new Error('MES.xlsx 缺少「投产」sheet');
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+  const result = {SP:0, BC:0, LP:0};
+  let found = false;
+  
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (r[0] === null || r[0] === undefined) continue;
+    const d = toDateString(r[0]); // col1 = 生产日期
+    if (d !== targetDate) continue;
+    const site = r[2] ? String(r[2]).toUpperCase() : ''; // col3 = 工作中心
+    let dept = '';
+    if (site.includes('SP')) dept = 'SP';
+    else if (site.includes('BC')) dept = 'BC';
+    else if (site.includes('LP')) dept = 'LP';
+    if (!dept) continue;
+    const val = toInt(r[14]); // col15 = 当班完工
+    if (val !== null) {
+      result[dept] += val;
+      found = true;
+    }
+  }
+  return found ? result : {};
+}
+
+// ==================== 提取器: 齐套涂印V2 ====================
+function extractTuyin(wb, targetDate) {
+  const ws = wb.Sheets['sheet1'];
+  if (!ws) throw new Error('齐套涂印V2 缺少「sheet1」sheet');
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+  const result = {涂装:0, 印刷:0};
+  let found = false;
+  
+  for (let i = 9; i < rows.length; i++) { // 数据从 row10 起 (index 9)
+    const r = rows[i];
+    // 涂装区: K(10)=转仓日期, N(13)=齐套
+    const dTz = toDateString(r[10]);
+    const vTz = toInt(r[13]);
+    if (dTz === targetDate && vTz !== null) {
+      result.涂装 += vTz;
+      found = true;
+    }
+    // 印刷区: T(19)=转仓日期, U(20)=齐套
+    const dYs = toDateString(r[19]);
+    const vYs = toInt(r[20]);
+    if (dYs === targetDate && vYs !== null) {
+      result.印刷 += vYs;
+      found = true;
+    }
+  }
+  return found ? result : {};
+}
+
+// ==================== 提取器: 订单明细 → 外采 + 提前期估算 ====================
+function extractWaicai(orderRows) {
+  let total = 0;
+  for (let i = 2; i < orderRows.length; i++) { // 数据从 row3 起 (index 2)
+    const r = orderRows[i];
+    const gongdan = r[4]; // col5 = 工单号
+    if (gongdan === null || gongdan === undefined || String(gongdan).trim() === '') continue;
+    const qty = toInt(r[11]); // col12 = 预计产量
+    if (qty === null) continue;
+    if (isBlank(r[55])) { // col56 = 外购欠料
+      total += qty;
+    }
+  }
+  return total;
+}
+
+function estimateLeadtime(orderRows, targetDate, leadDays) {
+  const [ty,tm,td] = targetDate.split('-').map(Number);
+  const threshold = new Date(Date.UTC(ty, tm-1, td+leadDays));
+  const thresholdStr = toDateString(threshold);
+  let total = 0;
+  
+  for (let i = 2; i < orderRows.length; i++) {
+    const r = orderRows[i];
+    const gongdan = r[4];
+    if (gongdan === null || gongdan === undefined || String(gongdan).trim() === '') continue;
+    const qty = toInt(r[11]);
+    if (qty === null) continue;
+    const dateStr = toDateString(r[6]); // col7 = 上线日期
+    if (dateStr && dateStr <= thresholdStr) {
+      total += qty;
+    }
+  }
+  return total;
+}
+
+// ==================== block 定位 ====================
+function locateBlocks(kaoheRows, targetDate) {
+  const monday = getMonday(targetDate);
+  let qianzhi = null;
+  let zuzhuang = null;
+  
+  for (let r = 0; r < kaoheRows.length; r++) {
+    if (kaoheRows[r][0] !== '部门') continue;
+    const blockMonday = toDateString(kaoheRows[r][4]); // col E = index 4
+    if (blockMonday !== monday) continue;
+    
+    const dLabel = String(kaoheRows[r][3] || ''); // col D = index 3
+    const btype = dLabel.includes('产出') ? 'zuzhuang' : 'qianzhi';
+    
+    // 收集部门行
+    const deptRows = {};
+    for (let rr = r+1; rr < kaoheRows.length; rr++) {
+      const a = kaoheRows[rr][0];
+      if (a === '部门') break;
+      if (a instanceof Date) break;
+      if (a === null || a === undefined) continue;
+      const dept = normalizeDept(String(a));
+      if (KNOWN_DEPTS.includes(dept)) {
+        deptRows[dept] = rr; // 0-based index
+      }
+    }
+    
+    // 找日列
+    let dailyColIdx = -1;
+    for (let c = 4; c <= 10; c++) { // E(4) ~ K(10)
+      if (toDateString(kaoheRows[r][c]) === targetDate) {
+        dailyColIdx = c;
+        break;
+      }
+    }
+    const cumColIdx = dailyColIdx >= 0 ? dailyColIdx + 13 : -1; // R = daily + 13
+    
+    const block = {
+      headerRow: r,
+      monday: blockMonday,
+      rows: deptRows,
+      dailyColIdx,
+      cumColIdx,
+    };
+    if (btype === 'zuzhuang') zuzhuang = block;
+    else qianzhi = block;
+  }
+  
+  return {qianzhi, zuzhuang};
+}
+
+function readTarget(kaoheRows, rowIndex) {
+  if (rowIndex === null || rowIndex === undefined) return null;
+  const row = kaoheRows[rowIndex];
+  if (!row) return null;
+  const v = row[3]; // col D = index 3
+  if (typeof v === 'number' && !isNaN(v)) return Math.round(v);
+  return null;
+}
+
+// ==================== 聚合 ====================
+async function aggregate() {
+  if (!allFilesReady()) {
+    toast('请先上传三份源文件', 'warn');
+    return;
+  }
+  if (!state.date) {
+    toast('请选择数据日期', 'warn');
+    return;
+  }
+  
+  state.loading = true;
+  state.error = null;
+  state.rows = null;
+  state.step = '正在读取 MES 投产表…';
+  render();
+  await sleep(50);
+  
+  try {
+    // 1. MES 提取
+    const mesResult = extractOutput(state.workbooks.mes, state.date);
+    
+    state.step = '正在读取 齐套涂印V2…';
+    render();
+    await sleep(50);
+    
+    // 2. 涂印提取
+    const tuyinResult = extractTuyin(state.workbooks.tuyin, state.date);
+    
+    state.step = '正在读取 订单明细…';
+    render();
+    await sleep(50);
+    
+    // 3. 订单明细提取
+    const orderWs = state.workbooks.master.Sheets['订单明细'];
+    const orderRows = XLSX.utils.sheet_to_json(orderWs, {header:1, raw:true, defval:null});
+    const waicai = extractWaicai(orderRows);
+    
+    // 4. 提前期估算 (5行)
+    const leadEstimates = {};
+    for (const spec of ROWS) {
+      if (spec.cert === 'estimate') {
+        leadEstimates[spec.name] = estimateLeadtime(orderRows, state.date, spec.lead);
+      }
+    }
+    
+    state.step = '正在定位日考核 block…';
+    render();
+    await sleep(50);
+    
+    // 5. block 定位
+    const kaoheWs = state.workbooks.master.Sheets['日考核'];
+    const kaoheRows = XLSX.utils.sheet_to_json(kaoheWs, {header:1, raw:true, defval:null});
+    const locate = locateBlocks(kaoheRows, state.date);
+    
+    state.step = '正在聚合 11 行…';
+    render();
+    await sleep(50);
+    
+    const qianzhi = locate.qianzhi || {rows:{}, dailyColIdx:-1, cumColIdx:-1};
+    const zuzhuang = locate.zuzhuang || {rows:{}, dailyColIdx:-1, cumColIdx:-1};
+    
+    // 6. 组装 11 行
+    const results = [];
+    for (const spec of ROWS) {
+      let value = null;
+      let source = '';
+      
+      if (spec.source === 'mes') {
+        value = mesResult[spec.line] ?? null;
+        source = 'MES实算';
+      } else if (spec.source === 'tuyin') {
+        value = tuyinResult[spec.name] ?? null;
+        source = 'V2实算';
+      } else if (spec.source === 'orders') {
+        if (spec.cert === 'exact') {
+          value = waicai;
+          source = '订单实算';
+        } else {
+          value = leadEstimates[spec.name] ?? null;
+          source = '提前期估算';
+        }
+      }
+      
+      // 目标
+      let target = null;
+      if (spec.kind === 'output') {
+        target = readTarget(kaoheRows, zuzhuang.rows[spec.name]);
+      } else {
+        target = readTarget(kaoheRows, qianzhi.rows[spec.name]);
+      }
+      
+      // 累计行不挂目标
+      if (CUMULATIVE_ROWS.has(spec.name)) target = null;
+      
+      // 缺口
+      let gap = null;
+      if (value !== null && target !== null && spec.cert === 'exact') {
+        gap = value - target;
+      }
+      
+      results.push({
+        name: spec.name,
+        kind: spec.kind,
+        value,
+        source,
+        cert: spec.cert,
+        target,
+        gap,
+      });
+    }
+    
+    state.rows = results;
+    state.loading = false;
+    state.step = null;
+    render();
+    toast('聚合完成 · 11 行已生成', 'success');
+    
+  } catch(e) {
+    state.loading = false;
+    state.step = null;
+    state.error = e.message;
+    render();
+    toast('聚合失败: ' + e.message, 'danger');
+  }
+}
+
+// ==================== 导出 ====================
+async function doExport() {
+  if (!state.rows) return;
+  
+  toast('正在生成总表副本…', '');
+  
+  try {
+    // 重新读取 master 的原始 ArrayBuffer，确保干净副本
+    const data = new Uint8Array(state.fileBuffers.master.slice(0));
+    const wb = XLSX.read(data, {type:'array', cellDates:true, cellFormula:true});
+    const ws = wb.Sheets['日考核'];
+    if (!ws) throw new Error('日考核 sheet 不存在');
+    
+    const kaoheRows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+    const locate = locateBlocks(kaoheRows, state.date);
+    const qianzhi = locate.qianzhi || {rows:{}, dailyColIdx:-1, cumColIdx:-1};
+    const zuzhuang = locate.zuzhuang || {rows:{}, dailyColIdx:-1, cumColIdx:-1};
+    
+    const rowByName = {};
+    for (const r of state.rows) rowByName[r.name] = r;
+    
+    const written = [];
+    const skipped = [];
+    
+    for (const [name, spec] of Object.entries(EXPORT_WRITE)) {
+      const row = rowByName[name];
+      const value = row ? row.value : null;
+      if (value === null || value === undefined) {
+        skipped.push({name, reason:'无数据', cell:null});
+        continue;
+      }
+      const block = spec.block === 'zuzhuang' ? zuzhuang : qianzhi;
+      const rowIdx = block.rows[name];
+      const colIdx = spec.col === 'daily' ? block.dailyColIdx : block.cumColIdx;
+      if (rowIdx === undefined || colIdx < 0) {
+        skipped.push({name, reason:'未定位到格', cell:null});
+        continue;
+      }
+      
+      const addr = XLSX.utils.encode_cell({r: rowIdx, c: colIdx});
+      const cell = ws[addr];
+      
+      // 公式防护
+      if (cell && cell.f) {
+        skipped.push({name, reason:'目标格是公式', cell:addr});
+        continue;
+      }
+      
+      // 写入值
+      if (!cell) {
+        ws[addr] = {t:'n', v:value};
+      } else {
+        cell.v = value;
+        cell.t = 'n';
+      }
+      
+      // 上色: 仅日列
+      if (spec.col === 'daily') {
+        const target = row ? row.target : null;
+        if (target && target > 0) {
+          const fillColor = value >= target ? FILL_OK_RGB : FILL_BAD_RGB;
+          if (!ws[addr].s) ws[addr].s = {};
+          ws[addr].s.fill = {fgColor:{rgb:fillColor}};
+        }
+      }
+      
+      written.push({name, cell:addr, value});
+    }
+    
+    // 生成文件
+    const out = XLSX.write(wb, {type:'array', bookType:'xlsx', cellDates:true});
+    const blob = new Blob([out], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `中宇产能表${state.date.replace(/-/g,'')}_自动填.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    
+    // 记录
+    const entry = {
+      date: state.date,
+      path: a.download,
+      time: new Date().toLocaleString('zh-CN'),
+      written: written.length,
+    };
+    state.exportLog.unshift(entry);
+    state.exportLog = state.exportLog.slice(0, 50);
+    localStorage.setItem('rk-export-log', JSON.stringify(state.exportLog));
+    
+    toast(`已导出 ${written.length} 行实算 · 原表未改动`, 'success');
+    
+    // 弹窗
+    const writtenHtml = written.map(w =>
+      `<div class="ig-item"><span class="ig-label">${esc(w.name)}</span><span class="ig-value">${esc(w.cell)} = ${fmtNum(w.value)}</span></div>`
+    ).join('');
+    const skippedHtml = skipped.length
+      ? `<div style="margin-top:10px;font-size:12.5px;color:var(--warning)">跳过 ${skipped.length} 行: ${skipped.map(s=>`${esc(s.name)}(${esc(s.reason)})`).join('、')}</div>`
+      : '';
+    
+    openModal(modalShell('副本已生成并下载',
+      `<div style="font-size:13.5px;color:var(--text-2);margin-bottom:6px">已写入 <b style="color:var(--text)">${written.length} 行实算</b>，原表未改动：</div>
+       <div style="font-size:12px;color:var(--text-3);margin-bottom:8px">注塑/注塑涂/注塑组/五金/精机 5 行估算<b>未写入</b></div>
+       <div class="info-grid">${writtenHtml}</div>
+       ${skippedHtml}`,
+      `<button class="btn" onclick="closeModal()">关闭</button>
+       <button class="btn btn-primary" onclick="closeModal();nav('exports')">${ico('download')} 查看导出记录</button>`), 'sm');
+    
+  } catch(e) {
+    toast('导出失败: ' + e.message, 'danger');
+  }
+}
+
+// ==================== 渲染 ====================
+function render() {
+  renderMenu();
+  renderTopbar();
+  renderView();
+}
+
+function renderMenu() {
+  const menu = document.getElementById('menu');
+  const mk = (key, iconName, label) =>
+    `<div class="menu-item ${state.view===key?'active':''}" onclick="nav('${key}')">
+      <span class="mi-icon">${ico(iconName)}</span>${label}</div>`;
+  let html = `<div class="menu-group"><span class="mg-dot"></span>日考核</div>`;
+  html += mk('kaohe', 'chart', '自动聚合');
+  html += mk('sources', 'database', '数据源');
+  html += mk('exports', 'download', '导出记录');
+  document.getElementById('sidebarUser').innerHTML = `
+    <span class="su-avatar">录</span>
+    <div><span class="su-name">物控计划 · 录入员</span>
+    <div class="su-role">浏览器实数据模式</div></div>`;
+  menu.innerHTML = html;
+}
+
+function renderTopbar() {
+  document.getElementById('crumb').innerHTML =
+    `<span>日考核</span><span class="sep">/</span><span class="cur">${esc(crumbLabel())}</span>`;
+}
+
+function renderView() {
+  const v = document.getElementById('view');
+  const tpls = {
+    kaohe: () => renderKaohe(),
+    sources: () => `<div class="page">${renderSources()}</div>`,
+    exports: () => `<div class="page">${renderExports()}</div>`,
+  };
+  v.innerHTML = (tpls[state.view]||tpls.kaohe)();
+}
+
+// ==================== 渲染: 上传区 ====================
+function renderUploadZone(key, label, hint, icon, color, iconColor) {
+  const f = state.files[key];
+  let cls = 'upload-zone';
+  let inner = '';
+  
+  if (!f) {
+    cls += '';
+    inner = `
+      <div class="uz-icon" style="background:${color};color:${iconColor}">${ico(icon)}</div>
+      <div class="uz-title">${label}</div>
+      <div class="uz-hint">${hint}</div>
+      <input type="file" accept=".xlsx,.xls" style="display:none" id="input-${key}" onchange="handleFileInput('${key}', this)">
+      <div style="margin-top:8px">
+        <button class="btn btn-sm" onclick="document.getElementById('input-${key}').click()">${ico('upload')} 选择文件</button>
+      </div>`;
+  } else if (f.status === 'loading') {
+    cls += '';
+    inner = `
+      <div class="uz-icon" style="background:${color};color:${iconColor}"><svg class="spin" width="20" height="20"><use href="#ico-refresh"/></svg></div>
+      <div class="uz-title">正在解析…</div>
+      <div class="uz-hint">${esc(f.name)}</div>`;
+  } else if (f.status === 'ok') {
+    cls += ' loaded';
+    inner = `
+      <button class="uz-remove" onclick="removeFile('${key}')" title="移除">${ico('trash')}</button>
+      <div class="uz-icon" style="background:var(--success-light);color:var(--success)">${ico('check')}</div>
+      <div class="uz-loaded-name">${esc(f.name)}</div>
+      <div class="uz-loaded-meta">
+        <span>${formatSize(f.size)}</span>
+        <span>${f.keySheet}: ${fmtNum(f.rowCount)} 行</span>
+      </div>
+      <div class="uz-status">${tag('green','已就绪','check')}</div>`;
+  } else if (f.status === 'error') {
+    cls += ' error';
+    inner = `
+      <button class="uz-remove" onclick="removeFile('${key}')" title="移除">${ico('trash')}</button>
+      <div class="uz-icon" style="background:var(--danger-light);color:var(--danger)">${ico('alert')}</div>
+      <div class="uz-loaded-name">${esc(f.name)}</div>
+      <div class="uz-status">${tag('red', f.error, 'alert')}</div>
+      <input type="file" accept=".xlsx,.xls" style="display:none" id="input-${key}" onchange="handleFileInput('${key}', this)">
+      <div style="margin-top:6px">
+        <button class="btn btn-sm" onclick="document.getElementById('input-${key}').click()">${ico('upload')} 重新选择</button>
+      </div>`;
+  }
+  
+  return `<div class="${cls}" id="zone-${key}"
+    ondragover="event.preventDefault();this.classList.add('dragover')"
+    ondragleave="this.classList.remove('dragover')"
+    ondrop="handleDrop(event,'${key}')">${inner}</div>`;
+}
+
+// ==================== 渲染: 主视图 ====================
+function renderKaohe() {
+  const uploadSection = `
+    <div class="card">
+      <div class="card-hd">
+        <span class="ch-title">${ico('upload')} 上传源文件</span>
+        ${allFilesReady() ? tag('green','三文件就绪','check') : ''}
+      </div>
+      <div class="card-bd">
+        <div class="upload-grid">
+          ${renderUploadZone('master','中宇产能表','总表 · 订单明细/日考核/已完成','file','var(--primary-light)','var(--primary)')}
+          ${renderUploadZone('mes','MES.xlsx','投产 sheet · ~24MB','database','var(--cyan-light)','var(--cyan)')}
+          ${renderUploadZone('tuyin','齐套涂印V2','涂装/印刷齐套 · sheet1','box','var(--purple-light)','var(--purple)')}
+        </div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:4px">
+          ${ico('info')} 拖放 .xlsx 文件到对应区域，或点击「选择文件」。文件仅在本机浏览器中处理，不上传到任何服务器。
+        </div>
+      </div>
+    </div>`;
+
+  const head = `
+    <div class="page-hd">
+      <div>
+        <div class="page-title">${ico('chart')} 日考核自动聚合</div>
+        <div class="page-sub">上传文件 → 选数据日期 → 聚合 → 核对 → 导出总表副本</div>
+      </div>
+      <div class="btn-row">
+        <div class="field">
+          <label>数据日期</label>
+          <input class="input" type="date" value="${esc(state.date)}" onchange="state.date=this.value;state.rows=null;render()">
+        </div>
+        <button class="btn btn-primary" style="align-self:flex-end" onclick="aggregate()" ${state.loading||!allFilesReady()?'disabled':''}>
+          ${state.loading ? ico('refresh')+' 聚合中…' : ico('refresh')+' 聚合'}
+        </button>
+      </div>
+    </div>`;
+
+  if (state.loading) {
+    return `<div class="page">${head}${uploadSection}
+      <div class="card"><div class="card-bd">
+        <div style="display:flex;align-items:center;gap:12px;padding:30px 0;justify-content:center">
+          <svg class="spin" width="24" height="24" style="color:var(--primary)"><use href="#ico-refresh"/></svg>
+          <span style="color:var(--text-2);font-size:14px">${esc(state.step||'处理中…')}</span>
+        </div>
+      </div></div></div>`;
+  }
+
+  if (!allFilesReady()) {
+    return `<div class="page">${head}${uploadSection}
+      <div class="card"><div class="card-bd">
+        <div class="empty-state">
+          <div class="es-icon">${ico('upload')}</div>
+          <div class="es-title">请上传三份源文件</div>
+          <div class="es-hint">中宇产能表 + MES.xlsx + 齐套涂印V2</div>
+        </div>
+      </div></div></div>`;
+  }
+
+  if (!state.rows) {
+    return `<div class="page">${head}${uploadSection}
+      <div class="card"><div class="card-bd">
+        <div class="empty-state">
+          <div class="es-icon">${ico('chart')}</div>
+          <div class="es-title">${state.error ? '聚合失败' : '文件已就绪'}</div>
+          <div class="es-hint">${state.error ? esc(state.error) : '选择数据日期后点击「聚合」'}</div>
+          ${state.error ? '' : `<div class="es-actions"><button class="btn btn-primary" onclick="aggregate()">${ico('refresh')} 开始聚合</button></div>`}
+        </div>
+      </div></div></div>`;
+  }
+
+  // 有结果
+  const rows = state.rows;
+  const outputRows = rows.filter(r => r.kind === 'output');
+  const readyRows = rows.filter(r => r.kind === 'ready');
+  const outputTotal = outputRows.reduce((s,r) => s + (r.value||0), 0);
+  const readyDaily = readyRows.filter(r => r.cert === 'exact' && r.name !== '外采');
+  const readyDailyTotal = readyDaily.reduce((s,r) => s + (r.value||0), 0);
+  const behind = rows.filter(r => r.gap !== null && r.gap < 0).length;
+
+  const kpi = `
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="s-label">${ico('target')} 产出合计</div>
+        <div class="s-value">${fmtNum(outputTotal)}</div>
+        <div class="s-note">SP + BC + LP 当日产出</div>
+      </div>
+      <div class="stat">
+        <div class="s-label">${ico('box')} 齐料合计</div>
+        <div class="s-value">${fmtNum(readyDailyTotal)}</div>
+        <div class="s-note">涂装 + 印刷 当日齐套</div>
+      </div>
+      <div class="stat">
+        <div class="s-label">${ico('info')} 未达标</div>
+        <div class="s-value" style="color:${behind>0?'var(--warning)':'var(--success)'}">${behind}</div>
+        <div class="s-note">当日产出/齐套低于目标的部门数</div>
+      </div>
+    </div>`;
+
+  const rowHtml = r => {
+    const gapHtml = r.gap === null
+      ? `<span class="muted">${r.cert === 'estimate' ? '提前期估算' : '累计'}</span>`
+      : r.gap >= 0
+        ? `<span class="gap-ok">+${fmtNum(r.gap)}</span>`
+        : `<span class="gap-bad">${fmtNum(r.gap)}</span>`;
+    const srcTag = r.cert === 'exact'
+      ? tag('blue', r.source, 'check')
+      : tag('orange', r.source, 'alert');
+    return `<tr>
+      <td><b>${esc(r.name)}</b></td>
+      <td class="num">${fmtNum(r.value)}</td>
+      <td>${srcTag}</td>
+      <td class="num">${r.target === null ? '<span class="muted">—</span>' : fmtNum(r.target)}</td>
+      <td class="num">${gapHtml}</td>
+    </tr>`;
+  };
+
+  const table = `
+    <div class="card">
+      <div class="card-hd">
+        <span class="ch-title">${ico('list')} ${esc(state.date)} 日考核 · 11 行</span>
+        <button class="btn btn-primary btn-sm" onclick="doExport()">${ico('download')} 导出总表副本</button>
+      </div>
+      <div class="card-bd" style="padding:0">
+        <table class="table">
+          <thead><tr>
+            <th style="width:26%">部门</th>
+            <th class="num" style="width:14%">值</th>
+            <th style="width:22%">来源</th>
+            <th class="num" style="width:12%">目标</th>
+            <th class="num" style="width:12%">缺口</th>
+          </tr></thead>
+          <tbody>
+            <tr class="t-sec"><td colspan="5">齐料</td></tr>
+            ${readyRows.map(rowHtml).join('')}
+            <tr class="t-sec"><td colspan="5">产出（当日产出，写入日列）</td></tr>
+            ${outputRows.map(rowHtml).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  const legend = `
+    <div class="card">
+      <div class="card-hd"><span class="ch-title">${ico('info')} 口径说明</span></div>
+      <div class="card-bd" style="font-size:13px;color:var(--text-2);line-height:1.8">
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px">
+          ${tag('blue','实算','check')}
+          <span>6 行精确数据：SP/BC/LP产出(MES投产) + 涂装/印刷齐套(齐套涂印V2) + 外采累计(订单明细 外购欠料空白求和)。<b>导出时写入总表副本。</b></span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start">
+          ${tag('orange','提前期估算','alert')}
+          <span>5 行前工序 = Σ预计产量 where 上线日期 ≤ 数据日期+提前期（精机+5天/其余+10天）。<b>仅展示，导出不写入</b>。</span>
+        </div>
+      </div>
+    </div>`;
+
+  return `<div class="page">${head}${uploadSection}${kpi}${table}${legend}</div>`;
+}
+
+// ==================== 渲染: 数据源 ====================
+function renderSources() {
+  const defs = [
+    {key:'master', name:'中宇产能表 · 总表', desc:'订单明细 / 日考核 / 已完成 / 料件', icon:'file', color:'var(--primary-light)', iconColor:'var(--primary)'},
+    {key:'mes', name:'MES.xlsx · 投产', desc:'24 MB，21k+ 行', icon:'database', color:'var(--cyan-light)', iconColor:'var(--cyan)'},
+    {key:'tuyin', name:'齐套涂印V2 · 邮件', desc:'涂装/印刷齐套，数据从 row10 起', icon:'box', color:'var(--purple-light)', iconColor:'var(--purple)'},
+  ];
+
+  const cards = defs.map(def => {
+    const f = state.files[def.key];
+    if (!f) {
+      return `<div class="source-card">
+        <div class="sc-icon" style="background:${def.color};color:${def.iconColor}">${ico(def.icon)}</div>
+        <div class="sc-body">
+          <div class="sc-name">${esc(def.name)}</div>
+          <div class="sc-meta"><span>${esc(def.desc)}</span></div>
+        </div>
+        <div>${tag('gray','未上传','info')}</div>
+      </div>`;
+    }
+    const statusTag = f.status === 'ok'
+      ? tag('green','已就绪','check')
+      : f.status === 'loading'
+        ? tag('blue','解析中…','refresh')
+        : tag('red',f.error||'错误','alert');
+    const sheets = f.sheets ? f.sheets.join(', ') : '';
+    return `<div class="source-card">
+      <div class="sc-icon" style="background:${f.status==='ok'?'var(--success-light)':def.color};color:${f.status==='ok'?'var(--success)':def.iconColor}">${ico(f.status==='ok'?'check':def.icon)}</div>
+      <div class="sc-body">
+        <div class="sc-name">${esc(f.name)}</div>
+        <div class="sc-meta">
+          <span>${formatSize(f.size)}</span>
+          ${f.rowCount ? `<span>关键sheet ${f.keySheet}: ${fmtNum(f.rowCount)} 行</span>` : ''}
+          ${sheets ? `<span>sheets: ${esc(sheets)}</span>` : ''}
+        </div>
+      </div>
+      <div>${statusTag}</div>
+    </div>`;
+  }).join('');
+
+  return `
+    <div class="page-hd"><div>
+      <div class="page-title">${ico('database')} 数据源</div>
+      <div class="page-sub">三份源文件的上传状态与校验结果</div>
+    </div></div>
+    <div class="card"><div class="card-bd">${cards}</div></div>`;
+}
+
+// ==================== 渲染: 导出记录 ====================
+function renderExports() {
+  const log = state.exportLog;
+  const rows = log.map(e => `<tr>
+    <td><b>${esc(e.date)}</b></td>
+    <td style="word-break:break-all;color:var(--text-2);font-size:12.5px">${esc(e.path)}</td>
+    <td class="num">${e.written}</td>
+    <td style="font-size:12.5px;color:var(--text-3)">${esc(e.time)}</td>
+  </tr>`).join('');
+
+  return `
+    <div class="page-hd"><div>
+      <div class="page-title">${ico('download')} 导出记录</div>
+      <div class="page-sub">最近 50 次生成的副本（保存在本机浏览器 localStorage）</div>
+    </div></div>
+    <div class="card"><div class="card-bd" style="padding:0">
+      ${log.length ? `<table class="table">
+        <thead><tr><th>数据日期</th><th>文件名</th><th class="num">写入格数</th><th>导出时间</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>` : `<div class="empty-state">
+        <div class="es-icon">${ico('download')}</div>
+        <div class="es-title">暂无导出记录</div>
+        <div class="es-hint">在「自动聚合」页点击「导出总表副本」后自动下载并留痕</div>
+      </div>`}
+    </div></div>`;
+}
+
+// ==================== 时钟 ====================
+function startClock() {
+  const el = document.getElementById('clockText');
+  const tick = () => {
+    const d = new Date();
+    const p = n => String(n).padStart(2,'0');
+    el.textContent = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+// ==================== 启动 ====================
+document.addEventListener('DOMContentLoaded', () => {
+  startClock();
+  render();
+});
+</script>
+</body>
+</html>

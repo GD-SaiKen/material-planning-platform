@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="stat-bar">
+  共 <span class="val">{{ total_colored }}</span> 个有色格子 &nbsp;
+  一致 <span class="val">{{ match }}</span> &nbsp;
+  差异 <span class="val warn">{{ mismatch }}</span> &nbsp;
+  (系统按「值 ≥ 目标 = 达标(黄) / 值 < 目标 = 未达标(红)」重算)
+</div>
+
+<h2>日考核复核</h2>
+<p style="font-size:12px;color:#666;margin-bottom:12px">
+鼠标悬停黄色/红色格子查看原始标记与系统判定。带 <span style="color:#d93025;font-weight:bold">!</span> 角标的格子为系统判定与原始颜色不一致的差异项。
+</p>
+
+<table>
+<thead>
+<tr><th>部门</th><th>目标</th>
+{% set wcount = namespace(v=0) %}
+{% for label, cells in weeks %}
+  {% if wcount.v < 7 %}
+    {% for c in cells[:1] %}
+      <th class="date-header">{{ c.日期.isoformat()[5:] if c.日期 else c.部门 }}</th>
+    {% endfor %}
+    {% set wcount.v = wcount.v + 1 %}
+  {% endif %}
+{% endfor %}
+</tr>
+</thead>
+<tbody>
+{% for label, cells in weeks %}
+  {% set dept_order = ['注塑','注塑（涂装）','注塑（组装）','五金（压铸，冲压）','精机','外采','涂装','印刷','小计','SP组装','BC组装','LP组装','合计'] %}
+  {% for dept in dept_order %}
+    {% set dept_cells = cells | selectattr('部门','equalto',dept) | list %}
+    {% if dept_cells %}
+    <tr>
+      <td class="dept-col">{{ dept }}</td>
+      <td class="target-col">{{ dept_cells[0].目标套数 }}</td>
+      {% for c in dept_cells %}
+        {% set key = (c.部门, c.日期.isoformat() if c.日期 else '') %}
+        {% set is_diff = diff_map.get(key) %}
+        {% set cls = '' %}
+        {% if c.原始颜色RGB == 'FFFFFF00' %}{% set cls = 'cell-yellow' %}
+        {% elif c.原始颜色RGB == 'FFFF0000' %}{% set cls = 'cell-red' %}
+        {% elif c.原始颜色RGB == 'FF00FF99' %}{% set cls = 'cell-green' %}
+        {% endif %}
+        <td class="{{ cls }}{% if is_diff %} cell-diff{% endif %}">
+          {{ c.产出套数 if c.产出套数 is not none else '' }}
+          {% if is_diff %}
+          <span class="tooltip">原标记:{{ is_diff['原始颜色'] }} / 系统判定:{{ is_diff['系统判定'] }} / 值{{ is_diff['产出'] }},目标{{ is_diff['目标'] }}</span>
+          {% endif %}
+        </td>
+      {% endfor %}
+    </tr>
+    {% endif %}
+  {% endfor %}
+{% endfor %}
+</tbody>
+</table>
+
+{% endblock %}

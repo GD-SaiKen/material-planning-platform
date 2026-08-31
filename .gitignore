@@ -1,0 +1,26 @@
+# Production data files (large binaries, no diff)
+*.xlsx
+*.docx
+~$*.xlsx
+~$*.docx
+
+# Delivery artifacts (rebuilt from source via PyInstaller; distribute out-of-band)
+*.exe
+*.zip
+日考核工具/输出/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Temp
+*.tmp
+/tmp/

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>前制程原型</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:14px/1.5 "Microsoft YaHei","PingFang SC",sans-serif;background:#f5f5f5;color:#333}
+  nav{background:#1a1a2e;color:#fff;padding:0 24px;display:flex;align-items:center;height:44px}
+  nav a{color:#8ab4f8;text-decoration:none;margin-right:20px;font-size:13px}
+  nav a:hover,.active{color:#fff;font-weight:bold}
+  nav .brand{font-size:15px;margin-right:30px;color:#fff}
+  .container{max-width:1200px;margin:20px auto;padding:0 16px}
+  .stat-bar{background:#fff;padding:12px 16px;border-radius:4px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:13px}
+  .stat-bar .val{font-weight:bold;color:#1a73e8}
+  .stat-bar .warn{color:#d93025}
+  table{border-collapse:collapse;width:100%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:11px}
+  th,td{border:1px solid #dadce0;padding:3px 5px;text-align:center}
+  th{background:#f8f9fa;font-weight:bold;white-space:nowrap}
+  .dept-col{text-align:left;white-space:nowrap;font-weight:bold;min-width:90px}
+  .target-col{min-width:50px}
+  .date-header{min-width:52px;font-size:10px}
+  .cell-yellow{background:#ffeb3b}
+  .cell-red{background:#ff5252;color:#fff}
+  .cell-green{background:#69f0ae}
+  .cell-diff{border:2px dashed #d93025!important;position:relative;cursor:help}
+  .cell-diff::after{content:"!";position:absolute;top:0;right:2px;font-size:8px;color:#d93025;font-weight:bold}
+  .tooltip{display:none;position:absolute;background:#333;color:#fff;font-size:10px;padding:4px 8px;border-radius:3px;z-index:10;white-space:nowrap;bottom:100%;left:50%;transform:translateX(-50%)}
+  .cell-diff:hover .tooltip{display:block}
+  .week-header{background:#e8eaf6;font-size:13px;padding:6px;text-align:left;margin-top:12px}
+  .status-badge{display:inline-block;padding:2px 6px;border-radius:3px;font-size:10px;font-weight:bold}
+  .status-red{background:#ffcdd2;color:#b71c1c}
+  .status-yellow{background:#fff9c4;color:#f57f17}
+  .status-green{background:#c8e6c9;color:#1b5e20}
+  .status-gray{background:#e0e0e0;color:#616161}
+  .status-purple{background:#e1bee7;color:#6a1b9a}
+  .filter-bar{margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap}
+  .filter-btn{padding:4px 12px;border:1px solid #dadce0;border-radius:4px;background:#fff;cursor:pointer;font-size:12px}
+  .filter-btn.on{background:#1a73e8;color:#fff;border-color:#1a73e8}
+  h2{font-size:16px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">前制程原型</span>
+  <a href="/" class="{% if request.url.path == '/' %}active{% endif %}">日考核复核</a>
+  <a href="/cuiliao" class="{% if request.url.path == '/cuiliao' %}active{% endif %}">催料追溯</a>
+  <a href="/status" class="{% if request.url.path == '/status' %}active{% endif %}">数据源状态</a>
+</nav>
+<div class="container">
+{% block content %}{% endblock %}
+</div>
+</body>
+</html>

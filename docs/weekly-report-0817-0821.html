@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物控-欠料智能体 · 周报（8/17 - 8/21）</title>
+<style>
+:root{
+  --primary:#3B6FE0;--primary-dark:#2E5BC4;--primary-light:#EAF1FD;
+  --success:#22A06B;--success-light:#E7F6EF;--warning:#D9822B;--warning-light:#FCF1E3;
+  --danger:#D64545;--danger-light:#FCEBEB;--purple:#6B4FC4;--purple-light:#F0EBFC;
+  --cyan:#2B8A8A;--cyan-light:#E6F4F4;--gray:#7A8494;--gray-light:#F1F3F6;
+  --text:#1F2733;--text-2:#566070;--text-3:#9AA4B2;--border:#E3E8F0;--bg:#F2F4F8;
+  --band:#EDF1F6;--card:#FFFFFF;--radius:4px;
+  --shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
+  --shadow-lg:0 12px 32px rgba(16,24,40,.16);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font);font-size:14px;color:var(--text);background:var(--bg);line-height:1.6;font-variant-numeric:tabular-nums}
+.page{max-width:920px;margin:0 auto;padding:40px 32px 64px}
+
+/* 头部 */
+.report-header{background:linear-gradient(135deg,#254E9B 0%,#3B6FE0 100%);color:#fff;border-radius:8px;padding:36px 40px;margin-bottom:28px;position:relative;overflow:hidden;box-shadow:var(--shadow-lg)}
+.report-header::after{content:"";position:absolute;top:0;right:0;width:280px;height:100%;background:rgba(255,255,255,.06);transform:skewX(-12deg) translateX(80px)}
+.report-header .logo-row{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.report-header .logo-icon{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.report-header .logo-title{font-size:20px;font-weight:700;letter-spacing:.5px}
+.report-header .logo-sub{font-size:11px;color:rgba(255,255,255,.65);letter-spacing:.1em}
+.report-header h1{font-size:24px;font-weight:700;margin-bottom:4px}
+.report-header .meta{font-size:13px;color:rgba(255,255,255,.75)}
+.report-header .meta span{margin-right:16px}
+.report-header .week-stats{display:flex;gap:24px;margin-top:20px;padding-top:20px;border-top:1px solid rgba(255,255,255,.15);flex-wrap:wrap}
+.report-header .week-stats .stat{text-align:center}
+.report-header .week-stats .stat-num{font-size:28px;font-weight:700;line-height:1}
+.report-header .week-stats .stat-label{font-size:11px;color:rgba(255,255,255,.7);margin-top:4px}
+
+/* 日期区块 */
+.day-section{background:var(--card);border-radius:8px;box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden;border:1px solid var(--border)}
+.day-header{display:flex;align-items:center;gap:14px;padding:18px 24px;border-bottom:1px solid var(--border);background:var(--band)}
+.day-header .date-badge{width:52px;height:52px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;font-weight:700}
+.day-header .date-badge .day{font-size:22px;line-height:1}
+.day-header .date-badge .month{font-size:10px;letter-spacing:.06em;margin-top:1px}
+.day-header .day-title{flex:1}
+.day-header .day-title h2{font-size:16px;font-weight:600;margin-bottom:2px}
+.day-header .day-title .project-tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--primary-light);color:var(--primary);margin-right:6px;font-weight:500}
+.day-header .day-title .day-summary{font-size:12px;color:var(--text-2)}
+.day-body{padding:20px 24px}
+
+/* 改动项 */
+.change-list{list-style:none}
+.change-item{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--gray-light)}
+.change-item:last-child{border-bottom:none;padding-bottom:0}
+.change-item:first-child{padding-top:0}
+.change-num{width:26px;height:26px;border-radius:50%;background:var(--gray-light);color:var(--text-2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none;margin-top:1px}
+.change-content{flex:1;min-width:0}
+.change-content .change-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px}
+.change-content .change-desc{font-size:13px;color:var(--text-2);line-height:1.6}
+.change-content .change-desc code{font-family:"SF Mono",Consolas,"Roboto Mono",monospace;font-size:12px;background:var(--gray-light);padding:1px 5px;border-radius:3px;color:var(--cyan)}
+
+/* 产出标记 */
+.output-tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 9px;border-radius:10px;font-weight:500;margin-top:6px}
+.output-tag.deploy{background:var(--success-light);color:var(--success)}
+.output-tag.file{background:var(--cyan-light);color:var(--cyan)}
+.output-tag.progress{background:var(--warning-light);color:var(--warning)}
+.output-tag.done{background:var(--success-light);color:var(--success)}
+
+/* 底部 */
+.report-footer{text-align:center;padding:24px 0;font-size:12px;color:var(--text-3)}
+.report-footer .divider{width:48px;height:2px;background:var(--border);margin:0 auto 12px;border-radius:1px}
+
+@media print{
+  body{background:#fff}
+  .page{padding:20px}
+  .day-section{break-inside:avoid;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 头部 -->
+  <div class="report-header">
+    <div class="logo-row">
+      <div class="logo-icon">物控</div>
+      <div>
+        <div class="logo-title">物控-欠料智能体</div>
+        <div class="logo-sub">WEEKLY REPORT</div>
+      </div>
+    </div>
+    <h1>项目周报</h1>
+    <div class="meta">
+      <span>周期：2026-08-17 ~ 08-21</span>
+      <span>生成日期：2026-08-24</span>
+    </div>
+    <div class="week-stats">
+      <div class="stat"><div class="stat-num">5</div><div class="stat-label">活跃天数</div></div>
+      <div class="stat"><div class="stat-num">17</div><div class="stat-label">改动项</div></div>
+      <div class="stat"><div class="stat-num">2</div><div class="stat-label">exe 重建</div></div>
+      <div class="stat"><div class="stat-num">0 误差</div><div class="stat-label">锚点验证</div></div>
+      <div class="stat"><div class="stat-num">1</div><div class="stat-label">涉及项目</div></div>
+    </div>
+  </div>
+
+  <!-- 8/17 -->
+  <div class="day-section">
+    <div class="day-header">
+      <div class="date-badge" style="background:var(--primary-light);color:var(--primary)"><div class="day">17</div><div class="month">8月 周一</div></div>
+      <div class="day-title">
+        <h2>原型落地 + 工具核心收尾 + 专家包</h2>
+        <div>
+          <span class="project-tag">线上原型</span>
+          <span class="project-tag">口径锁定</span>
+          <span class="project-tag">专家包</span>
+          <span class="day-summary">6 项改动：原型从 mock 迈向真实数据闭环，11 行日考核口径全部验证通过</span>
+        </div>
+      </div>
+    </div>
+    <div class="day-body">
+      <ul class="change-list">
+        <li class="change-item">
+          <div class="change-num">1</div>
+          <div class="change-content">
+            <div class="change-title">创建线上原型（prototype/index.html）</div>
+            <div class="change-desc">基于 <code>CLAUDE.md</code> 与设计计划，搭建 white-blue 设计风格的自包含单文件 HTML 原型，含自动聚合（11 行表格 + KPI 卡）、数据源、导出记录 3 个视图，运行于 localhost:8899。</div>
+            <div class="output-tag file">产出：HTML 原型</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">2</div>
+          <div class="change-content">
+            <div class="change-title">原型升级：mock → 真实上传/分析/导出闭环</div>
+            <div class="change-desc">将 Python 后端提取器（MES/涂印/订单明细/日考核 block 定位）用 SheetJS 完整移植到浏览器端，实现上传源文件 → 浏览器内聚合 → 导出填色 xlsx 的真实数据链路。</div>
+            <div class="output-tag progress">进行中：真实数据闭环</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">3</div>
+          <div class="change-content">
+            <div class="change-title">日考核工具核心收尾（归档源码 v8/18）</div>
+            <div class="change-desc">数据日期自动推断（文件名 −1 天）、预览两步导出（<code>export</code> 不重跑 20s 聚合）、11 行全部按 <code>cert="exact"</code> 写回、前工序联络员口径（欠料 A/B 空 + 提前期过滤）实现。</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">4</div>
+          <div class="change-content">
+            <div class="change-title">联络员 ↔ 车间映射逆向并请录入员核对</div>
+            <div class="change-desc">基于 7/28 累计列真值锁定规则：外采=其他 8 人 A/B 全空（0% 命中）、注塑=罗萍 A空且B空（+0.9%）、注塑（组装）=B列空（+2.7%）；标注注塑（涂装）+12% 待补条件，形成《联络员车间映射_待录入员核对》。</div>
+            <div class="output-tag file">产出：口径核对清单</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">5</div>
+          <div class="change-content">
+            <div class="change-title">verify_728 / verify_729 验证脚本</div>
+            <div class="change-desc">对拍 7/28、7/29 两天副本的 11 行值与颜色，7/29 真值 0 误差：注塑 237273、外采 190555、SP 5412、BC 560、LP 450 等全部命中。</div>
+            <div class="output-tag done">验收：11 行 0 误差</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">6</div>
+          <div class="change-content">
+            <div class="change-title">创建前制程计划专家包（front-end-process-planner）</div>
+            <div class="change-desc">将「上传源文档 → 专家 → 产出总表」封装为 WorkBuddy Agent 专家，附带 <code>rikaohe-aggregate</code> 技能（独立 CLI <code>run_aggregate.py</code>，口径保持 0% 误差），打包 <code>front-end-process-planner.zip</code>。</div>
+            <div class="output-tag file">产出：专家包 zip</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 8/18 -->
+  <div class="day-section">
+    <div class="day-header">
+      <div class="date-badge" style="background:var(--cyan-light);color:var(--cyan)"><div class="day">18</div><div class="month">8月 周二</div></div>
+      <div class="day-title">
+        <h2>收尾交付计划</h2>
+        <div>
+          <span class="project-tag">交付规划</span>
+          <span class="day-summary">盘点现状：核心代码已实现并验证，唯一缺口锁定为 exe 未含新口径</span>
+        </div>
+      </div>
+    </div>
+    <div class="day-body">
+      <ul class="change-list">
+        <li class="change-item">
+          <div class="change-num">1</div>
+          <div class="change-content">
+            <div class="change-title">编写《实施计划_收尾交付》</div>
+            <div class="change-desc">核查现状：日期推断/预览导出/前工序口径/11 行写回均已实现且验证，唯一缺口 = <code>日考核工具.exe</code>（8/14 打包，不含 8/17 前工序口径）。规划重建 exe → 回归验证（7/29 基准真值）→ 验证脚本清理 → 交付说明四步，并明确 data_date = 文件名 −1 天、inbox 须放当天最新文件的风险提示。</div>
+            <div class="output-tag progress">待执行：重建 exe</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 8/19 -->
+  <div class="day-section">
+    <div class="day-header">
+      <div class="date-badge" style="background:var(--success-light);color:var(--success)"><div class="day">19</div><div class="month">8月 周三</div></div>
+      <div class="day-title">
+        <h2>适配 8/18 新源文件 + 网页上传</h2>
+        <div>
+          <span class="project-tag">源适配</span>
+          <span class="project-tag">上传闭环</span>
+          <span class="day-summary">5 项改动：MES 改版按内容识别、QLBG A/B 覆盖、上传接口打通、8/18 锚点零误差</span>
+        </div>
+      </div>
+    </div>
+    <div class="day-body">
+      <ul class="change-list">
+        <li class="change-item">
+          <div class="change-num">1</div>
+          <div class="change-content">
+            <div class="change-title">输出适配方案 + 实施计划文档</div>
+            <div class="change-desc">明确四源分工：QLBG(74) 只负责齐料 6 行当日 A/B 覆盖、MES 负责 SP/BC/LP 实际当班完工、涂印V2 负责涂装/印刷齐套、主表订单明细 A/B 停 8/17 由 QLBG 补齐；导出副本名 = 次日日期形成回读闭环。附 8/19 实测回归锚点。</div>
+            <div class="output-tag file">产出：方案 + 计划文档</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">2</div>
+          <div class="change-content">
+            <div class="change-title">后端改造（config / mes / orders / main / writer）</div>
+            <div class="change-desc">MES 由文件名 glob 改为<strong>内容/列头探测</strong>（兼容随机哈希文件名 + <code>Sheet0</code>）；组装线精确匹配（SP成品线/BC线/LP线，排除前工序）；QLBG 按工单号 A/B 三元组覆盖订单明细（命中 564 单）；新增 <code>POST /api/upload</code>；导出文件名 = 目标日。</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">3</div>
+          <div class="change-content">
+            <div class="change-title">前端上传闭环</div>
+            <div class="change-desc">数据源页顶部新增「上传源文件」卡片（多选 + 拖拽），上传后自动刷新盘点；数据源表格增加 QLBG 行并标注覆盖开关状态；SP 行显示「±150：8/16 周末休息班转班，工具未并入」提示小字。</div>
+            <div class="output-tag done">验收：上传 → 落盘 → 识别 → 聚合</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">4</div>
+          <div class="change-content">
+            <div class="change-title">verify_818.py 锚点对拍</div>
+            <div class="change-desc">8/18 全部 11 行与锚点逐一比对 0 diff：产出 SP=5280 / BC=1129 / LP=839；齐料 6 行 QLBG 覆盖 146217/186001/156632/159643/116390/128464；关闭覆盖时退化为 8/17 累计真值。</div>
+            <div class="output-tag done">验收：11 行 0 diff</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">5</div>
+          <div class="change-content">
+            <div class="change-title">四源 inbox 就位 + 使用说明 + 工具打包</div>
+            <div class="change-desc">中宇产能表20260818、MES 全量、涂印V2、QLBG(74) 四份样例放入 <code>inbox/</code> 供冒烟；更新《使用说明.txt》与 <code>启动.bat</code>；打包 <code>日考核工具.zip</code>。</div>
+            <div class="output-tag file">产出：日考核工具.zip</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 8/20 -->
+  <div class="day-section">
+    <div class="day-header">
+      <div class="date-badge" style="background:var(--purple-light);color:var(--purple)"><div class="day">20</div><div class="month">8月 周四</div></div>
+      <div class="day-title">
+        <h2>前工序当日列修复 + 精机排查 + QLBG 折入设计</h2>
+        <div>
+          <span class="project-tag">问题修复</span>
+          <span class="project-tag">数据核对</span>
+          <span class="project-tag">方案设计</span>
+          <span class="day-summary">4 项改动：录入员反馈的「写入失败」实为当日列空白，已修复并重建 exe</span>
+        </div>
+      </div>
+    </div>
+    <div class="day-body">
+      <ul class="change-list">
+        <li class="change-item">
+          <div class="change-num">1</div>
+          <div class="change-content">
+            <div class="change-title">修复 6 前工序行当日列空白</div>
+            <div class="change-desc">诊断录入员反馈的「写入失败」：累计列 S 其实已写对，缺的是当日列（上周用公式 <code>=R517-V502</code> 算日差）。修复：日列 = 本日累计 − 前一日累计，并按达标上红黄填充（精机除外）。日值 5806/5570/6836/8459/4758/7932 全部命中真值。</div>
+            <div class="output-tag done">已修复并验证</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">2</div>
+          <div class="change-content">
+            <div class="change-title">精机 7374 差异排查（上游数据滞后结论）</div>
+            <div class="change-desc">逐日同口径差、反查累计、试遍 lead 3~12 等口径均推不出 7374。结论：QLBG(74) 精机（M68）欠料未更新到最新（138 个工单仍标欠料），是上游数据滞后而非工具 bug。精机当日格改标<strong>蓝色</strong>（<code>FF00B0F0</code>）凸显提醒人工核对，其余 5 行照常红黄。</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">3</div>
+          <div class="change-content">
+            <div class="change-title">重建 exe + 生成输出副本</div>
+            <div class="change-desc">PyInstaller 重建 <code>日考核工具.exe</code>（含前工序口径 + 当日列补写），验证 17 格写入（11 主写 + 6 前工序日列）通过；生成 <code>输出/中宇产能表20260819.xlsx</code> 可作下一轮主表回读。</div>
+            <div class="output-tag deploy">exe 重建（第 2 次）</div>
+          </div>
+        </li>
+        <li class="change-item">
+          <div class="change-num">4</div>
+          <div class="change-content">
+            <div class="change-title">QLBG 欠料折入订单明细 —— 设计文档</div>
+            <div class="change-desc">把录入员手工抄欠料信息的活并入导出流程：按工单号覆盖 13–45 列（含回复确认）+ 追加 QLBG 独有订单（本轮 9 单），不动 1–12 列与 46–56 列；回归断言 918+9=927 行。文档完成待评审。</div>
+            <div class="output-tag progress">设计完成，待评审</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 8/21 -->
+  <div class="day-section">
+    <div class="day-header">
+      <div class="date-badge" style="background:var(--warning-light);color:var(--warning)"><div class="day">21</div><div class="month">8月 周五</div></div>
+      <div class="day-title">
+        <h2>项目文档沉淀</h2>
+        <div>
+          <span class="project-tag">文档维护</span>
+          <span class="day-summary">CLAUDE.md 全面更新，沉淀架构、口径与踩坑记录</span>
+        </div>
+      </div>
+    </div>
+    <div class="day-body">
+      <ul class="change-list">
+        <li class="change-item">
+          <div class="change-num">1</div>
+          <div class="change-content">
+            <div class="change-title">CLAUDE.md 全面更新</div>
+            <div class="change-desc">新增日考核工具架构说明（config/kaohe/writer/extractors 职责）、8/18 口径变更（snapshot = 文件名日期，取代旧 +2 修正）、6 前工序行三规则验证口径（完成规则/联络员映射/提前期过滤）、QLBG overlay 机制、PyInstaller 路径与 MES 内容识别等非显然坑点，供后续开发直接续接。</div>
+            <div class="output-tag file">产出：项目指南更新</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 底部 -->
+  <div class="report-footer">
+    <div class="divider"></div>
+    物控-欠料智能体 · 周报自动生成于 2026-08-24
+  </div>
+
+</div>
+</body>
+</html>

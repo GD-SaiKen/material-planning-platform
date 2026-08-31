@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>催料追溯</h2>
+
+<div class="filter-bar">
+  <span style="font-size:13px;line-height:28px">联络员:</span>
+  <a href="/cuiliao" class="filter-btn {% if not filter_liaisons %}on{% endif %}">全部</a>
+  {% for name in all_liaisons %}
+  <a href="/cuiliao?%E8%81%94%E7%BB%9C%E5%91%98={{ name|urlencode }}" class="filter-btn {% if name in filter_liaisons %}on{% endif %}">{{ name }}</a>
+  {% endfor %}
+</div>
+
+<div class="stat-bar">
+  共 <span class="val">{{ items|length }}</span> 条欠料记录 &nbsp;
+  未回复 <span class="val warn">{{ items|selectattr('状态','equalto','未回复')|list|length }}</span> &nbsp;
+  已承诺待验证 <span class="val">{{ items|selectattr('状态','equalto','已承诺待验证')|list|length }}</span> &nbsp;
+  已确认齐料 <span class="val">{{ items|selectattr('状态','equalto','已确认齐料')|list|length }}</span> &nbsp;
+  反问待澄清 <span class="val">{{ items|selectattr('状态','equalto','反问待澄清')|list|length }}</span> &nbsp;
+  无法解析 <span class="val">{{ items|selectattr('状态','equalto','无法解析')|list|length }}</span>
+</div>
+
+<table>
+<thead>
+<tr>
+  <th>工单号</th>
+  <th>联络员</th>
+  <th>欠料信息A</th>
+  <th>欠料信息B</th>
+  <th>原文回复</th>
+  <th>状态</th>
+  <th>承诺交期</th>
+  <th>解析备注</th>
+</tr>
+</thead>
+<tbody>
+{% for item in items %}
+{% set status = item['状态'] %}
+{% set badge = '' %}
+{% if status == '未回复' %}{% set badge = 'status-red' %}
+{% elif status == '已承诺待验证' %}{% set badge = 'status-yellow' %}
+{% elif status == '已确认齐料' %}{% set badge = 'status-green' %}
+{% elif status == '反问待澄清' %}{% set badge = 'status-purple' %}
+{% elif status == '无法解析' %}{% set badge = 'status-gray' %}
+{% endif %}
+<tr style="{% if status == '未回复' %}background:#fff5f5{% endif %}">
+  <td style="font-size:10px">{{ item['工单号'] }}</td>
+  <td>{{ item['联络员'] }}</td>
+  <td style="font-size:10px;text-align:left">{{ item['欠料信息A'] }}</td>
+  <td style="font-size:10px;text-align:left">{{ item['欠料信息B'] }}</td>
+  <td style="font-size:10px;text-align:left;max-width:180px;overflow:hidden;text-overflow:ellipsis">{{ item['原文回复'] }}</td>
+  <td><span class="status-badge {{ badge }}">{{ status }}</span></td>
+  <td style="font-size:10px">{{ item['承诺交期'] }}</td>
+  <td style="font-size:10px;text-align:left">{{ item['解析备注'] or '' }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+
+{% endblock %}

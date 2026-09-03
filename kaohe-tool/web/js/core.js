@@ -6,6 +6,7 @@ const state = {
   sources: null,            // 数据源信息
   loading: false,
   error: null,
+  lastDownloadUrl: '',
   exportLog: JSON.parse(localStorage.getItem('rk-export-log') || '[]'),
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

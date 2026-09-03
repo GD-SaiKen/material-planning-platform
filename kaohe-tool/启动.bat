@@ -3,7 +3,7 @@ chcp 65001 >nul 2>&1
 cd /d "%~dp0"
 
 if not exist "inbox" mkdir "inbox"
-if not exist "输出" mkdir "输出"
+if not exist "output" mkdir "output"
 
 echo ============================================
 echo   日考核自动聚合工具
@@ -14,7 +14,7 @@ echo      - MES 改版（文件名随机，按内容自动识别，无需改名�
 echo      - 齐套涂印V2*.xlsx
 echo      - QLBG按人员RENA*.xlsx（可选，没有时齐料按订单明细原样）
 echo   2. 浏览器里选数据日期 -> 聚合 -> 导出
-echo   3. 生成的副本在「输出」文件夹（中宇产能表+次日日期）
+echo   3. 生成的副本在 output 文件夹（中宇产能表+次日日期）
 echo ============================================
 
 python -c "import webbrowser;webbrowser.open('http://127.0.0.1:8760')" 2>nul

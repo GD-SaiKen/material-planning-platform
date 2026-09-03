@@ -7,7 +7,9 @@
 # Delivery artifacts (rebuilt from source via PyInstaller; distribute out-of-band)
 *.exe
 *.zip
-日考核工具/输出/
+kaohe-tool/output/
+kaohe-tool/data/
+.workbuddy/
 
 # Python
 __pycache__/

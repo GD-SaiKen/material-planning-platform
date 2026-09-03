@@ -1,0 +1,7 @@
+inbox/
+output/
+data/
+__pycache__/
+*.pyc
+*.exe
+*.xlsx

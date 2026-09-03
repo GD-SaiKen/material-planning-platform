@@ -72,6 +72,26 @@ def read_qlbg_overlay(qlbg_path):
     return overlay
 
 
+def read_qlbg_full(qlbg_path):
+    """QLBG sheet2 row4 起, 返回 {工单号: [None, c1..c45]}（下标 1-45）。"""
+    out = {}
+    wb = openpyxl.load_workbook(qlbg_path, data_only=True)
+    try:
+        ws = wb["sheet2"]
+        for r in range(4, ws.max_row + 1):
+            gd = ws.cell(r, 5).value
+            if gd is None or not str(gd).strip():
+                continue
+            gd = str(gd).strip()
+            row = [None]
+            for c in range(1, 46):
+                row.append(ws.cell(r, c).value)
+            out[gd] = row
+    finally:
+        wb.close()
+    return out
+
+
 def extract_ready(orders_path, target_date, overlay=None):
     """一次加载订单明细, 返回 6 前工序行齐套数。
 

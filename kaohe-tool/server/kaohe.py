@@ -135,16 +135,15 @@ def assemble_rows(target_date, sources=None):
         else:
             source = ""
 
-        target = None
+        daily_target = None
         if spec["kind"] == "output":
-            target = _read_target(kaohe_ws, zuzhuang["rows"].get(spec["name"]))
+            daily_target = _read_target(kaohe_ws, zuzhuang["rows"].get(spec["name"]))
         else:
-            target = _read_target(kaohe_ws, qianzhi["rows"].get(spec["name"]))
+            daily_target = _read_target(kaohe_ws, qianzhi["rows"].get(spec["name"]))
 
         # 累计行的值不可与「每日目标」比较,不挂目标/缺口
         is_cumulative = spec["name"] in 累计行
-        if is_cumulative:
-            target = None
+        target = None if is_cumulative else daily_target
 
         gap = None
         if value is not None and target is not None and spec["cert"] == "exact":
@@ -158,6 +157,7 @@ def assemble_rows(target_date, sources=None):
             "source": source,
             "cert": spec["cert"],
             "target": target,
+            "daily_target": daily_target,
             "gap": gap,
             "note": sp_note if spec["name"] == "SP组装" else None,
         })

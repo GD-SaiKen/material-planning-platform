@@ -8,7 +8,7 @@ warnings.filterwarnings("ignore", message="Workbook contains no default style")
 
 import openpyxl
 from fastapi import FastAPI, File, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -24,9 +24,15 @@ app = FastAPI(title="日考核自动聚合工具")
 _MAX_ROWS = 5_000_000
 
 
+@app.get("/api/health")
+def api_health():
+    return {"ok": True}
+
+
 class ExportBody(BaseModel):
     date: date
     rows: list | None = None
+    targets: dict | None = None
 
 
 @app.get("/api/sources")
@@ -66,13 +72,28 @@ def api_aggregate(date: date):
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 
+@app.get("/api/export/download")
+def api_download(name: str):
+    base = os.path.basename(name)
+    if base != name or not base.lower().endswith(".xlsx"):
+        return JSONResponse(status_code=400, content={"error": "非法文件名"})
+    path = os.path.join(config.OUT_DIR, base)
+    if not os.path.isfile(path):
+        return JSONResponse(status_code=404, content={"error": "文件不存在"})
+    return FileResponse(
+        path, filename=base,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
+
 @app.post("/api/export")
 def api_export(body: ExportBody):
     """生成填好的总表副本,返回路径 + 写入记录。"""
     try:
         rows = body.rows or assemble_rows(body.date)
-        result = export_copy(body.date, rows)
+        result = export_copy(body.date, rows, targets=body.targets)
         result["date"] = body.date.isoformat()
+        result["download_url"] = "/api/export/download?name=" + os.path.basename(result["path"])
         return result
     except FileNotFoundError as e:
         return JSONResponse(status_code=400, content={"error": str(e)})

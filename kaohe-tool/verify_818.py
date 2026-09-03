@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """对拍脚本: 8/18 源文件 → 11 行日考核,与回归锚点逐一比对。纯读,不写库。
 
-用法: 在 日考核工具/ 下 `python verify_818.py`,或从项目根 `python 日考核工具/verify_818.py`。
+用法: 在 kaohe-tool/ 下 `python verify_818.py`,或从项目根 `python kaohe-tool/verify_818.py`。
 依赖 inbox/ 里的 4 个样例源文件(中宇产能表20260818 / MES全量 / 涂印V2 / QLBG74)。
 """
 import io
@@ -106,9 +106,11 @@ def main():
 
     tmp = tempfile.mkdtemp(prefix="kaohe_tuyin_cum_")
     old_out = config.OUT_DIR
+    old_promote = config.USE_PROMOTE_OUTPUT
     fail4 = 0
     try:
         config.OUT_DIR = tmp
+        config.USE_PROMOTE_OUTPUT = False
         exported = export_copy(TARGET, rows)
         wb = openpyxl.load_workbook(exported["path"], data_only=False)
         try:
@@ -132,6 +134,7 @@ def main():
             wb.close()
     finally:
         config.OUT_DIR = old_out
+        config.USE_PROMOTE_OUTPUT = old_promote
         shutil.rmtree(tmp, ignore_errors=True)
 
     total_fail = fail + fail2 + (0 if t817 == 150 else 1) + (0 if t818 == 0 else 1) + fail4

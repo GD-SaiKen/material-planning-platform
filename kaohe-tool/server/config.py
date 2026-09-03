@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """集中配置:源目录、提前期常量、部门映射、源文件自动解析。
 
-自包含:工具目录 = 日考核工具/。录入员把当天最新四份源文件丢进 inbox/,
+自包含:工具目录 = kaohe-tool/。录入员把当天最新四份源文件丢进 inbox/,
 本模块按内容/文件名自动识别,不要求改任何代码。
 
 四源分工(8/18 起):
@@ -20,10 +20,10 @@ import openpyxl
 
 
 def _base_dir():
-    """工具目录 = 日考核工具/。
+    """工具目录 = kaohe-tool/。
 
     PyInstaller 打包后 __file__ 指向运行时临时解压目录,改用 exe 所在目录;
-    源码运行(启动.bat)时仍用本文件位置(日考核工具/server/ 的上一级)。
+    源码运行(启动.bat)时仍用本文件位置(kaohe-tool/server/ 的上一级)。
     """
     if getattr(sys, "frozen", False):
         return os.path.dirname(os.path.abspath(sys.executable))
@@ -37,7 +37,7 @@ SOURCE_DIR = os.path.join(BASE_DIR, "inbox")
 UPLOAD_DIR = SOURCE_DIR
 
 # 导出目录(生成的总表副本放这里,绝不改原表)
-OUT_DIR = os.path.join(BASE_DIR, "输出")
+OUT_DIR = os.path.join(BASE_DIR, "output")
 
 # 备料提前期(天):精机 5,其余前工序 10
 LEADTIME_JINGJI = 5
@@ -77,6 +77,15 @@ _MES_HEADERS = ("生产日期", "工作中心", "当班完工")
 FILL_OK = "FFFFFF00"
 FILL_BAD = "FFFF0000"
 FILL_DOUBT = "FF00B0F0"
+
+# 零手工闭环开关（默认开）。关闭后行为回到 8/20：不折入、不开新周、不写 D、不提升主表。
+USE_QLBG_FOLD = True
+USE_AUTO_WEEK = True
+USE_TARGET_CARRY = True
+USE_PROMOTE_OUTPUT = True
+
+WEEK_QIANZHI_ROWS = 10   # header + 8 部门 + 小计
+WEEK_ZUZHUANG_ROWS = 5   # header + SP/BC/LP + 合计
 
 
 def _latest(pattern):

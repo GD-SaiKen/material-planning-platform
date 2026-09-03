@@ -10,8 +10,10 @@ const api = {
   async detectDate() {
     return _get('/api/detect_date');
   },
-  async export(date, rows) {
-    return _post('/api/export', { date, rows });
+  async export(date, rows, targets) {
+    const body = { date, rows };
+    if (targets && Object.keys(targets).length) body.targets = targets;
+    return _post('/api/export', body);
   },
   async upload(files) {
     const fd = new FormData();

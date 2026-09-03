@@ -36,37 +36,72 @@ async function initKaohe() {
 
 function doExport() {
   if (!state.rows) return;
-  const tableRows = state.rows.map(r =>
-    `<tr><td><b>${esc(r.name)}</b></td><td class="num">${fmtNum(r.value)}</td><td>${tag('tag-blue', '实算 · 写入')}</td></tr>`
-  ).join('');
+  const tableRows = state.rows.map((r, i) => {
+    const defT = (r.daily_target != null) ? r.daily_target : (r.target != null ? r.target : '');
+    return `<tr>
+      <td><b>${esc(r.name)}</b></td>
+      <td class="num">${fmtNum(r.value)}</td>
+      <td><input class="input" id="tgt-${i}" type="number" value="${esc(defT)}" style="width:110px;text-align:right"></td>
+      <td>${tag('tag-blue', '实算 · 写入')}</td>
+    </tr>`;
+  }).join('');
   const body = `
-    <div style="font-size:13px;color:var(--text-2);margin-bottom:8px">确认生成前请核对 ${esc(state.date)} 的 11 行数值：</div>
+    <div style="font-size:13px;color:var(--text-2);margin-bottom:8px">确认生成前请核对 ${esc(state.date)} 的 11 行数值；每日目标可改（写入 D 列）：</div>
     <table class="table">
-      <thead><tr><th>部门</th><th class="num">值</th><th>处理</th></tr></thead>
+      <thead><tr><th>部门</th><th class="num">值</th><th class="num">每日目标</th><th>处理</th></tr></thead>
       <tbody>${tableRows}</tbody>
     </table>
-    <div style="margin-top:12px;font-size:12.5px;color:var(--text-2)">将写入 ${state.rows.length} 行实算。<br>写入目录：<code>输出/</code>，副本名 = <code>中宇产能表&lt;次日8位日期&gt;.xlsx</code>（可直接作为下一轮主表）</div>`;
+    <div style="margin-top:12px;font-size:12.5px;color:var(--text-2)">将写入 ${state.rows.length} 行实算，并折入 QLBG 欠料、必要时开新周。<br>写入目录：<code>output/</code>，副本名 = <code>中宇产能表&lt;次日8位日期&gt;.xlsx</code>（成功后自动作为下一轮主表）</div>`;
   openModal(modalShell('确认导出', body,
     `<button class="btn" onclick="closeModal()">取消</button>
      <button class="btn btn-primary" onclick="confirmExport()">{{icon:download}} 确认生成</button>`), 'sm');
 }
 
+function collectTargets() {
+  const targets = {};
+  (state.rows || []).forEach((r, i) => {
+    const el = document.getElementById('tgt-' + i);
+    if (!el) return;
+    const v = String(el.value || '').trim();
+    if (v === '') return;
+    const n = Number(v);
+    if (Number.isFinite(n)) targets[r.name] = n;
+  });
+  return targets;
+}
+
+function downloadLastExport() {
+  const url = state.lastDownloadUrl;
+  if (!url) return;
+  window.location.href = url;
+}
+
 async function confirmExport() {
   try {
-    const res = await api.export(state.date, state.rows);
+    const targets = collectTargets();
+    const res = await api.export(state.date, state.rows, targets);
     if (!res.success) {
       toast('导出未完成：部分格被跳过', 'warn');
     }
-    saveExportLog({ date: state.date, path: res.path, time: new Date().toLocaleString('zh-CN'), written: res.written.length });
+    saveExportLog({ date: state.date, path: res.path, time: new Date().toLocaleString('zh-CN'), written: (res.written || []).length });
     toast('已生成总表副本', 'success');
-    const written = res.written.map(w =>
+    state.lastDownloadUrl = res.download_url || '';
+    const fold = res.orders_fold || {};
+    const week = res.week || {};
+    const foldLine = res.orders_fold
+      ? `订单明细：更新 ${fold.updated || 0} · 追加 ${fold.appended || 0}`
+      : '订单明细：未折入（无 QLBG 或开关关闭）';
+    const weekLine = week.created
+      ? `周块：新建自 ${week.monday || ''}`
+      : '周块：沿用';
+    const written = (res.written || []).map(w =>
       `<div class="ig-item"><span class="ig-label">${esc(w.name)}</span><span class="ig-value">${esc(w.cell)} = ${fmtNum(w.value)}</span></div>`).join('');
     openModal(modalShell('副本已生成',
-      `<div style="font-size:13.5px;color:var(--text-2);margin-bottom:10px">原总表未改动，新副本已写入 ${res.written.length} 行实算：</div>
+      `<div style="font-size:13.5px;color:var(--text-2);margin-bottom:10px">原总表未改动。${esc(foldLine)}；${esc(weekLine)}。</div>
        <div class="info-grid">${written}</div>
-       <div style="margin-top:12px;font-size:12.5px;color:var(--text-2)">路径：<code style="word-break:break-all;color:var(--text)">${esc(res.path)}</code></div>`,
+       <div style="margin-top:12px;font-size:12.5px;color:var(--text-2)">精机当日格标蓝表示欠料可能滞后，请看一眼核对。<br>路径：<code style="word-break:break-all;color:var(--text)">${esc(res.path)}</code></div>`,
       `<button class="btn" onclick="closeModal()">关闭</button>
-       <button class="btn btn-primary" onclick="closeModal(); nav('exports')">{{icon:download}} 查看导出记录</button>`), 'sm');
+       <button class="btn btn-primary" onclick="downloadLastExport()">{{icon:download}} 下载总表副本</button>`), 'sm');
   } catch (e) {
     toast('导出失败：' + e.message, 'danger');
   }
@@ -81,7 +116,7 @@ function renderKaohe() {
     <div class="page-hd">
       <div>
         <div class="page-title">{{icon:chart}} 日考核自动聚合</div>
-        <div class="page-sub">选数据日期 → 聚合 → 核对 → 导出总表副本（替代跨 3 个文件手工抄数）</div>
+        <div class="page-sub">选数据日期 → 聚合 → 核对 → 导出并下载（无需账号，一次完成欠料/目标/周块/11 行）</div>
       </div>
       <div class="btn-row">
         <div class="field">
@@ -192,14 +227,20 @@ async function renderSources() {
       </div>
     </div>`;
 
-  const names = { master: '中宇产能表 · 订单明细', mes: 'MES · 投产（内容识别）', tuyin: '齐套涂印V2 · 邮件', qlbg: 'QLBG按人员RENA · 欠料覆盖' };
+  const names = { master: '中宇产能表 · 订单明细', mes: 'MES · 投产（内容识别）', tuyin: '齐套涂印V2 · 邮件', qlbg: 'QLBG按人员RENA · 欠料' };
   const keys = ['master', 'mes', 'tuyin', 'qlbg'];
   const rows = keys.map(k => {
     const s = sources[k];
     const statusCell = s.exists ? (s.mtime || '—') : tag('tag-red', '未找到');
     const pathCell = s.path ? esc(s.path) : '<span class="muted">请把文件放进 inbox 或上传</span>';
-    const nameCell = k === 'qlbg'
-      ? `<b>${esc(names[k])}</b><div class="muted" style="font-size:11.5px">用于齐料 A/B 覆盖（开关 ${sources.overlay ? '开' : '关'}）${s.exists ? '' : '；未发现时按订单明细原样'}</div>`
+    let hint = '';
+    if (k === 'qlbg') {
+      hint = `写入订单明细欠料并参与齐套（开关 ${sources.overlay ? '开' : '关'}）${s.exists ? '' : '；未发现时按订单明细原样'}`;
+    } else if (k === 'tuyin' || k === 'mes') {
+      hint = '只更新日考核，不改欠料';
+    }
+    const nameCell = hint
+      ? `<b>${esc(names[k])}</b><div class="muted" style="font-size:11.5px">${esc(hint)}</div>`
       : `<b>${esc(names[k])}</b>`;
     return `<tr>
       <td>${nameCell}</td>

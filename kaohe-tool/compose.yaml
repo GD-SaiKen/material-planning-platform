@@ -1,0 +1,18 @@
+name: kaohe
+
+services:
+  kaohe:
+    build: .
+    image: kaohe:latest
+    pull_policy: missing
+    ports:
+      - "8082:8760"
+    volumes:
+      - ./data/inbox:/app/inbox
+      - ./data/output:/app/output
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8760/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

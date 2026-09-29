@@ -1,0 +1,33 @@
+{
+  "name": "@missing-materials/t2-orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "publish-agents": "tsx scripts/publish-agents.ts",
+    "obtain-admin-cookie": "tsx scripts/obtain-admin-cookie.ts",
+    "obtain-workbench-cookie": "tsx scripts/obtain-workbench-cookie.ts",
+    "verify-runtime": "tsx scripts/verify-runtime.ts",
+    "verify-agent-snapshot": "tsx scripts/verify-agent-snapshot.ts",
+    "check-agent-runtime-policy": "tsx scripts/check-agent-runtime-policy.ts",
+    "verify-kaohe": "tsx scripts/verify-kaohe.ts",
+    "ingest-sources": "tsx scripts/ingest-sources.ts",
+    "check-lightmes-config": "tsx scripts/check-lightmes-config.ts",
+    "pipeline": "tsx scripts/run-pipeline.ts",
+    "export-parity-report": "tsx scripts/export-parity-report.ts",
+    "record-soak-day": "tsx scripts/record-soak-day.ts",
+    "production-soak-status": "tsx scripts/production-soak-status.ts",
+    "daily-production": "tsx scripts/daily-production.ts",
+    "watch-buyer-replies": "tsx scripts/watch-buyer-replies.ts",
+    "test": "tsx --test src/**/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}

@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物料齐套管理平台 · 交互原型</title>
+<style>
+  :root{
+    --primary:#2563eb;--primary-d:#1e40af;--primary-soft:#eff6ff;--line-soft:#bfdbfe;
+    --danger:#dc2626;--danger-soft:#fef2f2;
+    --warn:#d97706;--warn-soft:#fffbeb;
+    --ok:#059669;--ok-soft:#ecfdf5;
+    --ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--line:#e2e8f0;
+    --bg:#f1f5f9;--card:#fff;--r:12px;
+    --shadow:0 1px 3px rgba(15,23,42,.06),0 4px 16px rgba(15,23,42,.06);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:"PingFang SC","Microsoft YaHei",-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit}
+
+  /* ===== 顶栏 ===== */
+  header{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 20px;height:56px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15.5px}
+  .brand .logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
+  .brand small{display:block;font-size:10.5px;color:var(--ink3);font-weight:400}
+  .h-spacer{flex:1}
+  .run-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--ink2);background:#f8fafc}
+  .run-chip i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+  .run-chip.off i{background:var(--ink3);box-shadow:none}
+  .bell{position:relative;border:1px solid var(--line);background:#fff;border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .bell .dot{position:absolute;top:-5px;right:-5px;background:var(--danger);color:#fff;font-size:10px;border-radius:999px;min-width:17px;height:17px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid #fff}
+  .role-box{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2)}
+  .role-box select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;background:#fff;color:var(--ink)}
+  .demo-tag{font-size:11px;color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7);border-radius:999px;padding:2px 9px;font-weight:600}
+
+  /* ===== 布局 ===== */
+  .layout{display:grid;grid-template-columns:190px 1fr;max-width:1280px;margin:0 auto}
+  nav.side{position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto;padding:18px 10px;border-right:1px solid var(--line);background:var(--card)}
+  nav.side .grp{font-size:11px;color:var(--ink3);letter-spacing:1px;padding:12px 10px 5px}
+  nav.side a{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:9px;color:var(--ink2);text-decoration:none;font-size:13.5px;margin-bottom:2px;cursor:pointer}
+  nav.side a:hover{background:#f8fafc;color:var(--ink)}
+  nav.side a.active{background:var(--primary);color:#fff;font-weight:600}
+  nav.side a .ico{font-size:15px}
+  main{padding:20px 22px 80px;min-width:0}
+  .page{display:none}
+  .page.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+
+  /* ===== 通用 ===== */
+  .page-h{padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line);display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .page-h h1{font-size:20px}
+  .page-h p{font-size:12.5px;color:var(--ink2);margin-top:3px}
+  .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:16px}
+  .card h3{font-size:14.5px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .card h3 .hint{font-weight:400;font-size:12px;color:var(--ink3)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+  .pill.b{background:var(--primary-soft);color:var(--primary)}
+  .pill.r{background:var(--danger-soft);color:var(--danger)}
+  .pill.a{background:var(--warn-soft);color:var(--warn)}
+  .pill.g{background:var(--ok-soft);color:var(--ok)}
+  .pill.gray{background:#f1f5f9;color:var(--ink2)}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 14px;font-size:13px;color:var(--ink2);transition:.15s}
+  .btn:hover{border-color:var(--line-soft);color:var(--primary);background:var(--primary-soft)}
+  .btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn.pri:hover{background:var(--primary-d)}
+  .btn.warn{background:var(--danger);border-color:var(--danger);color:#fff}
+  .btn.sm{padding:4px 10px;font-size:12px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+  .seg button{border:none;background:#fff;padding:6px 14px;font-size:12.5px;color:var(--ink2)}
+  .seg button.on{background:var(--primary);color:#fff}
+  input.f,select.f{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;background:#fff}
+  .tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .tbl th{text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);color:var(--ink2);font-size:12px;background:#f8fafc;white-space:nowrap}
+  .tbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  .tbl tbody tr.click{cursor:pointer}
+  .tbl tbody tr.click:hover td{background:#f8fafc}
+  .tbl tr.row-warn td{background:#fffdf5}
+  .empty{padding:28px;text-align:center;color:var(--ink3);font-size:13px}
+
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  .kpi{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:15px 18px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary)}
+  .kpi.kr::before{background:var(--danger)}.kpi.ka::before{background:var(--warn)}.kpi.kg::before{background:var(--ok)}
+  .kpi .l{font-size:12px;color:var(--ink2)}
+  .kpi .v{font-size:24px;font-weight:800;margin-top:3px}
+  .kpi .s{font-size:11.5px;color:var(--ink3);margin-top:2px}
+  .kpi .v.danger{color:var(--danger)}.kpi .v.warn{color:var(--warn)}.kpi .v.ok{color:var(--ok)}
+  .d-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .d-grid-3{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+  @media(max-width:1100px){.kpis{grid-template-columns:1fr 1fr}.d-grid,.d-grid-3{grid-template-columns:1fr}}
+
+  /* bars */
+  .bar-row{display:grid;grid-template-columns:86px 1fr 44px;gap:10px;align-items:center;margin-bottom:9px;font-size:12.5px}
+  .bar-row .lab{color:var(--ink2)}
+  .track{background:#f1f5f9;border-radius:6px;height:20px;position:relative;overflow:hidden}
+  .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#60a5fa,#2563eb);min-width:3px}
+  .fill.low{background:linear-gradient(90deg,#f87171,#dc2626)}
+  .fill.mid{background:linear-gradient(90deg,#fbbf24,#d97706)}
+  .tline{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--danger);left:calc(var(--target,90) * 1%)}
+  .legend{display:flex;gap:14px;font-size:11.5px;color:var(--ink2);margin-top:10px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:baseline}
+
+  /* toggle switch */
+  .sw{position:relative;width:38px;height:21px;flex:none}
+  .sw input{opacity:0;width:0;height:0}
+  .sw .sl{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:.2s}
+  .sw .sl::before{content:"";position:absolute;width:17px;height:17px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .sw input:checked + .sl{background:var(--ok)}
+  .sw input:checked + .sl::before{transform:translateX(17px)}
+
+  /* 明细行 */
+  .detail-box{background:#f8fafc;border-radius:10px;padding:14px;margin:10px 0}
+  .mini-table td,.mini-table th{padding:6px 10px;font-size:12.5px}
+
+  /* 时间轴 */
+  .tl{position:relative;padding-left:24px}
+  .tl::before{content:"";position:absolute;left:7px;top:4px;bottom:4px;width:2px;background:var(--line)}
+  .tl .it{position:relative;margin-bottom:14px}
+  .tl .it::before{content:"";position:absolute;left:-22px;top:6px;width:10px;height:10px;border-radius:50%;background:#fff;border:3px solid var(--primary)}
+  .tl .it.chg::before{border-color:var(--warn)}
+  .tl .it.late::before{border-color:var(--danger)}
+  .tl .meta{font-size:11.5px;color:var(--ink3)}
+  .tl .bd{font-size:13px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:4px}
+  .tl .it.late .bd{background:var(--danger-soft);border-color:#fecaca}
+  .tl .it.chg .bd{background:var(--warn-soft);border-color:#fde68a}
+
+  /* drawer */
+  .mask{position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:90;display:none;align-items:flex-end;justify-content:flex-end}
+  .mask.open{display:flex}
+  .drawer{background:#fff;width:440px;max-width:94vw;height:100%;overflow:auto;padding:20px 22px;animation:slide .22s ease}
+  @keyframes slide{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}
+  .drawer h2{font-size:16px;margin-bottom:4px}
+  .drawer .sub{font-size:12.5px;color:var(--ink2);margin-bottom:14px}
+  .fld{margin-bottom:12px}
+  .fld label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:5px;font-weight:600}
+  .fld input.f,.fld textarea.f,.fld select.f{width:100%;padding:8px 10px}
+  .fld textarea.f{resize:vertical;min-height:64px}
+  .notif{position:fixed;top:66px;right:18px;z-index:120;background:#0f172a;color:#fff;border-radius:10px;padding:10px 16px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;max-width:320px}
+  .notif.show{display:block;animation:fade .2s}
+  .badge-count{display:inline-block;background:var(--danger);color:#fff;border-radius:999px;font-size:10.5px;padding:0 7px;min-width:18px;height:18px;line-height:18px;text-align:center;margin-left:6px}
+  .wo-row td:first-child{font-weight:600}
+  .rate-cell b{font-size:15px}
+  .rate-mini{display:inline-block;width:56px;height:6px;background:#f1f5f9;border-radius:4px;margin-left:6px;vertical-align:middle;overflow:hidden}
+  .rate-mini i{display:block;height:100%;background:#2563eb}
+  .rate-mini i.low{background:#dc2626}.rate-mini i.mid{background:#d97706}
+  .log-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--ok)}
+  .log-dot.fail{background:var(--danger)}
+  .foot{font-size:11.5px;color:var(--ink3);text-align:center;padding:8px 0 24px}
+</style>
+</head>
+<body>
+
+<!-- ===== 顶栏 ===== -->
+<header>
+  <div class="brand">
+    <span class="logo">齐</span>
+    <div>物料齐套管理平台<small>生产计划 · 欠料协同 · 齐套管理 · 交互原型</small></div>
+  </div>
+  <span class="demo-tag">Demo 原型</span>
+  <div class="h-spacer"></div>
+  <span class="run-chip" id="runChip"><i></i><span>跑需任务：今日 22:30 定时执行</span></span>
+  <div class="role-box">
+    <label for="roleSel">当前角色</label>
+    <select id="roleSel">
+      <option value="planner">计划员 · 黄丽红</option>
+      <option value="buyer1">采购员 · 李娜</option>
+      <option value="manager">主管 · 卢利华</option>
+    </select>
+  </div>
+  <button class="bell" id="bellBtn" title="待办提醒">
+    🔔<span class="dot" id="bellDot" style="display:none">0</span>
+  </button>
+</header>
+
+<div class="layout">
+  <!-- ===== 侧边导航 ===== -->
+  <nav class="side">
+    <div class="grp">业务工作台</div>
+    <a data-p="dash" class="active"><span class="ico">📊</span>齐套看板</a>
+    <a data-p="short"><span class="ico">🧾</span>工单欠料分析</a>
+    <a data-p="reply"><span class="ico">💬</span>采购回复中心<span class="badge-count" id="replyBadge" style="display:none">0</span></a>
+    <a data-p="trace"><span class="ico">🕘</span>回复变更轨迹</a>
+    <div class="grp">系统自动化</div>
+    <a data-p="run"><span class="ico">⏰</span>跑需自动化</a>
+    <a data-p="ecn"><span class="ico">🔧</span>ECN 变更管理<span class="badge-count" id="ecnBadge" style="display:none">0</span></a>
+    <div class="grp">其他</div>
+    <a data-p="help"><span class="ico">ℹ️</span>原型说明</a>
+    <div style="padding:14px 12px">
+      <button class="btn sm" id="resetBtn" style="width:100%">↺ 重置演示数据</button>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- ============ 页面：齐套看板 ============ -->
+    <section class="page active" id="p-dash">
+      <div class="page-h">
+        <div>
+          <h1>齐套看板</h1>
+          <p>按工单口径汇总齐套状态 —— 支撑"组装计划依赖准确齐套信息"的核心视图</p>
+        </div>
+        <div class="seg" id="calSeg">
+          <button class="on" data-v="book">账面口径</button>
+          <button data-v="real">实际口径（含代检/线下）</button>
+        </div>
+      </div>
+      <div class="kpis" id="dashKpis"></div>
+      <div class="d-grid-3">
+        <div class="card">
+          <h3>车间齐套达成 <span class="hint">目标 90% · 单位 %</span></h3>
+          <div id="shopBars"></div>
+          <div class="legend">
+            <span><i style="background:#2563eb"></i>≥80%</span>
+            <span><i style="background:#d97706"></i>60–80%</span>
+            <span><i style="background:#dc2626"></i><60%</span>
+            <span><i style="background:#dc2626;width:2px;height:12px"></i>目标线 90%</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>跳票预警 <span class="hint">变更≥2 次或承诺晚于上线</span></h3>
+          <div id="warnList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 页面：工单欠料分析 ============ -->
+    <section class="page" id="p-short">
+      <div class="page-h">
+        <div>
+          <h1>工单欠料分析</h1>
+          <p>替代"人工判定欠土装/欠外采 + 每日复制粘贴" —— 行级自动归类，展开即可看缺口来源</p>
+        </div>
+        <div class="row">
+          <select class="f" id="fShop"><option value="">全部车间</option></select>
+          <select class="f" id="fPlanner"><option value="">全部计划员</option></select>
+          <select class="f" id="fShortType">
+            <option value="">全部欠料</option>
+            <option value="外采">仅欠外采</option>
+            <option value="自制">仅欠自制(土装)</option>
+          </select>
+          <button class="btn pri" id="exportBtn">⬇ 导出欠料明细 CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <table class="tbl" id="woTbl"></table>
+      </div>
+      <p class="foot">点击工单行展开欠料明细；口径切换见齐套看板右上角，CSV 导出内容与筛选结果一致</p>
+    </section>
+
+    <!-- ============ 页面：采购回复中心 ============ -->
+    <section class="page" id="p-reply">
+      <div class="page-h">
+        <div>
+          <h1>采购回复中心</h1>
+          <p>统一在线回复，替代个人 Excel —— 每次修改自动记录时间戳，跳票可追溯</p>
+        </div>
+        <div class="seg" id="buyerSeg" style="display:none">
+          <button class="on" data-v="all">全部欠料</button>
+          <button data-v="mine">仅我的物料</button>
+        </div>
+      </div>
+      <div class="kpis" id="replyKpis" style="grid-template-columns:repeat(4,1fr)"></div>
+      <div class="card">
+        <table class="tbl" id="replyTbl"></table>
+      </div>
+    </section>
+
+    <!-- ============ 页面：回复变更轨迹 ============ -->
+    <section class="page" id="p-trace">
+      <div class="page-h">
+        <div>
+          <h1>回复变更轨迹</h1>
+          <p>任一物料的历史承诺一览 —— 还原"9/3 承诺 → 9/5 → 9/15"类跳票全貌，责任可追</p>
+        </div>
+        <select class="f" id="traceSel"></select>
+      </div>
+      <div class="d-grid">
+        <div class="card">
+          <h3>变更时间线</h3>
+          <div class="tl" id="traceTl"></div>
+        </div>
+        <div>
+          <div class="card">
+            <h3>物料信息</h3>
+            <div id="traceInfo"></div>
+          </div>
+          <div class="card" style="background:var(--ok-soft);border:1px solid #a7f3d0">
+            <h3 style="color:var(--ok)">与现状对比</h3>
+            <div id="traceCompare" style="font-size:13px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 页面：跑需自动化 ============ -->
+    <section class="page" id="p-run">
+      <div class="page-h">
+        <div>
+          <h1>跑需流程自动化</h1>
+          <p>把"17:30 守候 30 分钟 + 人工去锁去冻"改为夜间后台定时执行 —— 对应纪要核心决议①</p>
+        </div>
+        <button class="btn pri" id="runNowBtn">▶ 立即模拟执行一次</button>
+      </div>
+      <div class="d-grid">
+        <div>
+          <div class="card">
+            <h3>自动化配置</h3>
+            <table class="tbl">
+              <tr><td style="width:220px"><b>夜间定时跑需</b><br><span style="font-size:12px;color:var(--ink3)">替代每日 17:30 人工守候</span></td>
+                  <td><input type="time" class="f" id="cfgTime" value="22:30"></td>
+                  <td style="text-align:right"><label class="sw"><input type="checkbox" id="cfgNight" checked><span class="sl"></span></label></td></tr>
+              <tr><td><b>自动去锁定 / 去冻结</b><br><span style="font-size:12px;color:var(--ink3)">跑需完成后自动取消全系统勾选</span></td>
+                  <td></td><td style="text-align:right"><label class="sw"><input type="checkbox" id="cfgUnlock" checked><span class="sl"></span></label></td></tr>
+              <tr><td><b>关单前置校验</b><br><span style="font-size:12px;color:var(--ink3)">自建订单未关闭则拦截并提醒</span></td>
+                  <td></td><td style="text-align:right"><label class="sw"><input type="checkbox" id="cfgCheck" checked><span class="sl"></span></label></td></tr>
+              <tr><td><b>结果自动推送</b><br><span style="font-size:12px;color:var(--ink3)">报表生成后推送至欠料分析与本看板</span></td>
+                  <td></td><td style="text-align:right"><label class="sw"><input type="checkbox" id="cfgPush" checked><span class="sl"></span></label></td></tr>
+              <tr><td><b>执行失败告警</b><br><span style="font-size:12px;color:var(--ink3)">失败重试 1 次并通知计划员</span></td>
+                  <td></td><td style="text-align:right"><label class="sw"><input type="checkbox" id="cfgRetry"><span class="sl"></span></label></td></tr>
+            </table>
+            <div style="margin-top:12px;background:var(--warn-soft);border:1px solid #fde68a;border-radius:10px;padding:10px 14px;font-size:12.5px;color:#92400e">
+              ⚠️ 当前 ERP 为云通系统：自动化通过嘉禾团队提供接口（自定义报表 + 调度）落地，需完成接口鉴权与结果校验。配置仅演示交互逻辑。
+            </div>
+          </div>
+          <div class="card">
+            <h3>自建订单关单体检（跑需前置检查）</h3>
+            <div id="precheckBox"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>执行日志</h3>
+          <div id="runLogs" style="font-size:13px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 页面：ECN 变更管理 ============ -->
+    <section class="page" id="p-ecn">
+      <div class="page-h">
+        <div>
+          <h1>ECN 料号变更管理</h1>
+          <p>统一系统入口下发工程变更，条件使用自动触发 —— 对应纪要核心决议③</p>
+        </div>
+        <button class="btn pri" id="newEcnBtn">＋ 新建 ECN</button>
+      </div>
+      <div id="ecnList"></div>
+    </section>
+
+    <!-- ============ 页面：原型说明 ============ -->
+    <section class="page" id="p-help">
+      <div class="page-h"><div><h1>原型说明</h1></div></div>
+      <div class="card">
+        <h3>与 09-03 纪要决议的对应关系</h3>
+        <table class="tbl">
+          <thead><tr><th style="width:220px">会议决议</th><th>原型中落地位置</th></tr></thead>
+          <tbody>
+            <tr><td>跑需定时化 / 后台化，自动去锁去冻</td><td>「跑需自动化」页：时间配置、自动解锁开关、执行日志、前置关单校验</td></tr>
+            <tr><td>统一采购回复平台 + 变更留痕</td><td>「采购回复中心」「回复变更轨迹」页：在线回复即生成版本，跳票自动预警</td></tr>
+            <tr><td>重构 ECN 管理体系 + 条件触发</td><td>「ECN 变更管理」页：立即切换 / 条件使用双模式与触发规则提醒</td></tr>
+            <tr><td>欠料判定与齐套数据失真</td><td>「齐套看板」账面 / 实际口径切换；「欠料分析」行级自动归类欠土装 / 欠外采</td></tr>
+            <tr><td>验证 in box 聚合工具</td><td>本原型数据层即模拟"四表聚合 → 总表"后的统一结果</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>角色体验建议</h3>
+        <p style="font-size:13px;color:var(--ink2)">右上角切换角色后按以下路径体验：<br>
+        <b>计划员黄丽红</b>：看板切换口径（800→上万套差异）→ 欠料分析展开 → 回复中心催办/查看最新承诺；<br>
+        <b>采购员李娜</b>：回复中心"仅我的物料"→ 对 EVA 起泡棉追加一次承诺（演示留痕与跳票预警）；<br>
+        <b>主管卢利华</b>：看板预警 → 变更轨迹还原 9/3→9/5→9/15 跳票 → ECN 待处理项。</p>
+      </div>
+      <div class="card">
+        <h3>技术说明</h3>
+        <p style="font-size:13px;color:var(--ink2)">单文件 HTML 原型，全部数据存于内存 + localStorage（刷新不丢），可一键重置。业务口径与纪要一致：齐套率目标 90%、计划员代码 F10/F30/M/P、外采按采购员分工。CSV 导出与筛选联动。后续接真实数据时，替换顶层 <code>MOCK</code> 数据对象为 API 聚合结果即可。</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ===== 抽屉：回复 ===== -->
+<div class="mask" id="mask">
+  <div class="drawer" id="drawer"></div>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+/* ==================== 基础工具 ==================== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const now=()=>new Date().toLocaleString('zh-CN',{hour12:false});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS='kitting-demo-v3';
+
+/* ==================== 模拟数据 ==================== */
+const WORKSHOPS={
+  'A':'组装一车间','B':'组装二车间','C':'组装三车间','D':'小件车间','E':'包材车间'
+};
+const PLANNERS={F10:'F10 · 成品',F30:'F30 · 成品',M01:'M01 · 住宿类',P02:'P02 · 外购件'};
+const BUYERS={ln:'李娜',zy:'张伟',wq:'王强'};
+
+/* 车间齐套率（目标90%，实际50-80%区间示意） */
+const SHOPS=[
+  {k:'A',n:'组装一车间',r:78},{k:'B',n:'组装二车间',r:72},{k:'C',n:'组装三车间',r:65},
+  {k:'D',n:'小件车间',r:55},{k:'E',n:'包材车间',r:82}
+];
+
+/*
+ * WO 与物料行。口径：
+ * stock=账面库存, extra=代检未入库/线下可取(实际口径追加)
+ * shortage 行 = 按账面口径欠料（stock < demand*need）
+ */
+const MOCK_WOS=[
+ {id:'WO-2609012',so:'SO-2300-1201',name:'碳素竿成品 V2',shop:'A',planner:'F10',due:'2026-09-06',qty:1200,
+   lines:[
+    {id:'L01',item:'QP-0007',name:'EVA 起泡棉',kind:'外采',buyer:'ln',per:1,stock:800,extra:9500,
+      replies:[{at:'2026-09-01 10:12',date:'2026-09-03',note:'当日可提'},{at:'2026-09-03 08:40',date:'2026-09-05',note:'供应商排产延迟'},{at:'2026-09-05 16:20',date:'2026-09-15',note:'原料短缺，改期至月中'}],
+      pendNote:'已三次改期，供应商产能需督办'},
+    {id:'L02',item:'ZJ-1008',name:'压铸中节（毛坯→涂装）',kind:'自制',buyer:'',per:1,stock:760,extra:0,replies:[],pendNote:'',
+      ecn:{id:'ECN-2609-012',to:'ZJ-1008A',mode:'立即切换'}},
+    {id:'L03',item:'WT-2201',name:'印刷标贴',kind:'外采',buyer:'zy',per:2,stock:2400,extra:300,replies:[{at:'2026-09-02 09:00',date:'2026-09-05',note:'正常提货'}],pendNote:''},
+    {id:'L04',item:'BZ-1101',name:'彩盒包装',kind:'外采',buyer:'wq',per:1,stock:1250,extra:0,replies:[{at:'2026-09-02 14:30',date:'2026-09-04',note:''}],pendNote:''}
+   ]},
+ {id:'WO-2609008',so:'SO-2301-0886',name:'内销套装 · 经典款',shop:'B',planner:'F30',due:'2026-09-05',qty:300,
+   lines:[
+    {id:'L05',item:'ZJ-1015',name:'导环座',kind:'自制',buyer:'',per:1,stock:180,extra:0,replies:[],pendNote:'欠土装，喷涂收尾未完成'},
+    {id:'L06',item:'WT-2210',name:'外盒贴纸',kind:'外采',buyer:'zy',per:1,stock:60,extra:0,replies:[{at:'2026-09-02 16:00',date:'2026-09-08',note:'在途，9/8 到库'}],pendNote:'承诺晚于上线日'},
+    {id:'L07',item:'QP-0007B',name:'EVA 起泡棉（新）',kind:'外采',buyer:'ln',per:1,stock:900,extra:0,replies:[],pendNote:'',
+      ecn:{id:'ECN-2608-031',old:'QP-0007',mode:'条件使用',trigger:'SO-2301-0886 来料入库后启用'}}
+   ]},
+ {id:'WO-2609015',so:'SO-2303-0452',name:'亚马逊外销套装',shop:'B',planner:'F30',due:'2026-09-10',qty:800,
+   lines:[
+    {id:'L08',item:'QP-0012',name:'珠光漆涂装件',kind:'自制',buyer:'',per:1,stock:500,extra:0,replies:[],pendNote:'欠土装，涂装产能不足'},
+    {id:'L09',item:'WT-2230',name:'多语言说明书',kind:'外采',buyer:'wq',per:1,stock:300,extra:0,replies:[{at:'2026-09-03 09:10',date:'2026-09-09',note:''}],pendNote:''},
+    {id:'L10',item:'BZ-1105',name:'出口外箱',kind:'外采',buyer:'zy',per:1,stock:820,extra:0,replies:[{at:'2026-09-01 15:20',date:'2026-09-03',note:''},{at:'2026-09-03 10:00',date:'2026-09-06',note:'纸箱厂延误'}],pendNote:'变更1次'}
+   ]},
+ {id:'WO-2609018',so:'SO-2304-0021',name:'自建备库 · 路亚竿',shop:'D',planner:'M01',due:'2026-09-12',qty:500,
+   lines:[
+    {id:'L11',item:'ZJ-1021',name:'卷线器座',kind:'自制',buyer:'',per:1,stock:500,extra:0,replies:[],pendNote:''},
+    {id:'L12',item:'QP-0009',name:'防撞泡棉',kind:'外采',buyer:'ln',per:1,stock:150,extra:0,replies:[{at:'2026-09-02 11:00',date:'2026-09-14',note:'供应商月中补货'}],pendNote:'承诺晚于上线日'}
+   ]},
+ {id:'WO-2609021',so:'SO-2301-0912',name:'内销组合 · 高阶款',shop:'C',planner:'M01',due:'2026-09-15',qty:600,
+   lines:[
+    {id:'L13',item:'ZJ-1033',name:'碳纤维中段',kind:'自制',buyer:'',per:1,stock:0,extra:0,replies:[],pendNote:'欠土装，未投产'},
+    {id:'L14',item:'BZ-1110',name:'内衬隔板',kind:'外采',buyer:'wq',per:2,stock:1400,extra:0,replies:[{at:'2026-09-03 11:30',date:'2026-09-11',note:''}],pendNote:''}
+   ]}
+];
+/* WO-2609018 已关单示意；WO-2609008 自建关单未完成(前置校验演示) */
+const PRE_CLOSE=[{wo:'WO-2609008',so:'SO-2304-0016',name:'自建备库 · 经典款',status:'未关闭',warn:true},
+                 {wo:'WO-2609018',so:'SO-2304-0021',name:'自建备库 · 路亚竿',status:'已关闭',warn:false},
+                 {wo:'WO-2609013',so:'SO-2304-0012',name:'自建备库 · 碳素竿 V1',status:'已关闭',warn:false}];
+
+const RUN_LOG_INIT=[
+  {at:'2026-09-02 22:30',dur:'28 分钟',ok:true,msg:'需求预算完成；自动去锁定/去冻结；欠料报表已推送看板'},
+  {at:'2026-09-01 22:30',dur:'31 分钟',ok:true,msg:'需求预算完成；自动去锁定/去冻结'},
+  {at:'2026-08-31 22:30',dur:'30 分钟',ok:false,msg:'APS 接口超时 → 已自动重试 1 次后成功'}
+];
+
+const SHOPS_SRC={
+  'A':['组装一车间','组装二车间','组装三车间','小件车间','包材车间'],
+};
+const SHOPS_ALL=Object.values(WORKSHOPS);
+
+/* ==================== 状态 ==================== */
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(LS));if(s)return s}catch(e){}
+  return {
+    role:'planner',
+    cal:'book',
+    buyerFilter:'all',
+    ecns:[
+      {id:'ECN-2609-012',mode:'立即切换',old:'ZJ-1008',to:'ZJ-1008A',title:'中节料号合并切换',at:'2026-09-02',owner:'工程部',
+       checks:[{t:'系统库存已同步为新料号',done:true},{t:'在途料已通知供应商换票',done:true},{t:'仓管纸质备料单已改',done:false},{t:'已备料旧料回退待确认',done:false}],
+       remind:'2 项未完成：仓管备料单 / 已备料回退',status:'执行中'},
+      {id:'ECN-2608-031',mode:'条件使用',old:'QP-0007',to:'QP-0007B',title:'起泡棉新旧料号并行',at:'2026-08-28',owner:'工程部',
+       trigger:'SO-2301-0886 来料入库后启用新料号',triggerWo:'WO-2609008',checks:[{t:'触发规则已写入系统，投产时自动提示',done:true}],
+       remind:'等待触发：WO-2609008 投料时系统将自动提醒启用 QP-0007B',status:'待触发'},
+      {id:'ECN-2607-018',mode:'立即切换',old:'WT-2205',to:'WT-2205A',title:'标贴工艺升级',at:'2026-07-20',owner:'工程部',
+       checks:[{t:'全流程切换完成',done:true}],remind:'',status:'已完成'}
+    ]
+  };
+}
+let S=load();
+function save(){localStorage.setItem(LS,JSON.stringify(S))}
+
+/* 物料可齐套套数（按行） */
+function avail(line,cal){return line.stock + (cal==='real'?line.extra:0)}
+/* 工单可齐套套数 = 各物料 floor(avail/per) 最小值 */
+function woRate(wo,cal){
+  if(!wo.lines.length)return {kits:0,rate:0,short:[]};
+  const perLine=wo.lines.map(l=>({l,can:Math.floor(avail(l,cal)/l.per)}));
+  const kits=Math.min(...perLine.map(x=>x.can));
+  const short=perLine.filter(x=>x.can<wo.qty).map(x=>x.l);
+  return {kits,rate:Math.min(100,Math.round(kits/wo.qty*100)),short};
+}
+const allLines=()=>MOCK_WOS.flatMap(w=>w.lines.map(l=>({...l,wo:w})));
+
+function lineStatus(l,cal){
+  const can=Math.floor(avail(l,cal)/l.per); return can>=l.wo.qty?'齐套':'欠料';
+}
+/* 跳票判定 */
+function changeCount(l){return l.replies.length-1}
+function isRisk(l){
+  const chg=changeCount(l);
+  const last=l.replies[l.replies.length-1];
+  const late=last && l.wo && last.date > l.wo.due;
+  return (chg>=1 || late);
+}
+
+/* ==================== 渲染辅助 ==================== */
+const RATE_CLS=r=>r>=80?'':(r>=60?'mid':'low');
+function rateMini(r){return `<span class="rate-mini"><i class="${RATE_CLS(r)}" style="width:${Math.min(r,100)}%"></i></span>`}
+function pillKind(k){return k==='外采'?`<span class="pill b">外采</span>`:`<span class="pill gray">自制/土装</span>`}
+function pillRate(r){return r>=90?`<span class="pill g">${r}%</span>`:(r>=80?`<span class="pill a">${r}%</span>`:`<span class="pill r">${r}%</span>`)}
+function fmtD(d){return d.replace('2026-','').replace(/-/g,'/')}
+
+/* ==================== 导航 ==================== */
+const PAGES=['dash','short','reply','trace','run','ecn','help'];
+function nav(p){
+  PAGES.forEach(x=>{const e=$('#p-'+x);if(e)e.classList.toggle('active',x===p)});
+  $$('nav.side a').forEach(a=>a.classList.toggle('active',a.dataset.p===p));
+  window.scrollTo({top:0});
+  render(p);
+}
+$$('nav.side a').forEach(a=>a.onclick=()=>nav(a.dataset.p));
+$('#roleSel').value=S.role;
+$('#roleSel').onchange=e=>{S.role=e.target.value;save();render();};
+
+/* ==================== 渲染：看板 ==================== */
+function rDash(){
+  const cal=S.cal;
+  const wos=MOCK_WOS.map(w=>({w,r:woRate(w,cal)}));
+  const anyShort=wos.filter(x=>x.r.short.length>0);
+  const avg=Math.round(wos.reduce((s,x)=>s+x.r.rate,0)/wos.length);
+  const risks=allLines().filter(l=>isRisk(l));
+  const pendReply=allLines().filter(l=>l.kind==='外采' && (!l.replies.length || (()=>{const d=l.replies[l.replies.length-1];return d&&d.date>=l.wo.due})()));
+  /* KPI 卡片 */
+  $('#dashKpis').innerHTML=`
+    <div class="kpi kg"><div class="l">整体齐套率（${cal==='book'?'账面':'实际'}口径）</div>
+      <div class="v ${avg>=80?'ok':'danger'}">${avg}%</div>
+      <div class="s">目标 90% · 基于 ${wos.length} 个在制工单</div></div>
+    <div class="kpi kr"><div class="l">欠料工单</div><div class="v danger">${anyShort.length} / ${wos.length}</div>
+      <div class="s">${anyShort.length? '含 '+(anyShort.reduce((s,x)=>s+x.r.short.length,0))+' 条欠料物料行':'全部齐套'}</div></div>
+    <div class="kpi ka"><div class="l">外采待确认/超期承诺</div><div class="v warn">${pendReply.length}</div>
+      <div class="s">未回复或承诺晚于上线日</div></div>
+    <div class="kpi kr"><div class="l">跳票预警物料</div><div class="v danger">${risks.length}</div>
+      <div class="s">曾改期或承诺晚于上线日</div></div>`;
+  /* 车间 */
+  $('#shopBars').innerHTML=SHOPS.map(s=>`
+    <div class="bar-row"><div class="lab">${s.n}</div>
+      <div class="track"><div class="fill ${RATE_CLS(s.r)}" style="width:${s.r}%"></div><div class="tline" style="--target:90"></div></div>
+      <b>${s.r}%</b></div>`).join('');
+  /* 预警 */
+  const sorted=[...risks].sort((a,b)=>(changeCount(b)-changeCount(a)) || (b.replies.length-a.replies.length));
+  $('#warnList').innerHTML = sorted.length? sorted.slice(0,6).map(l=>{
+    const last=l.replies[l.replies.length-1];
+    const n=changeCount(l);
+    return `<div style="border:1px solid ${n>=2?'#fecaca':'#fde68a'};background:${n>=2?'var(--danger-soft)':'var(--warn-soft)'};border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12.5px">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${l.wo.id} · ${esc(l.name)}</b>
+      ${n>=2?`<span class="pill r">跳票 ${n} 次</span>`:`<span class="pill a">改期 ${n} 次</span>`}</div>
+      <div style="color:var(--ink2);margin-top:4px">${esc(l.wo.name)}｜${WORKSHOPS[l.wo.shop]} ｜上线 ${fmtD(l.wo.due)}</div>
+      <div style="margin-top:3px">最新承诺 <b style="color:${last.date>=l.wo.due?'var(--danger)':'var(--ok)'}">${fmtD(last.date)}</b>
+      ${last.date>=l.wo.due?'<span class="pill r" style="margin-left:4px">晚于上线</span>':''}</div></div>`}).join('')
+    : `<div class="empty">🎉 当前无跳票预警</div>`;
+}
+
+/* ==================== 渲染：欠料分析 ==================== */
+let WO_FILTER={shop:'',planner:'',stype:'',cal:'book'};
+function rShort(){
+  const cal=S.cal;
+  /* 车间/计划员下拉 */
+  const sel=$('#fShop'); sel.innerHTML='<option value="">全部车间</option>'+Object.entries(WORKSHOPS).map(([k,v])=>`<option ${k===WO_FILTER.shop?'selected':''} value="${k}">${v}</option>`).join('');
+  const sel2=$('#fPlanner'); sel2.innerHTML='<option value="">全部计划员</option>'+Object.entries(PLANNERS).map(([k,v])=>`<option ${k===WO_FILTER.planner?'selected':''} value="${k}">${v}</option>`).join('');
+  const rows=MOCK_WOS.filter(w=>
+    (!WO_FILTER.shop||w.shop===WO_FILTER.shop) &&
+    (!WO_FILTER.planner||w.planner===WO_FILTER.planner));
+  let html=`<thead><tr><th>工单号</th><th>销售订单</th><th>产品</th><th>车间</th><th>计划员</th>
+    <th>上线日</th><th>齐套套数</th><th>欠料行</th><th>齐套率</th></tr></thead><tbody>`;
+  rows.forEach(w=>{
+    const r=woRate(w,cal);
+    const short=r.short.filter(l=>!WO_FILTER.stype||l.kind===WO_FILTER.stype);
+    html+=`<tr class="wo-row click" data-wo="${w.id}">
+      <td>${w.id}</td><td>${w.so}</td><td>${esc(w.name)}</td><td>${WORKSHOPS[w.shop]}</td>
+      <td><span class="pill gray">${PLANNERS[w.planner].split(' · ')[0]}</span></td>
+      <td>${fmtD(w.due)}</td>
+      <td><b>${r.kits}</b> / ${w.qty} 套</td>
+      <td>${short.length? `<span class="pill ${short.some(l=>l.kind==='外采')?'b':'gray'}">${short.length} 行</span>`:`<span class="pill g">齐套</span>`}</td>
+      <td>${pillRate(r.rate)}${rateMini(r.rate)}</td></tr>`;
+  });
+  html+='</tbody>';
+  $('#woTbl').innerHTML=html;
+  /* 点击展开 */
+  $$('#woTbl tr.click').forEach(tr=>tr.onclick=()=>{
+    const w=MOCK_WOS.find(x=>x.id===tr.dataset.wo); if(!w)return;
+    const r=woRate(w,cal);
+    const open=tr.nextElementSibling&&tr.nextElementSibling.classList&&tr.nextElementSibling.classList.contains('detail-row');
+    $$('.detail-row').forEach(d=>d.remove());
+    if(open)return;
+    const dl=document.createElement('tr');dl.className='detail-row';
+    dl.innerHTML=`<td colspan="9"><div class="detail-box">
+      <div style="font-weight:700;margin-bottom:8px">欠料 / 齐套明细 · ${w.id}（口径：${cal==='book'?'账面':'实际'}）
+      <button class="btn sm" style="float:right" onclick="window.cal=${cal==='book'?"'real'":"'book'"};render()">切换口径看变化</button></div>
+      <table class="tbl mini-table"><thead><tr><th>物料号</th><th>名称</th><th>来源</th><th>采购/计划</th>
+        <th>可用库存</th><th>${cal==='book'?'':'<span style="color:var(--ok)">+代检</span>'}</th><th>需求×单套</th><th>缺口</th><th>最新承诺</th><th>ECN</th></tr></thead><tbody>
+      ${w.lines.map(l=>{
+        const need=w.qty*l.per,av=avail(l,cal),gap=Math.max(0,need-av);
+        const last=l.replies.length?l.replies[l.replies.length-1]:null;
+        return `<tr ${gap>0?'class="row-warn"':''}><td><b>${l.item}</b></td><td>${esc(l.name)}</td><td>${pillKind(l.kind)}</td>
+        <td>${l.kind==='外采'?BUYERS[l.buyer]:PLANNERS[w.planner].split(' · ')[0]}</td>
+        <td>${av}</td><td>${cal==='real'&&l.extra?`+${l.extra}`:'—'}</td><td>${w.qty}×${l.per}</td>
+        <td>${gap>0?`<b style="color:var(--danger)">-${gap}</b>`:`<span style="color:var(--ok)">0</span>`}</td>
+        <td>${last?fmtD(last.date):'<span class="pill a">待回复</span>'}</td>
+        <td>${l.ecn?`<span class="pill ${l.ecn.mode==='立即切换'?'r':'a'}">${l.ecn.id}</span>`:'—'}</td></tr>`}).join('')}
+      </tbody></table></div></td>`;
+    tr.after(dl);
+    dl.querySelector('button').onclick=()=>{S.cal=S.cal==='book'?'real':'book';save();WO_FILTER.cal=S.cal;$$('#calSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.cal));rShort();rDash()};
+  });
+}
+/* 导出 */
+$('#exportBtn').onclick=()=>{
+  const cal=S.cal;
+  const rows=allLines().filter(l=>{const w=l.wo;return(!WO_FILTER.shop||w.shop===WO_FILTER.shop)&&(!WO_FILTER.planner||w.planner===WO_FILTER.planner)&&(!WO_FILTER.stype||l.kind===WO_FILTER.stype)});
+  const head=['工单号','销售订单','产品','车间','物料号','名称','来源','可用库存','需求','缺口','最新承诺日期','承诺次数'];
+  const csv=[head.join(',')].concat(rows.map(l=>{
+    const need=l.wo.qty*l.per,gap=Math.max(0,need-avail(l,cal)),last=l.replies.length?l.replies[l.replies.length-1]:null;
+    return [l.wo.id,l.wo.so,`"${l.wo.name}"`,WORKSHOPS[l.wo.shop],l.item,`"${l.name}"`,l.kind,avail(l,cal),need,gap,last?last.date:'待回复',l.replies.length].join(',');
+  })).join('\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`欠料明细_${cal}_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  notif('已导出 CSV（'+(rows.length)+' 行）');
+};
+
+/* ==================== 渲染：回复中心 ==================== */
+let REPLY_F={kind:'外采',q:'',mine:false};
+function isMine(l){return S.role==='buyer1'? l.buyer==='ln' : (S.role==='planner'||S.role==='manager') ? (l.buyer==='ln'||l.buyer==='zy'||l.buyer==='wq') : true}
+function rReply(){
+  const isBuyer=S.role==='buyer1';
+  $('#buyerSeg').style.display=S.role==='planner'||S.role==='manager'?'inline-flex':'none';
+  const lines=allLines().filter(l=>l.kind==='外采');
+  const pending=lines.filter(l=>!l.replies.length);
+  const over=lines.filter(l=>{const d=l.replies[l.replies.length-1];return d&&d.date>=l.wo.due});
+  const chg=lines.filter(l=>changeCount(l)>=1);
+  $('#replyKpis').innerHTML=`
+    <div class="kpi ka"><div class="l">待回复物料</div><div class="v warn">${pending.length}</div><div class="s">采购尚未给出承诺时间</div></div>
+    <div class="kpi kr"><div class="l">承诺晚于上线</div><div class="v danger">${over.length}</div><div class="s">将导致断线停线风险</div></div>
+    <div class="kpi ka"><div class="l">有过改期记录</div><div class="v warn">${chg.length}</div><div class="s">版本留痕可追溯</div></div>
+    <div class="kpi kg"><div class="l">已按时承诺</div><div class="v ok">${lines.length-pending.length-over.filter(x=>x.replies.length&&changeCount(x)>=0).length}</div><div class="s">按最新承诺不晚于上线</div></div>`;
+  let t=`<thead><tr><th>物料</th><th>名称</th><th>关联工单</th><th>上线日</th><th>需求</th><th>采购员</th>
+    <th>最新承诺</th><th>变更次数</th><th>风险</th><th>操作</th></tr></thead><tbody>`;
+  const sorted=[...lines].sort((a,b)=>((a.replies.length?1:0)-(b.replies.length?1:0)));
+  sorted.forEach(l=>{
+    const last=l.replies[l.replies.length-1];
+    const late=last&&last.date>=l.wo.due,n=changeCount(l);
+    t+=`<tr class="${n>=2?'row-warn':''}">
+      <td><b>${l.item}</b>${l.ecn?`<br><span class="pill a" style="margin-top:3px">${l.ecn.id}</span>`:''}</td>
+      <td>${esc(l.name)}</td><td>${l.wo.id}<br><span style="font-size:11px;color:var(--ink3)">${esc(l.wo.name)}</span></td>
+      <td>${fmtD(l.wo.due)}</td><td>${l.wo.qty} × ${l.per}</td><td><span class="pill gray">${BUYERS[l.buyer]}</span></td>
+      <td>${last?`<b style="color:${late?'var(--danger)':'var(--ok)'}">${fmtD(last.date)}</b>`:`<span class="pill a">待回复</span>`}</td>
+      <td>${n?`<span class="pill ${n>=2?'r':'a'}">改期 ${n}</span>`:'<span class="pill g">未变更</span>'}</td>
+      <td>${late?`<span class="pill r">晚于上线</span>`:(n>=2?'<span class="pill a">多次跳票</span>':'<span class="pill g">正常</span>')}</td>
+      <td>
+        ${isBuyer? `<button class="btn sm pri" onclick="openReply('${l.id}')">回复/改期</button>`
+          : `<button class="btn sm" onclick="openReply('${l.id}',true)">查看轨迹</button>
+             <button class="btn sm" onclick="openReply('${l.id}',true)" style="margin-left:4px">催办</button>`}
+      </td></tr>`;
+  });
+  $('#replyTbl').innerHTML=t+='</tbody>';
+}
+/* 采购员范围筛选 */
+$('#buyerSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#buyerSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  // 演示简化为占位：展示所有外采；mine 仅在 UI 提示
+  notif(b.dataset.v==='mine'?'已切换到"仅我的物料"视图（李娜 3 项外采物料）':'已显示全部外采物料');rReply()};
+
+/* ==================== 回复抽屉 ==================== */
+const mask=$('#mask');
+function openReply(id,viewOnly){
+  const l=allLines().find(x=>x.id===id); if(!l)return;
+  const last=l.replies[l.replies.length-1];
+  const canReply=S.role==='buyer1';
+  const tls=l.replies.map((r,i)=>{const cls=i===l.replies.length-1&&last.date>=l.wo.due?'late':(i>0?'chg':'');
+    return `<div class="it ${cls}"><div class="meta">${r.at}${i===0?' · 初始回复':''}${i>0?' · 第 '+i+' 次改期':''}</div>
+    <div class="bd">承诺提货：<b>${fmtD(r.date)}</b>${r.note?` · ${esc(r.note)}`:'（无备注）'}</div></div>`;}).join('');
+  const late=last&&last.date>=l.wo.due;
+  $('#drawer').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h2>${esc(l.name)} <span style="font-size:13px;color:var(--ink3)">${l.item}</span></h2>
+      <button class="btn sm" onclick="closeDrawer()">✕ 关闭</button></div>
+    <div class="sub">${l.wo.id}｜${esc(l.wo.name)}｜${WORKSHOPS[l.wo.shop]} ｜上线 ${fmtD(l.wo.due)} ｜采购员 ${BUYERS[l.buyer]}</div>
+    <div style="background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px">
+      物料缺口：<b style="color:var(--danger)">-${Math.max(0,l.wo.qty*l.per-avail(l,S.cal))}</b> ｜ 现有库存 ${avail(l,S.cal)} ｜ 需求 ${l.wo.qty}×${l.per}
+      ${l.pendNote?`<br><span style="color:var(--warn)">⚠ ${esc(l.pendNote)}</span>`:''}
+    </div>
+    <h3 style="font-size:14px;margin-bottom:10px">📋 承诺变更轨迹（${l.replies.length||0} 条）</h3>
+    <div class="tl" style="margin-bottom:16px">${tls||'<div class="empty">暂无回复记录 —— 等待采购在线首次回复</div>'}</div>
+    ${canReply? `
+      <div style="border-top:1px solid var(--line);padding-top:14px">
+        <h3 style="font-size:14px;margin-bottom:8px">✍️ 提交承诺 / 改期（本次操作将自动生成留痕版本）</h3>
+        <div class="fld"><label>承诺提货日期</label><input type="date" class="f" id="rpDate" value="${last?last.date:''}" ${late?'style="border-color:var(--danger)"':''}></div>
+        <div class="fld"><label>变更原因 / 备注（必填，便于追溯）</label><textarea class="f" id="rpNote" placeholder="${last?'例如：供应商设备故障，改期…':'例如：9/5 可提货，物流当晚到库'}"></textarea></div>
+        <div class="row"><button class="btn pri" id="rpSave">确认提交</button>
+        <button class="btn warn" id="rpPull">提前？标记为供应商跳票</button>
+        <span style="font-size:12px;color:var(--ink3)">提交即生成带时间戳的新版本</span></div>
+      </div>` : `
+      <div style="border-top:1px solid var(--line);padding-top:12px;font-size:12.5px;color:var(--ink2)">
+        ${late?`<span class="pill r">承诺晚于上线 ${fmtD(l.wo.due)}</span> 建议立即催办采购或调整排产。`:'当前承诺可满足上线需求。'}
+        ${l.wo.due===last?.date?'':''}
+      </div>`}`;
+  mask.classList.add('open');
+  $('#rpSave')?.addEventListener('click',()=>saveReply(l,false));
+  $('#rpPull')?.addEventListener('click',()=>saveReply(l,true));
+}
+function saveReply(l,isPull){
+  const date=$('#rpDate')?.value; const note=$('#rpNote')?.value.trim();
+  if(!date){notif('请选择承诺提货日期','warn');return}
+  if(!note){notif('请填写变更原因/备注（留痕要求）','warn');return}
+  const last=l.replies[l.replies.length-1];
+  const same=last&&last.date===date;
+  l.replies.push({at:now(),date,note:(isPull?'[跳票标记] ':'')+note});
+  save();
+  if(isPull&&same){notif('已标记为供应商跳票（同日但原因变更）')}
+  else if(last&&date!==last.date){notif('已提交新承诺 '+fmtD(date)+'，自动生成版本留痕')}
+  else{notif('已记录首次承诺 '+fmtD(date))}
+  closeDrawer();render();
+}
+function closeDrawer(){mask.classList.remove('open')}
+mask.onclick=e=>{if(e.target===mask)closeDrawer()};
+
+/* ==================== 轨迹页 ==================== */
+function rTrace(){
+  const outer=allLines().filter(l=>l.kind==='外采');
+  const sel=$('#traceSel');
+  const prev=sel.dataset.cur;
+  sel.innerHTML=outer.map(l=>`<option value="${l.id}" ${l.id===prev?'selected':''}>${l.item} ${l.name}（${l.wo.id}）</option>`).join('');
+  const l=outer.find(x=>x.id===(prev||outer[0].id))||outer[0];
+  sel.dataset.cur=l.id;
+  const last=l.replies[l.replies.length-1];
+  const n=changeCount(l);
+  $('#traceTl').innerHTML=(l.replies.length?l.replies.map((r,i)=>{const cls=i>0?(r.date>=l.wo.due||(l.replies[i-1]&&r.date>l.replies[i-1].date)?'late':'chg'):'';
+    const gap=i>0?Math.max(0,(new Date(r.date)-new Date(l.replies[i-1].date))/86400000):0;
+    return `<div class="it ${cls}"><div class="meta">${r.at}${i>0?` · 相对上次 ${gap>=1?`推迟 ${gap} 天`:'未变化'}`:''}</div>
+      <div class="bd">承诺 <b>${fmtD(r.date)}</b>${r.note?` · ${esc(r.note)}`:'（无备注）'}</div></div>`;}).join('')
+    :'<div class="empty">该物料尚无任何回复</div>');
+  $('#traceInfo').innerHTML=`
+    <table class="tbl mini-table"><tbody>
+      <tr><td>物料</td><td><b>${l.item}</b> ${esc(l.name)}</td></tr>
+      <tr><td>工单 / 订单</td><td>${l.wo.id} / ${l.wo.so}</td></tr>
+      <tr><td>上线日</td><td>${fmtD(l.wo.due)}</td></tr>
+      <tr><td>采购员</td><td>${BUYERS[l.buyer]}</td></tr>
+      <tr><td>初始承诺</td><td>${l.replies[0]?fmtD(l.replies[0].date):'—'}</td></tr>
+      <tr><td>最新承诺</td><td>${last?fmtD(last.date):'待回复'}</td></tr>
+      <tr><td>累计改期</td><td>${n} 次${n>=2?'（构成跳票预警）':''}</td></tr></tbody></table>`;
+  $('#traceCompare').innerHTML=`初始承诺 <b>${l.replies[0]?fmtD(l.replies[0].date):'—'}</b>
+    → 最新承诺 <b style="color:${last&&last.date>=l.wo.due?'var(--danger)':'var(--ok)'}">${last?fmtD(last.date):'待回复'}</b>
+    ${last?((new Date(last.date)-new Date(l.replies[0].date))/86400000>0?`，整体<b style="color:var(--danger)">顺延 ${Math.round((new Date(last.date)-new Date(l.replies[0].date))/86400000)} 天</b>`:''):''}
+    ${last&&last.date>=l.wo.due?'，已<b style="color:var(--danger)">晚于上线日</b>，影响组装排产 —— 正是纪要中"跳票无痕"问题的数字化闭环':''}`;
+}
+$('#traceSel').onchange=e=>{$('#traceSel').dataset.cur=e.target.value;rTrace()};
+
+/* ==================== 跑需自动化 ==================== */
+function rRun(){
+  const logs=RUN_LOG_INIT;
+  $('#runLogs').innerHTML=logs.slice().reverse().map(x=>`
+    <div style="padding:9px 0;border-bottom:1px solid var(--line)">
+      <div style="font-size:12.5px;color:var(--ink3)">${x.at} · 耗时 ${x.dur}</div>
+      <div><span class="log-dot ${x.ok?'':'fail'}"></span><b style="color:${x.ok?'var(--ok)':'var(--danger)'}">${x.ok?'执行成功':'执行失败已重试'}</b></div>
+      <div style="font-size:12.5px;color:var(--ink2)">${x.msg}</div></div>`).join('');
+  $('#precheckBox').innerHTML=PRE_CLOSE.map(p=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)">
+      ${p.warn?'<span style="color:var(--danger);font-size:16px">✗</span>':'<span style="color:var(--ok);font-size:16px">✓</span>'}
+      <div style="flex:1;font-size:13px"><b>${p.wo}</b> ${esc(p.name)}<br><span style="font-size:11.5px;color:var(--ink3)">${p.so}</span></div>
+      ${p.warn?`<span class="pill r">未关闭 → 将拦截跑需</span>`:`<span class="pill g">已关闭</span>`}</div>`).join('');
+}
+$('#runNowBtn').onclick=()=>{
+  const cfgNight=$('#cfgNight').checked;
+  if(!cfgNight){notif('请先开启"夜间定时跑需"开关','warn');return}
+  const bad=PRE_CLOSE.filter(p=>p.warn);
+  if(bad.length){notif('前置校验拦截：'+bad[0].wo+' 自建订单未关闭，需求将双倍计算，请先关单','warn');return}
+  $('#runNowBtn').disabled=true;$('#runNowBtn').textContent='⏳ 模拟执行中（约 30 秒）…';
+  setTimeout(()=>{
+    RUN_LOG_INIT.unshift({at:now(),dur:'29 分钟',ok:true,msg:'需求预算完成；自动去锁定/去冻结；欠料报表已推送（账面口径：齐套率 70%）'});
+    $('#runNowBtn').disabled=false;$('#runNowBtn').textContent='▶ 立即模拟执行一次';
+    notif('✅ 模拟跑需完成：29 分钟，自动去锁/去冻，报表已推送看板');
+    rRun();rDash();refreshBadges();
+  },900);
+};
+['cfgNight','cfgUnlock','cfgCheck','cfgPush','cfgRetry'].forEach(id=>{
+  const el=$('#'+id);
+  el.onchange=()=>{
+    const map={'cfgNight':'夜间定时跑需已开启','cfgUnlock':'自动去锁定/去冻结已开启','cfgCheck':'关单前置校验已开启','cfgPush':'结果自动推送已开启','cfgRetry':'失败重试告警已开启'};
+    const off={'cfgNight':'夜间定时跑需已关闭 —— 将回退人工守候模式','cfgUnlock':'自动去锁已关闭 —— 需人工取消勾选','cfgCheck':'前置校验已关闭','cfgPush':'自动推送已关闭','cfgRetry':'失败重试已关闭'};
+    notif(el.checked?map[id]:off[id],el.checked?'ok':'warn');
+    $('#runChip').innerHTML=el.id==='cfgNight'?(el.checked?`<i></i><span>跑需任务：今日 ${$('#cfgTime').value} 定时执行</span>`:`<i class=""></i><span>跑需自动化已暂停</span>`):$('#runChip').innerHTML;
+    save();
+  };
+});
+$('#cfgTime').onchange=e=>{const v=e.target.value;notif('跑需时间调整为每日 '+v+' 执行');$('#runChip').innerHTML=`<i></i><span>跑需任务：今日 ${v} 定时执行</span>`;save()};
+
+/* ==================== ECN ==================== */
+function rEcn(){
+  $('#ecnList').innerHTML=S.ecns.map(e=>{
+    const isCond=e.mode==='条件使用';
+    const undone=e.checks.filter(c=>!c.done).length;
+    return `<div class="card" style="border-left:4px solid ${e.status==='已完成'?'var(--ok)':(isCond?'var(--warn)':'var(--danger)')}">
+      <div class="row">
+        <h3 style="margin:0">${e.id} <span class="pill ${e.mode==='立即切换'?'r':'a'}">${e.mode}</span>
+        <span class="pill gray">${e.status}</span></h3>
+        <div class="spacer"></div>
+        <span style="font-size:12px;color:var(--ink3)">${e.at} 下发 · ${e.owner}</span>
+        ${undone?`<button class="btn sm warn" onclick="notif('已发送提醒：${e.remind}')">🔔 提醒处理</button>`:''}
+      </div>
+      <div style="margin:6px 0 10px;font-size:14px"><b>${esc(e.title)}</b>
+        <span style="margin:0 10px;color:var(--ink3)">料号切换</span>
+        <span style="background:var(--danger-soft);color:var(--danger);padding:2px 8px;border-radius:6px;font-weight:700">${e.old}</span>
+        <span style="color:var(--ink3)"> → </span>
+        <span style="background:var(--ok-soft);color:var(--ok);padding:2px 8px;border-radius:6px;font-weight:700">${e.to}</span>
+      </div>
+      ${isCond?`<div style="background:var(--warn-soft);border:1px solid #fde68a;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:10px">
+        ⚙ <b>系统触发规则</b>：${esc(e.trigger)}<br>
+        <span style="color:var(--ink2)">关联 ${esc(e.triggerWo||'—')} —— 投料时系统自动提醒启用新料号，替代人工记忆</span></div>`:''}
+      <table class="tbl mini-table" style="margin-top:6px">
+        ${e.checks.map(c=>`<tr><td style="width:26px">${c.done?'<span style="color:var(--ok);font-size:15px">✓</span>':'<span style="color:var(--danger);font-size:15px">◻</span>'}</td>
+        <td>${esc(c.t)}</td><td style="width:90px;text-align:right">${c.done?'<span class="pill g">已完成</span>':'<span class="pill r">待处理</span>'}</td></tr>`).join('')}
+      </table>
+      ${e.remind?`<div style="margin-top:10px;font-size:12.5px;color:var(--warn)">⚠ ${esc(e.remind)}</div>`:''}
+    </div>`;
+  }).join('');
+}
+$('#newEcnBtn').onclick=()=>{
+  mask.classList.add('open');
+  $('#drawer').innerHTML=`
+    <h2>新建 ECN 变更通知</h2><div class="sub">统一系统入口下发，替代邮件/OA 碎片化传递（演示）</div>
+    <div class="fld"><label>变更标题</label><input class="f" id="nTitle" placeholder="如：把手料号合并切换"></div>
+    <div class="fld"><label>切换模式</label><select class="f" id="nMode"><option>立即切换</option><option>条件使用</option></select></div>
+    <div class="fld"><label>旧料号 → 新料号</label><div class="row"><input class="f" id="nOld" style="flex:1" placeholder="旧料号"><span>→</span><input class="f" id="nNew" style="flex:1" placeholder="新料号"></div></div>
+    <div class="fld" id="nTrigF" style="display:none"><label>触发规则（系统自动提醒）</label><input class="f" id="nTrig" placeholder="如：SO-2301-xxxx 来料入库后启用"></div>
+    <div class="row"><button class="btn pri" id="nSave">提交下发</button><button class="btn" onclick="closeDrawer()">取消</button></div>`;
+  $('#nMode').onchange=e=>$('#nTrigF').style.display=e.target.value==='条件使用'?'block':'none';
+  $('#nSave').onclick=()=>{
+    const title=$('#nTitle').value.trim(),oldV=$('#nOld').value.trim(),newV=$('#nNew').value.trim();
+    if(!title||!oldV||!newV){notif('请完整填写标题与料号','warn');return}
+    const mode=$('#nMode').value,trig=$('#nTrig').value.trim();
+    const id='ECN-2609-'+String(100+S.ecns.length);
+    S.ecns.unshift({id,mode,old:oldV,to:newV,title,at:'2026-09-03',owner:'计划部',
+      checks:[{t:'系统库存需同步为新料号',done:false},{t:'在途料通知供应商换票',done:false},{t:'仓管备料单更新',done:false}],
+      remind:mode==='条件使用'?'等待触发：投料时系统自动提醒':'3 项切换动作待完成',status:'执行中',...(mode==='条件使用'?{trigger:trig||'等待补充触发规则',triggerWo:'—'}:{})});
+    save();closeDrawer();notif('ECN '+id+' 已统一入口下发，并关联相关订单/库存');render('ecn');
+  };
+}
+$('#resetBtn').onclick=()=>{if(confirm('重置全部演示数据？本页本地存储将被清空。')){localStorage.removeItem(LS);S=load();notif('演示数据已重置');render();}};
+
+/* ==================== 徽标 & 通知 & 汇总渲染 ==================== */
+function refreshBadges(){
+  const outer=allLines().filter(l=>l.kind==='外采');
+  const pend=outer.filter(l=>!l.replies.length).length;
+  const ecnUndone=S.ecns.filter(e=>e.status!=='已完成'&&e.checks.some(c=>!c.done)).length;
+  const total=pend+ecnUndone;
+  $('#replyBadge').style.display=pend?'inline-block':'none';$('#replyBadge').textContent=pend;
+  $('#ecnBadge').style.display=ecnUndone?'inline-block':'none';$('#ecnBadge').textContent=ecnUndone;
+  const dot=$('#bellDot');dot.style.display=total?'flex':'none';dot.textContent=total;
+}
+function notif(msg,type){
+  const n=$('#notif');n.textContent=msg;n.className='notif show';
+  n.style.background=type==='warn'?'#b45309':(type==='ok'?'#047857':'#0f172a');
+  clearTimeout(n._t);n._t=setTimeout(()=>n.className='notif',2600);
+}
+$('#bellBtn').onclick=()=>{
+  const pend=allLines().filter(l=>l.kind==='外采'&&!l.replies.length).length;
+  const ecn=S.ecns.filter(e=>e.status!=='已完成'&&e.checks.some(c=>!c.done)).length;
+  notif(`待办提醒：${pend} 条欠料待采购回复；${ecn} 条 ECN 有待办动作；WO-2609008 自建订单未关闭待跑需前处理`);
+};
+
+function render(p){
+  rDash();rShort();rReply();rTrace();rRun();rEcn();refreshBadges();
+  if(p==='dash'){/* seg state */$$('#calSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.cal))}
+}
+$('#calSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  $$('#calSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  S.cal=b.dataset.v;save();
+  notif(b.dataset.v==='real'?'已切换到实际口径 —— 计入代检未入库/线下可取（如 EVA 起泡棉 800 → 10,300）':'已切换回账面口径', 'ok');
+  render();};
+/* 筛选事件 */
+$('#fShop').onchange=e=>{WO_FILTER.shop=e.target.value;rShort()};
+$('#fPlanner').onchange=e=>{WO_FILTER.planner=e.target.value;rShort()};
+$('#fShortType').onchange=e=>{WO_FILTER.stype=e.target.value;rShort()};
+
+render('dash');
+</script>
+</body>
+</html>

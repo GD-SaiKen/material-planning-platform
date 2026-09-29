@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>双智能体全流程运作报告 · 物控计划部 / 采购部</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#20263a; --muted:#5d6679; --line:#e6e9f2;
+    --main:#5b6cff; --main-soft:#eef0ff; --main-border:#c9cfff;
+    --tool:#0e9f8a; --tool-soft:#e4f6f2; --tool-border:#bfe6de;
+    --warn:#e8a13a; --warn-soft:#fff4e0; --warn-border:#f6d9a8;
+    --good:#1a9d5a; --good-soft:#e7f7ee; --bad:#e05252; --bad-soft:#fdeaea;
+    --violet:#8b5cf6; --violet-soft:#f3edff; --violet-border:#ddd0fb;
+    --shadow:0 2px 10px rgba(32,38,58,.06), 0 8px 28px rgba(32,38,58,.07);
+    --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    line-height:1.75;padding-bottom:70px;-webkit-text-size-adjust:100%}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+
+  /* ---------- hero ---------- */
+  .hero{background:linear-gradient(135deg,#eef1ff 0%,#f4f1ff 46%,#e9faf6 100%);
+    border-bottom:1px solid var(--line);padding:42px 0 34px;margin-bottom:34px}
+  .badge{display:inline-block;font-size:12.5px;letter-spacing:.4px;color:#fff;
+    background:var(--ink);border-radius:999px;padding:4px 13px;margin-bottom:14px}
+  .hero h1{font-size:30px;line-height:1.34;font-weight:800;letter-spacing:-.2px}
+  .hero h1 .hlc{color:var(--main)}
+  .hero .sub{margin-top:12px;color:#4a5266;font-size:15.5px;max-width:860px}
+  .hero .meta{margin-top:18px;font-size:13px;color:var(--muted);
+    display:flex;gap:22px;flex-wrap:wrap}
+  .hero .meta b{color:var(--ink)}
+
+  /* ---------- nav ---------- */
+  .nav{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:14px 18px;margin:-14px 0 30px}
+  .nav .nav-t{font-size:11.5px;font-weight:800;letter-spacing:.6px;color:var(--muted);
+    margin-bottom:10px}
+  .nav ul{list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+  .nav a{display:inline-block;text-decoration:none;font-size:13px;font-weight:600;
+    color:#3a4154;background:#f6f7fb;border:1px solid var(--line);
+    border-radius:8px;padding:6px 12px;transition:.16s}
+  .nav a:hover{background:var(--main-soft);border-color:var(--main-border);color:var(--main)}
+
+  /* ---------- section ---------- */
+  section{margin:48px 0;scroll-margin-top:16px}
+  .sec-head{display:flex;align-items:center;gap:11px;margin-bottom:6px}
+  .sec-head .idx{width:28px;height:28px;border-radius:9px;background:var(--ink);color:#fff;
+    font-size:13.5px;font-weight:800;display:flex;align-items:center;
+    justify-content:center;flex:none}
+  .sec-head h2{font-size:22px;font-weight:800;letter-spacing:-.2px}
+  .sec-sub{color:var(--muted);font-size:13.5px;margin:0 0 20px 39px}
+  @media(max-width:640px){
+    .hero h1{font-size:23px}
+    .sec-head h2{font-size:19px}
+    .sec-sub{margin-left:0}
+  }
+
+  .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);
+    box-shadow:var(--shadow);padding:20px 22px}
+  .card h3{font-size:15.5px;font-weight:800;margin-bottom:8px}
+  .card p{font-size:14px;color:#3f4658}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0}
+  @media(max-width:860px){.grid2,.grid3{grid-template-columns:1fr}}
+
+  .callout{background:linear-gradient(120deg,#f5f4ff,#fdf9ff);border:1px solid #d9d2f7;
+    border-radius:var(--radius);padding:18px 24px;margin:20px 0;font-size:14.5px;color:#3c3550}
+  .callout b{color:#2f2a45}
+  .note{font-size:12.5px;color:var(--muted);margin-top:10px}
+
+  ul.clean{list-style:none}
+  ul.clean li{padding-left:20px;position:relative;font-size:13.9px;color:#4a5266;margin:6px 0}
+  ul.clean li::before{content:"▸";position:absolute;left:2px;color:var(--main)}
+  ul.no li::before{content:"✕";color:var(--bad);font-size:12px}
+  ul.do li::before{content:"✓";color:var(--good);font-weight:800}
+
+  /* ---------- KPI ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}
+  @media(max-width:860px){.kpis{grid-template-columns:1fr 1fr}}
+  @media(max-width:480px){.kpis{grid-template-columns:1fr}}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px 18px;border-left:4px solid var(--main)}
+  .kpi.g{border-left-color:var(--good)}
+  .kpi.w{border-left-color:var(--warn)}
+  .kpi.v{border-left-color:var(--violet)}
+  .kpi .num{font-size:27px;font-weight:900;line-height:1.15;letter-spacing:-.5px}
+  .kpi .lb{font-size:12.5px;color:var(--muted);margin-top:3px}
+
+  /* ---------- transform table ---------- */
+  .table-card{border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+    border:1px solid var(--line);margin:18px 0}
+  .scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{width:100%;border-collapse:collapse;background:var(--card);font-size:13.6px;min-width:560px}
+  th,td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid #eef0f5}
+  th{background:#f7f8fc;font-size:12.5px;font-weight:800;color:#3a4154;white-space:nowrap}
+  tbody tr:last-child td{border-bottom:none}
+  td.k{font-weight:800;white-space:nowrap;color:#2b3247}
+  .col-old{color:#7a8194}
+  .col-new{color:#1b6b45;font-weight:600}
+
+  /* ---------- flow strip ---------- */
+  .flow{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:10px 2px 6px;
+    -webkit-overflow-scrolling:touch}
+  .fstep{flex:1;min-width:122px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:13px 11px;text-align:center;box-shadow:var(--shadow);flex:none;width:150px}
+  .fstep .fno{width:25px;height:25px;border-radius:8px;background:var(--main);color:#fff;
+    font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;
+    margin:0 auto 7px}
+  .fstep .fname{font-size:13.5px;font-weight:800;line-height:1.32}
+  .fstep .frole{font-size:11px;color:var(--muted);margin-top:4px}
+  .fstep.agent .fno{background:var(--tool)}
+  .fstep.agentP .fno{background:var(--violet)}
+  .fstep.human .fno{background:var(--warn)}
+  .farrow{align-self:center;color:#b8bfd0;font-size:17px;font-weight:900;
+    padding:0 3px;flex:none}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:10px 0 0}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+  .lg-auto{background:#7d8aa5}
+  .lg-agent{background:var(--tool)}
+  .lg-agentP{background:var(--violet)}
+  .lg-human{background:var(--warn)}
+
+  /* ---------- journey ---------- */
+  .journey{position:relative;margin:24px 0 8px;padding-left:28px}
+  .journey::before{content:"";position:absolute;left:10px;top:8px;bottom:8px;width:2px;
+    background:linear-gradient(var(--main),var(--tool))}
+  .j-step{position:relative;margin-bottom:18px}
+  .j-step .j-dot{position:absolute;left:-28px;top:5px;width:20px;height:20px;border-radius:50%;
+    background:#fff;border:4px solid var(--main);box-sizing:border-box}
+  .j-step.tool .j-dot{border-color:var(--tool)}
+  .j-step.toolP .j-dot{border-color:var(--violet)}
+  .j-step.human .j-dot{border-color:var(--warn)}
+  .j-step .j-time{font-size:12px;font-weight:800;color:var(--main);letter-spacing:.2px}
+  .j-step.tool .j-time{color:#0b7c6b}
+  .j-step.toolP .j-time{color:#7c4ddb}
+  .j-step.human .j-time{color:#a06a10}
+  .j-step .j-card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:13px 17px;box-shadow:var(--shadow);margin-top:5px}
+  .j-step .j-card b{font-size:14px}
+  .j-step .j-card p{font-size:13.6px;color:var(--muted);margin-top:4px}
+  .j-step .j-card .who{font-size:11.5px;font-weight:700;color:var(--muted);
+    background:#f4f5f9;border-radius:6px;padding:2px 8px;display:inline-block;margin-top:7px}
+
+  /* ---------- agent cards ---------- */
+  .ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+  @media(max-width:860px){.ex-grid{grid-template-columns:1fr}}
+  .ex{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .ex .ex-head{padding:15px 19px;border-bottom:1px solid #eef0f5;display:flex;
+    align-items:center;gap:11px;flex-wrap:wrap}
+  .ex .ex-avatar{width:38px;height:38px;border-radius:11px;background:var(--tool-soft);
+    color:#0b7c6b;font-weight:900;font-size:15px;display:flex;align-items:center;
+    justify-content:center;flex:none}
+  .ex.p .ex-avatar{background:var(--violet-soft);color:var(--violet)}
+  .ex .ex-title{flex:1;min-width:130px}
+  .ex .ex-title h4{font-size:15.5px;font-weight:800}
+  .ex .ex-title .ex-role{font-size:12px;color:var(--muted)}
+  .ex .ex-body{padding:15px 19px;flex:1}
+  .ex .ex-body h5{font-size:11.5px;letter-spacing:.5px;color:var(--muted);
+    margin:12px 0 5px;font-weight:800}
+  .ex .ex-body h5:first-child{margin-top:0}
+  .ex .ex-out{border-top:1px dashed #e3e6f0;margin-top:13px;padding-top:11px}
+  .pill{display:inline-block;font-size:11.8px;font-weight:700;padding:3px 9px;
+    border-radius:6px;margin:3px 4px 0 0;background:#f0f1f6;color:var(--muted)}
+  .pill.ok{background:var(--good-soft);color:var(--good)}
+  .pill.tool{background:var(--tool-soft);color:#0b7c6b}
+  .pill.vio{background:var(--violet-soft);color:var(--violet)}
+  .pill.bad{background:var(--bad-soft);color:var(--bad)}
+  .pill.warn{background:var(--warn-soft);color:#a06a10}
+
+  /* ---------- info boxes ---------- */
+  .ibox{border-radius:12px;padding:14px 18px;font-size:13.8px;margin:14px 0}
+  .ibox.tip{background:var(--tool-soft);border:1px solid var(--tool-border);color:#0b5f52}
+  .ibox.warn{background:var(--warn-soft);border:1px solid var(--warn-border);color:#8a5a0c}
+  .ibox.bad{background:var(--bad-soft);border:1px solid #f6c9c9;color:#a13636}
+  .ibox b{font-weight:800}
+
+  /* ---------- handoff diagram (CSS) ---------- */
+  .handoff{display:flex;align-items:center;gap:0;margin:22px 0;flex-wrap:wrap}
+  .hf-node{flex:1 1 170px;min-width:150px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;box-shadow:var(--shadow);padding:14px 12px;text-align:center}
+  .hf-node .hn-t{font-size:13.5px;font-weight:800}
+  .hf-node .hn-d{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .hf-node.t2{border-color:var(--warn-border);background:linear-gradient(#fffdf8,#fffaf0)}
+  .hf-node .hn-e{font-size:20px;line-height:1;margin-bottom:6px}
+  .hf-mid{flex:0 0 auto;padding:0 10px;text-align:center;color:var(--warn)}
+  .hf-mid .ar{font-size:20px;font-weight:900;display:block;line-height:1}
+  .hf-mid .lb{font-size:10.5px;font-weight:700;color:var(--muted);display:block;margin-top:4px;white-space:nowrap}
+  @media(max-width:700px){
+    .handoff{flex-direction:column;align-items:stretch}
+    .hf-mid{padding:8px 0}
+    .hf-mid .ar{transform:rotate(90deg)}
+  }
+
+  /* ---------- level ladder ---------- */
+  .ladder{display:flex;flex-direction:column;gap:9px;margin:18px 0}
+  .lv{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:13px 18px;box-shadow:var(--shadow)}
+  .lv .lv-tag{flex:none;width:44px;height:44px;border-radius:11px;display:flex;
+    align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff;
+    background:#9aa2b8}
+  .lv.lv2 .lv-tag{background:var(--main)}
+  .lv.lv5 .lv-tag{background:var(--good)}
+  .lv .lv-body{flex:1;min-width:0}
+  .lv .lv-body b{font-size:14px}
+  .lv .lv-body p{font-size:13px;color:var(--muted);margin-top:2px}
+  .lv .lv-now{flex:none;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px}
+  .lv.lv2 .lv-now{background:var(--main-soft);color:var(--main);border:1px solid var(--main-border)}
+  .lv.lv5 .lv-now{background:var(--good-soft);color:var(--good);border:1px solid #bce4cd}
+  @media(max-width:560px){.lv .lv-now{display:none}}
+
+  /* ---------- redline ---------- */
+  .redlines{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:780px){.redlines{grid-template-columns:1fr}}
+  .rl{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--bad);
+    border-radius:12px;box-shadow:var(--shadow);padding:15px 18px}
+  .rl h4{font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .rl h4 .ico{font-size:16px}
+  .rl p{font-size:13.5px;color:var(--muted);margin-top:6px}
+
+  /* ---------- status / todo ---------- */
+  .status-list{display:flex;flex-direction:column;gap:11px;margin:18px 0}
+  .st{display:flex;gap:13px;align-items:flex-start;background:var(--card);
+    border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px 18px}
+  .st .st-dot{flex:none;width:11px;height:11px;border-radius:50%;margin-top:8px}
+  .st.a .st-dot{background:var(--good)}
+  .st.b .st-dot{background:var(--warn)}
+  .st.c .st-dot{background:var(--bad)}
+  .st .st-body{flex:1;min-width:0}
+  .st .st-body b{font-size:14px}
+  .st .st-body p{font-size:13.3px;color:var(--muted);margin-top:3px}
+
+  .verdict{background:linear-gradient(120deg,#eef1ff,#f6f4ff 58%,#e9faf6);
+    border:1px solid #d5d9f5;border-radius:var(--radius);padding:22px 26px;
+    display:flex;gap:16px;align-items:flex-start;margin:28px 0}
+  .verdict .vicon{font-size:27px;line-height:1.1}
+  .verdict h4{font-size:16.5px;margin-bottom:7px}
+  .verdict p{font-size:14px;color:#4a4a5c}
+
+  .foot{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;
+    flex-wrap:wrap;gap:10px}
+
+  /* print */
+  @media print{
+    body{background:#fff;padding-bottom:0}
+    .nav{display:none}
+    .hero{background:#fff;border-bottom:2px solid #20263a}
+    .card,.kpi,.ex,.j-step .j-card,.table-card,.st,.rl,.lv{box-shadow:none}
+    section{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<div class="hero">
+  <div class="wrap">
+    <span class="badge">欠料协同 × 排产协同 · 双智能体全流程运作报告</span>
+    <h1>一条从「<span class="hlc">欠料催办</span>」到「<span class="hlc">排产反写</span>」的闭环，
+      现在由两个智能体跑完</h1>
+    <p class="sub">
+      过去这条链路靠人工台账、Excel 往返和终端命令串起来；现在它跑在 dsh-work 工作台上，
+      由「欠料协同智能体」和「排产协同智能体」各跑一次，全流程网页点击完成。
+      本报告面向物控计划部与采购部，只讲<b>核心逻辑、协作机制和业务价值</b>，不讲技术实现。
+    </p>
+    <div class="meta">
+      <span>版本 <b>V1.0</b></span>
+      <span>日期 <b>2026-09-24</b></span>
+      <span>当前档位 <b>L2 草稿模式</b>（AI 出稿、人定稿）</span>
+      <span>读者 <b>物控计划部 / 采购部</b></span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ================= NAV ================= -->
+  <nav class="nav">
+    <div class="nav-t">快速跳转</div>
+    <ul>
+      <li><a href="#s1">① 一页看懂</a></li>
+      <li><a href="#s2">② 两个智能体是谁</a></li>
+      <li><a href="#s3">③ 六步闭环</a></li>
+      <li><a href="#s4">④ 协作机制</a></li>
+      <li><a href="#s5">⑤ 人还剩几件事</a></li>
+      <li><a href="#s6">⑥ 四条红线</a></li>
+      <li><a href="#s7">⑦ 进度与下一步</a></li>
+    </ul>
+  </nav>
+
+  <!-- ================= 1. 一页看懂 ================= -->
+  <section id="s1">
+    <div class="sec-head"><div class="idx">1</div><h2>一页看懂：这件事解决了什么</h2></div>
+    <p class="sec-sub">一句话：把「欠料催办 → 齐料判断 → 排产计划 → 回执留痕」这条链路，从人拉流程变成流程找人。</p>
+
+    <div class="callout">
+      <b>核心变化：</b>过去流程的主角是<b>人</b>——物控逐张表催、采购逐条回、计划逐单排，
+      信息散在 Excel、微信和终端里。现在流程的主角是<b>两个智能体</b>：它们各跑一次，
+      自动产出催办话术、齐料判断和排产方案，人在网页上只需确认和签字。
+      <b>确定性计算（齐套率、日考核 11 行、工单分区）全部留在固化工具里，智能体只有"读"的权限、没有"算"和"改"的权限。</b>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi g"><div class="num">3 类</div><div class="lb">人工动作只剩 3 类：发车、回一行、跨周签字</div></div>
+      <div class="kpi v"><div class="num">2 次</div><div class="lb">每轮流程两个智能体各跑一次，产出直接落在共享工作台</div></div>
+      <div class="kpi w"><div class="num">6 份</div><div class="lb">六步留痕文件（01–06）自动落盘，同名不覆盖、只追加版本</div></div>
+      <div class="kpi"><div class="num">0 处</div><div class="lb">智能体可改动的数据点——只读、不写、不代签</div></div>
+    </div>
+
+    <div class="table-card scroll-x">
+      <table>
+        <thead>
+          <tr><th>对比维度</th><th>转变前（软件先行）</th><th>转变后（当前：双智能体）</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="k">操作入口</td>
+            <td class="col-old">确认台 + 本地 Excel + 终端命令</td>
+            <td class="col-new">dsh-work 工作台，全程网页点击</td>
+          </tr>
+          <tr>
+            <td class="k">流程主角</td>
+            <td class="col-old">人工台账 + 脚本</td>
+            <td class="col-new">两个智能体各跑一次，产出直接进共享区</td>
+          </tr>
+          <tr>
+            <td class="k">采购员怎么回</td>
+            <td class="col-old">在总表里逐行填交期</td>
+            <td class="col-new">侧栏「欠料催办」会话内行级回复，可直接贴微信原文</td>
+          </tr>
+          <tr>
+            <td class="k">人要做什么</td>
+            <td class="col-old">录单、复制粘贴、跑命令</td>
+            <td class="col-new">只剩 3 类：发车、回一行、跨周签字</td>
+          </tr>
+          <tr>
+            <td class="k">计算归谁</td>
+            <td class="col-old">与业务动作混在同一层</td>
+            <td class="col-new">全部退到固化工具，智能体无计算权</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="font-size:15.5px;font-weight:800;margin:26px 0 6px">今日流程快照（最近一次运行的落盘结果）</h3>
+    <div class="table-card scroll-x">
+      <table>
+        <thead><tr><th>项目</th><th>当前值</th></tr></thead>
+        <tbody>
+          <tr><td class="k">最后一次流程</td><td>快照日 <b>2026-09-17</b></td></tr>
+          <tr><td class="k">门控状态</td><td><span class="pill bad">红灯</span> 原因：智能体运行失败（2026-09-18）</td></tr>
+          <tr><td class="k">齐套摘要</td><td>总工单 15 / 已齐套 2 / 可排 12 / 待料 1 / 待回复格式异常 0</td></tr>
+          <tr><td class="k">两个草稿</td><td>欠料协同智能体、排产协同智能体各 1 份，均已采纳</td></tr>
+          <tr><td class="k">反写回执</td><td>计划行数 15，写回状态 <b>pending_mes_api</b>（MES 写回尚未开通）</td></tr>
+          <tr><td class="k">六步留痕</td><td>00 索引 + 01–06 齐全</td></tr>
+          <tr><td class="k">生产对账</td><td>5 日 soak（双轨对账）<b>尚未开始</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">说明：本节数据取自系统落盘产物，是一份"如实快照"，未做美化。第九章会详细说明为什么当前是红灯、以及这对业务意味着什么。</p>
+  </section>
+
+  <!-- ================= 2. 两个智能体是谁 ================= -->
+  <section id="s2">
+    <div class="sec-head"><div class="idx">2</div><h2>两个智能体是谁、各管什么</h2></div>
+    <p class="sec-sub">一个管「料」，一个管「产」。它们分工清晰、互不越界，谁都不能替对方做判断。</p>
+
+    <div class="ex-grid">
+
+      <div class="ex">
+        <div class="ex-head">
+          <div class="ex-avatar">料</div>
+          <div class="ex-title">
+            <h4>欠料协同智能体</h4>
+            <div class="ex-role">面向采购 / 物控 · 解决"料什么时候到"</div>
+          </div>
+          <span class="pill tool">只读</span>
+        </div>
+        <div class="ex-body">
+          <h5>它负责</h5>
+          <ul class="clean do">
+            <li>读懂当天的欠料台账（哪些料缺、缺多少、谁在跟）</li>
+            <li>起草给采购员的催办话术</li>
+            <li>解析采购员回过来的交期信息（含微信原文）</li>
+            <li>起草备料指令草稿</li>
+          </ul>
+          <h5>它绝不做的</h5>
+          <ul class="clean no">
+            <li>不计算齐套率、日考核 11 行、工单分区数（只引用现成数字）</li>
+            <li>台账「回复」为空时，<b>只列"待采购填写"，绝不编造交期</b></li>
+            <li>不代签金额、合同、跨周改期</li>
+            <li>不声称"已写 MES"或"已发企微"</li>
+          </ul>
+          <div class="ex-out">
+            <h5>产出四段</h5>
+            <span class="pill">催办话术</span>
+            <span class="pill">语义解析</span>
+            <span class="pill">备料指令草稿</span>
+            <span class="pill">齐料引用</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ex p">
+        <div class="ex-head">
+          <div class="ex-avatar">产</div>
+          <div class="ex-title">
+            <h4>排产协同智能体</h4>
+            <div class="ex-role">面向计划 / 物控 · 解决"先做哪张单"</div>
+          </div>
+          <span class="pill vio">只读</span>
+        </div>
+        <div class="ex-body">
+          <h5>它负责</h5>
+          <ul class="clean do">
+            <li>读懂齐料分析单（哪些工单可排、哪些待料、哪些待回复）</li>
+            <li>给出三档排产候选：保守 / 平衡 / 激进</li>
+            <li>说明每档的改期影响</li>
+            <li>提示哪里需要人工签字</li>
+            <li>解读 MES 反写回执</li>
+          </ul>
+          <h5>它绝不做的</h5>
+          <ul class="clean no">
+            <li>不重算齐套、不重算线体负荷</li>
+            <li>不写 MES、不代签</li>
+            <li>回执显示"待写回"时，<b>不得说"已写入 MES"</b></li>
+          </ul>
+          <div class="ex-out">
+            <h5>默认推荐</h5>
+            <span class="pill vio">平衡档</span>
+            <span class="pill">改期影响</span>
+            <span class="pill">签字提示</span>
+            <span class="pill">回执解读</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="ibox tip">
+      <b>为什么"只读"这件事值得单独讲：</b>两个智能体在系统里被明确授予的工具只有一个——「读取文件」。
+      写文件、改数据、执行命令的能力对它们是关闭的，而且策略缺失时会走"一律禁止"的兜底逻辑。
+      这就是"智能体不可能改数据"不是一句承诺，而是机制保证。
+    </div>
+
+    <div class="ibox warn">
+      <b>两个容易说错的地方（对外沟通务必注意）：</b>
+      ① <b>催办卡片不是智能体生成的</b>——采购员侧栏看到的催办表格和提交后的确认话术，是平台按规则直接构造的，没有调用模型。
+      真正跑智能体的是流程里的两次业务运行。
+      ② <b>不要用系统里的"智能体版本号"来判断是哪个智能体在干活</b>，那个显示名是平台写死的，与本次实际执行的智能体无关。
+    </div>
+  </section>
+
+  <!-- ================= 3. 六步闭环 ================= -->
+  <section id="s3">
+    <div class="sec-head"><div class="idx">3</div><h2>六步闭环：从发车到反写</h2></div>
+    <p class="sec-sub">每天早上物控点一次「发起今日欠料催办」，剩下的链路自动往下走。下面先看全景，再逐步展开。</p>
+
+    <div class="flow">
+      <div class="fstep"><div class="fno">01</div><div class="fname">数据整理</div><div class="frole">自动 · 系统取数</div></div>
+      <div class="farrow">›</div>
+      <div class="fstep human"><div class="fno">02</div><div class="fname">欠料催办</div><div class="frole">人 · 发起与回复</div></div>
+      <div class="farrow">›</div>
+      <div class="fstep agent"><div class="fno">03</div><div class="fname">欠料协同</div><div class="frole">智能体① · 出草稿</div></div>
+      <div class="farrow">›</div>
+      <div class="fstep"><div class="fno">04</div><div class="fname">齐料判断</div><div class="frole">自动 · 生成分析单</div></div>
+      <div class="farrow">›</div>
+      <div class="fstep agentP"><div class="fno">05</div><div class="fname">排产计划</div><div class="frole">智能体② · 出候选</div></div>
+      <div class="farrow">›</div>
+      <div class="fstep"><div class="fno">06</div><div class="fname">反写回执</div><div class="frole">自动 · 留痕</div></div>
+    </div>
+    <div class="legend">
+      <span><i class="lg-auto"></i>系统自动完成</span>
+      <span><i class="lg-human"></i>需要人参与</span>
+      <span><i class="lg-agent"></i>欠料协同智能体</span>
+      <span><i class="lg-agentP"></i>排产协同智能体</span>
+    </div>
+
+    <div class="journey">
+
+      <div class="j-step">
+        <div class="j-dot"></div>
+        <div class="j-time">第 1 步 · 数据整理（自动）</div>
+        <div class="j-card">
+          <b>系统把当天的数据拢成一份"基线包"</b>
+          <p>从 ERP、涂印、MES 班次产出、主产能表四处取数，汇成一份当天可直接使用的底稿，
+             里面包含：齐套摘要五个数、日考核 11 行、全量欠料台账、全量齐套矩阵，以及一个当天唯一的数据指纹（用于防止重复跑）。</p>
+          <p><b>业务含义：</b>所有数字只有这一份出处，后续所有环节都引用它，不再各表各算。</p>
+          <span class="who">物控 / 计划 —— 无需操作</span>
+        </div>
+      </div>
+
+      <div class="j-step human">
+        <div class="j-dot"></div>
+        <div class="j-time">第 2 步 · 发车与催办（人发起）</div>
+        <div class="j-card">
+          <b>物控负责人在工作台点一次「发起今日欠料催办」</b>
+          <p>系统校验权限后，按采购员自动开出各自的「欠料催办」会话，每个采购员只看到自己名下那几张欠料工单。</p>
+          <p><b>采购员侧：</b>在工作台侧栏点开催办卡片，对每一行点「确认交期」或「申请延期」，
+             也可以直接把微信原文粘进回复框，系统会解析出交期。</p>
+          <span class="who">物控负责人 —— 点 1 次；采购员 —— 每人回若干行</span>
+        </div>
+      </div>
+
+      <div class="j-step tool">
+        <div class="j-dot"></div>
+        <div class="j-time">第 3 步 · 欠料协同（智能体① 运行）</div>
+        <div class="j-card">
+          <b>欠料协同智能体读基线包 + 采购回复，产出草稿</b>
+          <p>输出四段：给采购员的催办话术、对回复的语义解析、备料指令草稿、以及对齐料摘要的引用。
+             台账里还没回复的行，它会明确标出"待采购填写"，<b>不会自己编一个交期</b>。</p>
+          <p><b>产出：</b>草稿默认自动采纳，落到共享区 <b>03-欠料协同</b>。</p>
+          <span class="who">智能体① —— 自动运行，人只需复核</span>
+        </div>
+      </div>
+
+      <div class="j-step">
+        <div class="j-dot"></div>
+        <div class="j-time">第 4 步 · 齐料判断（自动）</div>
+        <div class="j-card">
+          <b>系统生成"齐料分析单"，作为给排产智能体的交接件</b>
+          <p>齐料分析单 = 完整基线包 + 欠料智能体草稿的摘要。<b>这是两个智能体之间唯一的数据通道</b>——
+             它不直接对话，而是靠这份文件交接。</p>
+          <p><b>业务含义：</b>两个环节的信息口径被锁定在同一份文档上，不会各说各话。</p>
+          <span class="who">自动 —— 落到 04-齐料判断</span>
+        </div>
+      </div>
+
+      <div class="j-step toolP">
+        <div class="j-dot"></div>
+        <div class="j-time">第 5 步 · 排产计划（智能体② 运行）</div>
+        <div class="j-card">
+          <b>排产协同智能体读齐料分析单，出三档候选</b>
+          <p>给出保守 / 平衡 / 激进三档排产方案，逐档说明改期影响，默认推荐平衡档；
+             如果方案涉及跨周，会提示需要人工签字。</p>
+          <p><b>产出：</b>草稿采纳后落到共享区 <b>05-排产计划</b>。</p>
+          <span class="who">智能体② —— 自动运行，人只需复核</span>
+        </div>
+      </div>
+
+      <div class="j-step">
+        <div class="j-dot"></div>
+        <div class="j-time">第 6 步 · 反写回执与留痕（自动）</div>
+        <div class="j-card">
+          <b>系统生成排产计划文件、写回 MES 并留下回执</b>
+          <p>把采纳后的方案转成结构化计划（只有已排期且数量大于零的行才允许写），
+             按开关决定是真写 MES 还是只生成待写桩。最后落一份回执，说明写回状态。</p>
+          <p><b>当前状态：</b>MES 写回默认关闭，回执状态为"待写回"，<b>此时任何场合都不允许说"已写入 MES"</b>。</p>
+          <span class="who">自动 —— 落到 06-反写回执 + 更新 00 索引</span>
+        </div>
+      </div>
+
+    </div>
+
+    <h3 style="font-size:15.5px;font-weight:800;margin:30px 0 6px">六份留痕文件：谁产生、里面有什么</h3>
+    <div class="table-card scroll-x">
+      <table>
+        <thead><tr><th>序号</th><th>文件</th><th>产生的角色</th><th>内容与用途</th></tr></thead>
+        <tbody>
+          <tr><td class="k">00</td><td>流程索引</td><td><span class="pill">自动</span></td><td>六步状态一览（已完成 / 待办 / 等待采购），是整轮的目录</td></tr>
+          <tr><td class="k">01</td><td>数据整理</td><td><span class="pill">自动</span></td><td>当天基线：11 行日考核 + 齐套摘要 + 欠料台账</td></tr>
+          <tr><td class="k">02</td><td>欠料回复</td><td><span class="pill warn">物控留痕（可选）</span></td><td>采购员主入口已改为会话行回复，此表作为兜底留痕</td></tr>
+          <tr><td class="k">03</td><td>欠料协同</td><td><span class="pill tool">智能体①</span></td><td>欠料智能体的采纳稿（催办 / 解析 / 备料 / 齐料引用）</td></tr>
+          <tr><td class="k">04</td><td>齐料判断</td><td><span class="pill">自动</span></td><td>齐套情况 + 工单三区划分（可排 / 待料 / 待回复）</td></tr>
+          <tr><td class="k">05</td><td>排产计划</td><td><span class="pill vio">智能体②</span></td><td>排产智能体的采纳稿 + 结构化排产计划</td></tr>
+          <tr><td class="k">06</td><td>反写回执</td><td><span class="pill">自动</span></td><td>写回状态与逐行结果</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="ibox tip">
+      <b>版本规则：文件只追加、不覆盖。</b>同名文件再次生成时，系统会在原文件上追加一个新版本并标注说明，
+      而不是把它替换掉。这意味着每一轮的产出都可回溯——出了分歧，翻版本即可。
+    </div>
+  </section>
+
+  <!-- ================= 4. 协作机制 ================= -->
+  <section id="s4">
+    <div class="sec-head"><div class="idx">4</div><h2>两个智能体怎么配合</h2></div>
+    <p class="sec-sub">它们互不直接调用，所有跨环节的交接都经由中间环节中转——这是刻意的设计，不是技术限制。</p>
+
+    <div class="handoff">
+      <div class="hf-node">
+        <div class="hn-e">🅰</div>
+        <div class="hn-t">欠料协同智能体</div>
+        <div class="hn-d">读基线包<br>产出欠料协同草稿</div>
+      </div>
+      <div class="hf-mid">
+        <span class="ar">›</span>
+        <span class="lb">交付草稿</span>
+      </div>
+      <div class="hf-node t2">
+        <div class="hn-e">🔁</div>
+        <div class="hn-t">编排中间层</div>
+        <div class="hn-d">把草稿摘要并入<br>生成「齐料分析单」</div>
+      </div>
+      <div class="hf-mid">
+        <span class="ar">›</span>
+        <span class="lb">交付分析单</span>
+      </div>
+      <div class="hf-node">
+        <div class="hn-e">🅱</div>
+        <div class="hn-t">排产协同智能体</div>
+        <div class="hn-d">读齐料分析单<br>产出三档排产候选</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>为什么不让两个智能体直接对话</h3>
+        <ul class="clean">
+          <li><b>口径可控：</b>交接件由中间层生成，内容是什么、包含哪些字段，业务方可审、可改。</li>
+          <li><b>责任清晰：</b>哪一段出问题，看哪一份文件，不需要去翻两个智能体的聊天记录。</li>
+          <li><b>不许静默犯错：</b>金额、跨周跨线、MES 四要素、11 行、齐套公式这些必须有定论的地方，
+              只能由固化工具算，智能体连算法都碰不到。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>这条链路的三条设计铁律</h3>
+        <ul class="clean">
+          <li><b>允许犯错，但不许静默犯错。</b>话术、语义、归因、档位这些软判断可以由智能体来；
+              涉及数字和承诺的，一律走固化通道。</li>
+          <li><b>智能体之间互不调用。</b>所有跨对象的信息交换都经中间层中转，形成一条可审计的链。</li>
+          <li><b>产出以工作台会话正文为准。</b>不依赖任何"附件发布"动作，避免出现两套真相。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ibox tip">
+      <b>对业务的直接好处：</b>当排产方案被质疑时，物控不需要问"AI 怎么想的"——
+      打开齐料分析单，就能看到排产智能体当时拿到的全部输入；打开 03 文件，就能看到欠料智能体当时的输出。
+      整条链路的推理依据是<b>可复现、可复核</b>的。
+    </div>
+  </section>
+
+  <!-- ================= 5. 人还剩几件事 ================= -->
+  <section id="s5">
+    <div class="sec-head"><div class="idx">5</div><h2>人还剩几件事要做</h2></div>
+    <p class="sec-sub">系统接管的是"搬运和整理"，留下的是"判断和担责"。人工动作已经收敛到 3 类。</p>
+
+    <div class="grid3">
+      <div class="card" style="border-left:4px solid var(--warn)">
+        <h3>① 发车</h3>
+        <p>物控负责人每天点一次「发起今日欠料催办」。这是整条链路的唯一启动动作，
+           也是权限最小的动作——只有空间负责人或管理员可以点。</p>
+      </div>
+      <div class="card" style="border-left:4px solid var(--main)">
+        <h3>② 回一行</h3>
+        <p>采购员对名下每行欠料点「确认交期」或「申请延期」。
+           回复内容可以是结构化字段，也可以直接粘贴微信原文由系统解析。</p>
+      </div>
+      <div class="card" style="border-left:4px solid var(--violet)">
+        <h3>③ 跨周签字</h3>
+        <p>当排产方案涉及跨周或跨线时，必须由人签字确认。
+           签字口<b>永不退出</b>——跨周跨线、金额超限、供应商争议，这三类永远需要人。</p>
+      </div>
+    </div>
+
+    <h3 style="font-size:15.5px;font-weight:800;margin:30px 0 6px">采购员的新工作方式：从"填总表"到"回会话"</h3>
+    <div class="grid2">
+      <div class="card">
+        <h3>过去</h3>
+        <ul class="clean">
+          <li>打开共享的总表，在几十上百行里找自己负责的那几行</li>
+          <li>手工填写交期，格式不统一时下游还要再对一遍</li>
+          <li>信息散落在表格、微信、电话里，事后无法追溯</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:var(--tool-border);background:linear-gradient(#f8fdfb,#ffffff)">
+        <h3>现在</h3>
+        <ul class="clean do">
+          <li>侧栏「欠料催办」直接列出本人欠料，不用找</li>
+          <li>点确认或延期，交期格式由系统校验</li>
+          <li>微信原文可直接粘贴，系统解析出交期</li>
+          <li>每一次回复都留痕，重复提交不会重复记账</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">兜底通道仍然保留：物控侧的回复表轮询通道继续可用，不要求填满——有多少填多少就往下走。</p>
+
+    <h3 style="font-size:15.5px;font-weight:800;margin:32px 0 6px">人机分工的五个档位：现在站在第二级</h3>
+    <div class="ladder">
+      <div class="lv lv2">
+        <div class="lv-tag">L2</div>
+        <div class="lv-body">
+          <b>AI 出草稿，人逐条确认</b>
+          <p>AI 负责生成，人负责定稿。信息最完整、风险最低，适合起步期。</p>
+        </div>
+        <span class="lv-now">当前档位</span>
+      </div>
+      <div class="lv">
+        <div class="lv-tag">L3</div>
+        <div class="lv-body"><b>AI 处理常规项，人处理异常项</b><p>培养期目标：常规欠料与排产由 AI 直接推进，异常项才转人。</p></div>
+      </div>
+      <div class="lv">
+        <div class="lv-tag">L4</div>
+        <div class="lv-body"><b>AI 全权处理，人抽查</b><p>培养期目标：人从"逐条确认"转为"抽样复核"。</p></div>
+      </div>
+      <div class="lv lv5">
+        <div class="lv-tag">L5</div>
+        <div class="lv-body"><b>全权接管，人只按灯行事</b><p>目标态：人只看信号灯，红灯才介入。</p></div>
+        <span class="lv-now">目标态</span>
+      </div>
+    </div>
+    <div class="ibox warn">
+      <b>升级门槛写死：</b>必须连续 3 个工作日采纳率 ≥90% 才允许升一级。
+      而且任一刻都可以一键回退到上一级——配置和考核指标都保留，不会因为回退而丢失积累。
+    </div>
+  </section>
+
+  <!-- ================= 6. 四条红线 ================= -->
+  <section id="s6">
+    <div class="sec-head"><div class="idx">6</div><h2>四条红线：什么时候系统会主动停下来</h2></div>
+    <p class="sec-sub">智能体不是"什么都能干"。下面四种情况，系统会主动冻结、要求人介入，或者干脆拒绝执行。</p>
+
+    <div class="redlines">
+      <div class="rl">
+        <h4><span class="ico">🚦</span>红灯冻结——下游整体停摆</h4>
+        <p>当出现以下任一情况，门控直接判定为红灯，<b>排产与 MES 写回整体冻结</b>，本轮流程到此为止：
+          智能体运行失败、齐套矩阵为空、或人为触发演示红灯。</p>
+        <p class="note">结论：宁可停，不可错着往下走。</p>
+      </div>
+      <div class="rl">
+        <h4><span class="ico">✍️</span>跨周必签——签字口永不退出</h4>
+        <p>只要排产方案涉及跨周或跨线，就必须由人签字确认。
+           金额超限、供应商争议也属于永远需要人签字的类别。</p>
+        <p class="note">结论：涉及承诺的动作，责任永远在人。</p>
+      </div>
+      <div class="rl">
+        <h4><span class="ico">🔒</span>不许说"已写 MES"</h4>
+        <p>MES 写回默认为关闭状态，回执显示"待写回"。
+           此时智能体被明文禁止声称已写入，<b>演示口播同样禁止这样说</b>。</p>
+        <p class="note">结论：没做的事，一个字都不能说。</p>
+      </div>
+      <div class="rl">
+        <h4><span class="ico">🧮</span>不许改数字、不许代签</h4>
+        <p>齐套率、日考核 11 行、工单分区数只能由固化工具计算，智能体只能引用；
+           金额、合同、跨周改期一律不代签。</p>
+        <p class="note">结论：算的归算的，签的归签的，说的归说的。</p>
+      </div>
+    </div>
+
+    <h3 style="font-size:15.5px;font-weight:800;margin:30px 0 6px">AI 原稿与人改稿成对留痕</h3>
+    <div class="card">
+      <p>当有人对智能体草稿做修改时，系统会同时记录<b>原稿内容、修改后内容、修改人和时间</b>。
+         这不是为了追责，而是为了让"哪些地方 AI 判断得不准"变成可见、可统计的改进线索。</p>
+      <p class="note" style="margin-top:10px">
+        这正是"允许犯错、但不许无痕"的落地方式——犯错是被允许的，掩盖错误不是。
+      </p>
+    </div>
+
+    <h3 style="font-size:15.5px;font-weight:800;margin:30px 0 6px">业务指标目标</h3>
+    <div class="table-card scroll-x">
+      <table>
+        <thead><tr><th>对象</th><th>指标</th><th>目标值</th></tr></thead>
+        <tbody>
+          <tr><td class="k">欠料智能体</td><td>话术草稿 / 备料指令 / 归因 采纳率</td><td><b>≥ 90%</b></td></tr>
+          <tr><td class="k">欠料智能体</td><td>语义解析准确率</td><td><b>≥ 98%</b>（解析不出转人工不计入分母）</td></tr>
+          <tr><td class="k">欠料智能体</td><td>异常漏报率</td><td><b>≤ 1%</b></td></tr>
+          <tr><td class="k">排产智能体</td><td>排产方案采纳率</td><td><b>≥ 85%</b></td></tr>
+          <tr><td class="k">排产智能体</td><td>写回成功率（工程目标）</td><td><b>≥ 99.9%</b></td></tr>
+          <tr><td class="k">业务</td><td>齐套率</td><td>50%~80% → <b>≥ 90%</b>（分阶段爬坡）</td></tr>
+          <tr><td class="k">业务</td><td>欠料回复留痕率</td><td>0 → <b>100%</b></td></tr>
+          <tr><td class="k">业务</td><td>人工介入</td><td><b>≤ 3 处/日</b>，且均为判断类工作</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 7. 进度与下一步 ================= -->
+  <section id="s7">
+    <div class="sec-head"><div class="idx">7</div><h2>当前进度与经理要盯的三件事</h2></div>
+    <p class="sec-sub">这部分是"如实状态"，不做美化。已经具备的能力与尚未完成的部分分开列。</p>
+
+    <h3 style="font-size:15.5px;font-weight:800;margin:18px 0 4px">已经具备的能力</h3>
+    <div class="status-list">
+      <div class="st a"><div class="st-dot"></div><div class="st-body">
+        <b>流程可随时触发，不受时段限制</b>
+        <p>物控点一次即可跑完整轮，不需要等某个时间窗口。</p>
+      </div></div>
+      <div class="st a"><div class="st-dot"></div><div class="st-body">
+        <b>基线数据与日考核 11 行可由系统给出</b>
+        <p>生产模式下若数据源缺失会直接开红灯，不会用演示数据顶替。</p>
+      </div></div>
+      <div class="st a"><div class="st-dot"></div><div class="st-body">
+        <b>两个智能体都能被正确唤起并回传正文</b>
+        <p>欠料与排产各一轮，产出落到共享区的 03 与 05。</p>
+      </div></div>
+      <div class="st a"><div class="st-dot"></div><div class="st-body">
+        <b>人可采纳 / 驳回 / 改稿，修改日志落盘</b>
+        <p>AI 原稿与人改稿成对留痕，可统计、可改进。</p>
+      </div></div>
+      <div class="st a"><div class="st-dot"></div><div class="st-body">
+        <b>非红即往下走；跨周走签字口</b>
+        <p>已有三轮真实运行记录可查，流程串得起来。</p>
+      </div></div>
+      <div class="st a"><div class="st-dot"></div><div class="st-body">
+        <b>红灯冻结下游 + 值班单可演示</b>
+        <p>可以现场演示"系统主动停下来"这件事。</p>
+      </div></div>
+      <div class="st a"><div class="st-dot"></div><div class="st-body">
+        <b>MES 只生成交接文件桩</b>
+        <p>写回开关默认关闭，不会误改生产系统。</p>
+      </div></div>
+    </div>
+
+    <h3 style="font-size:15.5px;font-weight:800;margin:32px 0 4px">尚未完成 / 不要对外扩大</h3>
+    <div class="status-list">
+      <div class="st c"><div class="st-dot"></div><div class="st-body">
+        <b>门控当前为红灯，5 日生产对账尚未开始</b>
+        <p>最后一次运行失败导致红灯。双轨对账（生产 soak）记录为空，投产条件尚未达标。</p>
+      </div></div>
+      <div class="st b"><div class="st-dot"></div><div class="st-body">
+        <b>采纳与签字目前是系统自动完成</b>
+        <p>草稿采纳、跨周签字当前由默认开关自动完成，<b>签字人写的是演示账号</b>。
+           在真实签字人和权限落地之前，不能作为责任凭证。</p>
+      </div></div>
+      <div class="st b"><div class="st-dot"></div><div class="st-body">
+        <b>MES 真实写回未接通</b>
+        <p>当前恒为"待写回"状态。接通前，任何场合都不得宣称写回成功。</p>
+      </div></div>
+      <div class="st b"><div class="st-dot"></div><div class="st-body">
+        <b>采购员分区触达、真实数据源验证属培养期范围</b>
+        <p>8 位采购员分区、企微触达、ECN 差异处理、真实 MES 接口、服务账号，均在本月范围之外。
+           生产模式的四源取数需现场验证。</p>
+      </div></div>
+    </div>
+
+    <h3 style="font-size:15.5px;font-weight:800;margin:32px 0 6px">建议两位经理重点盯的三件事</h3>
+    <div class="grid3">
+      <div class="card" style="border-left:4px solid var(--bad)">
+        <h3>① 红灯复盘</h3>
+        <p>当前红灯的根因是智能体运行失败。这类失败会直接冻结下游，
+           建议把它当成流程稳定性的一号指标来跟。</p>
+      </div>
+      <div class="card" style="border-left:4px solid var(--warn)">
+        <h3>② 采购员姓名映射</h3>
+        <p>回复合流依赖采购员姓名与台账一致。<b>姓名对不上，该采购员的回复会被静默忽略</b>，
+           属于需要提前核对的名单类工作。</p>
+      </div>
+      <div class="card" style="border-left:4px solid var(--main)">
+        <h3>③ 签字人落地</h3>
+        <p>跨周签字的责任凭证还搭在演示账号上。要让这套流程真正承责，
+           需要把真实签字人与权限落地排进计划。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= verdict ================= -->
+  <div class="verdict">
+    <div class="vicon">✅</div>
+    <div>
+      <h4>一句话总结</h4>
+      <p>
+        这套双智能体流程的价值不在于"AI 能干活了"，而在于<b>把一条原本散落在人和表格之间的链路，收敛成一条有留痕、有门控、有责任边界的闭环</b>。
+        智能体负责生成和整理，人负责判断和担责，固化工具负责所有不能出错的数字。
+        当前它已经跑得通，但仍处于 L2 起步档位——红灯待复盘、签字人待落地、MES 写回待接通，
+        这三点决定了它什么时候能从"能跑"走到"能担责"。
+      </p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>双智能体全流程运作报告 · 经理版 · V1.0（2026-09-24）</span>
+    <span>本报告内容取自系统代码与落盘产物，未做效果美化</span>
+  </div>
+
+</div>
+</body>
+</html>

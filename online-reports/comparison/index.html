@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>落地路线对比报告 · 软件先行 vs 智能体先行</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#20263a; --muted:#5d6679; --line:#e6e9f2;
+    --a:#5b6cff; --a-soft:#eef0ff; --a-border:#c9cfff;
+    --b:#0e9f8a; --b-soft:#e4f6f2; --b-border:#bfe6de;
+    --mix:#f2a93b; --mix-soft:#fff4e0; --mix-border:#f6d9a8;
+    --good:#1a9d5a; --bad:#e05252;
+    --shadow:0 2px 10px rgba(32,38,58,.06), 0 8px 28px rgba(32,38,58,.07);
+    --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;line-height:1.7;padding-bottom:80px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  /* ---------- header ---------- */
+  .hero{background:linear-gradient(135deg,#eef1ff 0%,#f6f4ff 45%,#e9faf6 100%);border-bottom:1px solid var(--line);padding:44px 0 38px;margin-bottom:34px}
+  .badge{display:inline-block;font-size:12.5px;letter-spacing:.5px;color:#fff;background:var(--ink);border-radius:999px;padding:3px 12px;margin-bottom:14px}
+  .hero h1{font-size:30px;line-height:1.35;font-weight:800;letter-spacing:.2px}
+  .hero h1 .vs{color:var(--bad);font-weight:900;padding:0 6px}
+  .hero .sub{margin-top:10px;color:var(--muted);font-size:15.5px;max-width:840px}
+  .hero .meta{margin-top:16px;font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
+  .hero .meta b{color:var(--ink)}
+  /* ---------- cards ---------- */
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:26px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+  @media(max-width:860px){.grid3,.grid2{grid-template-columns:1fr}}
+  .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);padding:20px 22px}
+  .card .tag{font-size:12px;font-weight:700;letter-spacing:.4px;padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:10px}
+  .tagA{background:var(--a-soft);color:var(--a);border:1px solid var(--a-border)}
+  .tagB{background:var(--b-soft);color:var(--b);border:1px solid var(--b-border)}
+  .tagMix{background:var(--mix-soft);color:#a06a10;border:1px solid var(--mix-border)}
+  .card h3{font-size:17px;margin-bottom:8px}
+  .card p{font-size:14px;color:var(--muted)}
+  .card .num{font-size:26px;font-weight:800;display:block;margin:4px 0 2px}
+  .card .num .unit{font-size:14px;font-weight:600;color:var(--muted)}
+  .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:6px;margin:2px 3px 2px 0}
+  .pill.ok{background:rgba(26,157,90,.12);color:var(--good)}
+  .pill.warn{background:rgba(224,82,82,.12);color:var(--bad)}
+  .pill.mut{background:#f0f1f6;color:var(--muted)}
+  /* ---------- section ---------- */
+  section{margin:44px 0}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .sec-head .idx{width:26px;height:26px;border-radius:8px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .sec-head h2{font-size:21px;font-weight:800}
+  .sec-sub{color:var(--muted);font-size:13.5px;margin:0 0 18px 36px}
+  /* ---------- verdict banner ---------- */
+  .verdict{background:linear-gradient(120deg,#fff8ec,#fffdf6);border:1px solid var(--mix-border);border-radius:var(--radius);padding:22px 26px;display:flex;gap:18px;align-items:flex-start;margin:26px 0}
+  .verdict .vicon{font-size:30px;line-height:1}
+  .verdict h4{font-size:17px;color:#8a5a00;margin-bottom:6px}
+  .verdict p{font-size:14.5px;color:#4a463c}
+  /* ---------- timeline ---------- */
+  .timeline{display:flex;gap:0;margin:18px 0 6px;position:relative}
+  .tl-step{flex:1;text-align:center;position:relative;padding:0 6px}
+  .tl-step .dot{width:14px;height:14px;border-radius:50%;margin:0 auto 8px;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);background:#cfd4e0;position:relative;z-index:1}
+  .tl-step.done .dot{background:var(--good)}
+  .tl-step.now .dot{background:var(--mix);box-shadow:0 0 0 2px var(--mix);animation:pulse 2s infinite}
+  .tl-step.goal .dot{background:var(--a)}
+  @keyframes pulse{0%{box-shadow:0 0 0 2px var(--mix)}50%{box-shadow:0 0 0 6px rgba(242,169,59,.25)}100%{box-shadow:0 0 0 2px var(--mix)}}
+  .tl-step .tt{font-size:12.5px;font-weight:800}
+  .tl-step .td{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5}
+  .tl-step::before{content:"";position:absolute;top:7px;left:-50%;width:100%;height:2px;background:var(--line);z-index:0}
+  .tl-step:first-child::before{display:none}
+  .tl-line-label{font-size:11px;color:var(--muted);text-align:center;margin-top:10px;letter-spacing:1px}
+  /* ---------- table ---------- */
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);font-size:13.8px}
+  th,td{padding:11px 13px;text-align:left;vertical-align:top;border-bottom:1px solid #eef0f5}
+  th{background:#f7f8fc;font-size:13px;font-weight:800;color:#3a4154}
+  th.cA{background:var(--a-soft);color:var(--a);width:44%}
+  th.cB{background:var(--b-soft);color:var(--b)}
+  td.dim{font-weight:700;width:22%;background:#fbfbfd;white-space:normal}
+  td.va{color:var(--a);background:rgba(91,108,255,.02)}
+  td.vb{color:#0b7c6b}
+  .table-card{border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  /* ---------- bars ---------- */
+  .score-row{margin:14px 0}
+  .score-row .meta{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+  .score-row .meta b{font-weight:700}
+  .bar{height:10px;border-radius:6px;background:#eceef5;overflow:hidden;display:flex}
+  .bar i{display:block;height:100%;border-radius:6px}
+  .bar .iA{background:var(--a)}
+  .bar .iB{background:var(--b)}
+  .bar .iMix{background:var(--mix)}
+  /* ---------- layers ---------- */
+  .stack{display:flex;flex-direction:column;gap:14px;margin:18px 0}
+  .layer{border-radius:var(--radius);padding:18px 22px;border:1px solid}
+  .layer .l-title{font-size:15.5px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .layer .l-desc{font-size:13.5px;margin-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+  .layer-expert{background:var(--a-soft);border-color:var(--a-border)}
+  .layer-expert .l-title{color:var(--a)}
+  .layer-expert .chip{background:#fff;color:var(--a);border:1px solid var(--a-border)}
+  .layer-tool{background:var(--b-soft);border-color:var(--b-border)}
+  .layer-tool .l-title{color:#0b7c6b}
+  .layer-tool .chip{background:#fff;color:#0b7c6b;border:1px solid var(--b-border)}
+  .layer-human{background:#fbf7ee;border-color:#efe3c8}
+  .layer-human .l-title{color:#8a6d2b}
+  .layer-human .chip{background:#fff;color:#8a6d2b;border:1px solid #e6d9b4}
+  .arrow-down{text-align:center;color:var(--muted);font-size:18px;line-height:1;margin:-2px 0}
+  /* ---------- faq ---------- */
+  .faq{border:1px solid var(--line);border-radius:12px;padding:16px 20px;background:var(--card);margin:12px 0}
+  .faq h4{font-size:14.5px;margin-bottom:6px}
+  .faq h4 .q{color:var(--bad);font-weight:900;margin-right:6px}
+  .faq p{font-size:13.8px;color:var(--muted)}
+  /* ---------- misc ---------- */
+  .note{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .foot{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .hl{font-weight:800;color:var(--ink)}
+  .up{color:var(--good);font-weight:800}
+  .down{color:var(--bad);font-weight:800}
+  ul.clean{list-style:none}
+  ul.clean li{padding-left:20px;position:relative;font-size:14px;color:var(--muted);margin:5px 0}
+  ul.clean li::before{content:"▸";position:absolute;left:2px;color:var(--mix)}
+  .divider{height:1px;background:var(--line);margin:34px 0}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="wrap">
+    <span class="badge">决策支持报告 · 内部评审版</span>
+    <h1>落地路线对比：软件先行 <span class="vs">vs</span> 智能体先行</h1>
+    <p class="sub">面向《基于角色的智能数据协同与排产管理系统》：先做一套"全员满意又高效"的确定性软件再改造为智能体，还是直接让智能体进场、人机共事渐进替代？本报告给出维度化对比、评分与推荐路线。</p>
+    <div class="meta">
+      <span>项目：<b>采购欠料协同 · 齐套判断 · 排产建议 · MES 写回</b></span>
+      <span>日期：<b>2026-09-08</b></span>
+      <span>依据：<b>09-03 四份会议纪要 + 设计方案 + 现有 demo</b></span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ 01 结论速览 ============ -->
+  <div class="grid3">
+    <div class="card" style="border-top:4px solid var(--a)">
+      <span class="tag tagA">方案 A · 智能体先行</span>
+      <h3>人机共事，渐进替代</h3>
+      <p>智能体按 8 个业务角色进场，从 L1 观察到 L5 替代逐级放权。业务边用边教，AI 边学边接。<br><br></p>
+      <span class="pill ok">语义理解深</span><span class="pill ok">不重复建设</span><span class="pill ok">长期上限高</span>
+      <br><br>
+      <span class="pill warn">早期可控性弱</span><span class="pill warn">依赖教的质量</span><span class="pill warn">幻觉需门控</span>
+    </div>
+    <div class="card" style="border-top:4px solid var(--b)">
+      <span class="tag tagB">方案 B · 软件先行</span>
+      <h3>先打磨软件，再改造智能体</h3>
+      <p>先用 5~6 个月做确定性软件（录单、核查、台账、齐套、看板），用到全员满意，再把每个功能封装成智能体的"工具"，叠加专家层。</p>
+      <span class="pill ok">交付确定</span><span class="pill ok">验收直观</span><span class="pill ok">规则沉淀清晰</span>
+      <br><br>
+      <span class="pill warn">智能体验推迟</span><span class="pill warn">有改造返工窗口</span>
+    </div>
+    <div class="card" style="border-top:4px solid var(--mix);background:#fffdf7">
+      <span class="tag tagMix">推荐 · 混合路线</span>
+      <h3>B 作骨架，A 作目标</h3>
+      <p>两个方案不是二选一：软件先行的成果正是未来智能体要调用的<b>工具层</b>（引擎）。先建引擎、打磨满意，再让智能体在其上渐进接管协同与语义。</p>
+      <span class="pill ok">返工最少</span><span class="pill ok">业务接受度最高</span><span class="pill ok">可逐环节回退</span>
+    </div>
+  </div>
+
+  <!-- ============ 02 两条路线定义 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">1</span><h2>两条路线的本质区别</h2></div>
+    <p class="sec-sub">同样 12 个月、同样 8 个环节，但"先让谁上场"完全不同。</p>
+
+    <div class="table-card">
+      <table>
+        <tr><th style="width:16%">对比项</th><th class="cA">方案 A · 智能体先行（人机共事渐进替代）</th><th class="cB">方案 B · 软件先行（打磨满意后改造）</th></tr>
+        <tr><td class="dim">一句话本质</td><td class="va">边学边替代：AI 当学徒，考到证再上岗</td><td class="vb">先自动化、后智能化：地基打牢再盖楼</td></tr>
+        <tr><td class="dim">第 1 个可交付物</td><td class="va">会解释、会建议、会催办的 AI 助理（L1-L2 起步）</td><td class="vb">可每天真实使用的业务软件：录入、核查、台账、报表</td></tr>
+        <tr><td class="dim">业务方第一感受</td><td class="va">"有个 AI 在帮我/盯着我"——需要适应与信任</td><td class="vb">"换了一套更顺手的工具"——门槛低、易接受</td></tr>
+        <tr><td class="dim">特殊/敏感数据（"周三到"、插单、可救可不救）</td><td class="va">对话共事中<b>在线学习校准</b>，语义进智能体记忆</td><td class="vb">先由人定义成<b>配置规则表</b>沉淀，再整表交给智能体</td></tr>
+        <tr><td class="dim">确定性环节（金额、11 行、写回）</td><td class="va">AI 调用固化工具执行（需强门控防幻觉）</td><td class="vb">软件内置规则引擎，<b>天然固化</b>、不可能算错</td></tr>
+        <tr><td class="dim">人机边界</td><td class="va">人在回路 → 环上 → 环外，AI 逐步扩权</td><td class="vb">人操作软件；改造后智能体调软件，人审例外</td></tr>
+        <tr><td class="dim">验收方式</td><td class="va">按专家看<b>采纳率</b>：草稿采纳率、归因采纳率、漏报率</td><td class="vb">看<b>满意度 + 效率</b>：日使用率、异常零漏报、时效提升</td></tr>
+        <tr><td class="dim">失败如何回退</td><td class="va">一键降级（L4→L3→L2），回到人操作 + AI 建议</td><td class="vb">保留旧版软件即可回退，天然低风险</td></tr>
+        <tr><td class="dim">返工 / 沉没成本</td><td class="va">低：一步到位，不会推倒重来</td><td class="vb">中：交互层若与智能体编排不匹配，需二次改造</td></tr>
+        <tr><td class="dim">对团队要求</td><td class="va">物控/采购要当"老师"：审 AI 输出、纠错、喂反馈</td><td class="vb">常规信息化推进，验收直观，谁都能参与提意见</td></tr>
+        <tr><td class="dim">成本曲线</td><td class="va">前期高（共事训练、纠错、观望成本），后期下降</td><td class="vb">两段平稳：第一段软件投入，第二段叠加较便宜</td></tr>
+        <tr><td class="dim">12 个月终局</td><td class="va">8 个专家分散在 L3-L5，部分环节已无人值守</td><td class="vb">软件成熟 + 智能体从 L2 起步——<b>起步晚但地基稳</b></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 03 时间线 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">2</span><h2>12 个月路线对比</h2></div>
+    <p class="sec-sub">方案 A 按"成熟度等级"推进；方案 B 按"软件 → 改造"两段推进。</p>
+
+    <div class="grid2">
+      <div class="card" style="border-top:4px solid var(--a)">
+        <h3 style="color:var(--a)">方案 A · 智能体先行</h3>
+        <div class="timeline">
+          <div class="tl-step done"><div class="dot"></div><div class="tt">L1 观察</div><div class="td">AI 只看不动，人全干</div></div>
+          <div class="tl-step done"><div class="dot"></div><div class="tt">L2 建议</div><div class="td">AI 出草稿<br>人定稿</div></div>
+          <div class="tl-step now"><div class="dot"></div><div class="tt">L3 共执</div><div class="td">常规 AI 跑<br>异常升级人</div></div>
+          <div class="tl-step"><div class="dot"></div><div class="tt">L4 自主</div><div class="td">只看异常告警</div></div>
+          <div class="tl-step"><div class="dot"></div><div class="tt">L5 替代</div><div class="td">仅留审计口</div></div>
+        </div>
+        <p class="tl-line-label">1-3 月全面过 L2 → 4-8 月 L3/L4 → 9-12 月收口</p>
+        <div style="margin-top:14px">
+          <span class="pill mut">交付物：AI 助理</span><span class="pill mut">指标：采纳率</span><span class="pill mut">门槛：教师投入</span>
+        </div>
+      </div>
+      <div class="card" style="border-top:4px solid var(--b)">
+        <h3 style="color:var(--b)">方案 B · 软件先行</h3>
+        <div class="timeline">
+          <div class="tl-step done"><div class="dot"></div><div class="tt">S1 软件骨架</div><div class="td">核心单点功能<br>真实数据跑通</div></div>
+          <div class="tl-step done"><div class="dot"></div><div class="tt">S2 全员磨合</div><div class="td">满意度+效率<br>双指标打磨</div></div>
+          <div class="tl-step now"><div class="dot"></div><div class="tt">S3 封装改造</div><div class="td">功能封装为<br>工具 API</div></div>
+          <div class="tl-step"><div class="dot"></div><div class="tt">S4 叠加智能体</div><div class="td">专家层从 L2<br>开始放权</div></div>
+          <div class="tl-step"><div class="dot"></div><div class="tt">S5 扩权收口</div><div class="td">L3→L4<br>逐专家升级</div></div>
+        </div>
+        <p class="tl-line-label">0-6 月软件打磨到"双满意" → 7-12 月改造并叠加智能体</p>
+        <div style="margin-top:14px">
+          <span class="pill mut">交付物：业务软件</span><span class="pill mut">指标：满意度/时效</span><span class="pill mut">门槛：改动响应速度</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <div class="vicon">💡</div>
+      <div>
+        <h4>关键洞察：两个方案在"引擎层"的工作量几乎相同，差的是排序</h4>
+        <p>方案 B 花 5~6 个月建的确定性模块（导入校验、四类核查、11 行、欠料台账、齐套计算、写回）——正是方案 A 中"8 个专家必须依赖的固化工具"。所以 B 的软件<b>不会被推翻</b>，它将成为 A 的地基。真正的问题是：<b>先让规则沉淀，还是先让 AI 上场？</b></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 特殊数据 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">3</span><h2>最关键的差异：谁在"理解特殊数据"？</h2></div>
+    <p class="sec-sub">两条路线的胜负手，是"周三到"这类隐性语义与"插单、特批"这类人为优先级的处理方式。</p>
+    <div class="grid2">
+      <div class="card" style="border-top:4px solid var(--a)">
+        <h3 style="color:var(--a)">方案 A：在线学习（语义进 AI）</h3>
+        <ul class="clean">
+          <li>共事中直接问：<b>"这家供应商说周三到，按历史是周几？"</b>——AI 边答边被纠正</li>
+          <li>人为优先级（VIP 插单、老板特批）通过一次次案例反馈沉淀进智能体记忆</li>
+          <li>好处：理解是<b>活的</b>，能处理规则表写不进去的模糊场景</li>
+          <li>代价：早期纠错成本高；教不好，AI 就学歪</li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:4px solid var(--b)">
+        <h3 style="color:var(--b)">方案 B：先配置沉淀（语义进规则库）</h3>
+        <ul class="clean">
+          <li>软件阶段由人把语义写成<b>配置表</b>：供应商×话术→期望交期映射、插单分级规则</li>
+          <li>每天真实跑数，所有人工修正都留痕——这本身就是一份<b>高质量训练样本</b></li>
+          <li>改造时把整份规则库交给智能体，AI 从"高起点"开始学，而非从零</li>
+          <li>好处：理解过程<b>可审计、可配置</b>，老板看得见"规则长什么样"</li>
+          <li>代价：规则表覆盖不了的模糊场景，仍要人兜底</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note">※ 建议无论选哪条路线，都从第一天开始<b>记录每一次人工修正</b>——这是未来智能体最值钱的学习材料，软件阶段积累的修正日志就是智能体阶段的开局训练集。</div>
+  </section>
+
+  <!-- ============ 05 风险与成本 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">4</span><h2>风险、成本与接受度</h2></div>
+
+    <div class="table-card">
+      <table>
+        <tr><th style="width:16%">维度</th><th class="cA">方案 A · 智能体先行</th><th class="cB">方案 B · 软件先行</th></tr>
+        <tr><td class="dim">最大风险</td><td class="va">AI 在关键链路（金额、写回）出幻觉 → 需要强门控与审计，管理成本高</td><td class="vb">投入 5-6 个月后才见智能体验 → 中途若需求漂移，返工</td></tr>
+        <tr><td class="dim">业务接受度</td><td class="va"><span class="down">较低开局</span>：不信任 AI 判断，需要反复证明</td><td class="vb"><span class="up">高开局</span>：软件看得见摸得着，提意见改版即可</td></tr>
+        <tr><td class="dim">推进速度（前 3 个月）</td><td class="va">慢：共事训练、纠错、建立信任占大头</td><td class="vb">快：骨架功能可直接上真实 Excel 验证（已有 demo 基础）</td></tr>
+        <tr><td class="dim">确定性环节保障</td><td class="va">靠"AI 只调工具、不自由计算"的纪律</td><td class="vb">软件规则引擎天然保障，<b>零幻觉面</b></td></tr>
+        <tr><td class="dim">人员时间占用</td><td class="va">物控/采购要当老师：<b>每天投入评审时间</b></td><td class="vb">第一段以 IT 推进为主；业务只需提意见验收</td></tr>
+        <tr><td class="dim">沉没成本可挽救性</td><td class="va">若失败，智能体能力难"存成旧版"，退回全人工流程</td><td class="vb">软件永远可用；即使不改造，也已降本增效</td></tr>
+        <tr><td class="dim">相对成本量级*</td><td class="va">前期投入大：提示词/记忆工程 + 反复校准 + 门控开发</td><td class="vb">两段平稳：软件（中）+ 改造封装（中低，复用 demo 逻辑）</td></tr>
+      </table>
+    </div>
+    <div class="note">* 粗估示意：两方案在确定性引擎上的开发量基本一致；差额主要在"训练与纠错投入"（A 高）与"交互改造"（B 可能发生一次）。</div>
+  </section>
+
+  <!-- ============ 06 评分卡 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">5</span><h2>加权评分卡</h2></div>
+    <p class="sec-sub">以下权重为<b>示范值</b>——落地评审时应由物控、采购、IT、管理层重新拍权重，本表只给出对比框架。</p>
+
+    <div class="grid2">
+      <div style="background:var(--card);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);padding:18px 22px">
+        <div class="score-row">
+          <div class="meta"><span><b>交付确定性</b>（权重 25%）</span><span>A 6.5 · B 9.0</span></div>
+          <div class="bar"><i class="iA" style="width:65%"></i><i class="iB" style="width:90%"></i></div>
+        </div>
+        <div class="score-row">
+          <div class="meta"><span><b>业务接受度</b>（权重 20%）</span><span>A 7.0 · B 9.0</span></div>
+          <div class="bar"><i class="iA" style="width:70%"></i><i class="iB" style="width:90%"></i></div>
+        </div>
+        <div class="score-row">
+          <div class="meta"><span><b>特殊数据语义沉淀</b>（权重 20%）</span><span>A 9.0 · B 6.5</span></div>
+          <div class="bar"><i class="iA" style="width:90%"></i><i class="iB" style="width:65%"></i></div>
+        </div>
+        <div class="score-row">
+          <div class="meta"><span><b>长期自动化上限</b>（权重 15%）</span><span>A 9.0 · B 7.0</span></div>
+          <div class="bar"><i class="iA" style="width:90%"></i><i class="iB" style="width:70%"></i></div>
+        </div>
+        <div class="score-row">
+          <div class="meta"><span><b>失败可回退性</b>（权重 10%）</span><span>A 5.0 · B 8.0</span></div>
+          <div class="bar"><i class="iA" style="width:50%"></i><i class="iB" style="width:80%"></i></div>
+        </div>
+        <div class="score-row">
+          <div class="meta"><span><b>前 6 个月见效速度</b>（权重 10%）</span><span>A 6.0 · B 8.5</span></div>
+          <div class="bar"><i class="iA" style="width:60%"></i><i class="iB" style="width:85%"></i></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card" style="text-align:center;flex:1">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:4px">加权总分（示范权重）</div>
+          <div style="display:flex;justify-content:space-around;margin:14px 0">
+            <div><div style="font-size:36px;font-weight:900;color:var(--a)">7.28</div><div style="font-size:12px;color:var(--muted)">方案 A 智能体先行</div></div>
+            <div><div style="font-size:36px;font-weight:900;color:var(--b)">8.00</div><div style="font-size:12px;color:var(--muted)">方案 B 软件先行</div></div>
+          </div>
+          <div class="bar"><i class="iA" style="width:73%"></i></div>
+          <p style="font-size:12.5px;color:var(--muted);margin-top:6px">A 赢在"语义 + 上限"，B 赢在"确定性 + 接受度"</p>
+        </div>
+        <div class="card" style="border:1px solid var(--mix-border);background:#fffdf7;flex:1">
+          <div style="text-align:center"><span class="tag tagMix">融合加权</span></div>
+          <div style="text-align:center;font-size:36px;font-weight:900;color:#c47f10;margin:6px 0 2px">≈ 8.8<span style="font-size:13px;color:var(--muted)"> / 10</span></div>
+          <p style="font-size:13px;color:var(--muted);text-align:center">"B 骨架 + A 目标"在两表之上各取所长：<br>确定性交给软件、语义交给智能体、回退口全程保留</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 07 分层架构 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">6</span><h2>为什么"软件先行的成果不会白费"？</h2></div>
+    <p class="sec-sub">因为改造为智能体的实质，是把软件每个功能变成智能体可调用的"工具"——软件即工具层，智能体在其上生长。</p>
+
+    <div class="stack">
+      <div class="layer layer-human">
+        <div class="l-title">🧑‍💼 人工兜底层（两方案共有，永远保留）</div>
+        <div class="l-desc">实体测量与现场确认、责任签字、供应商真谈判、突发跨部门协调 —— 智能体在此处不是替代，而是"一键呼叫人工"的接口。</div>
+        <div class="chips"><span class="chip">实物盘点确认</span><span class="chip">责任签字</span><span class="chip">异常谈判</span><span class="chip">跨部门升级</span></div>
+      </div>
+      <div class="arrow-down">▼</div>
+      <div class="layer layer-expert">
+        <div class="l-title">🤖 专家层（方案 A 全量，方案 B 第二阶段叠加）</div>
+        <div class="l-desc">负责"协同与语义"：跨环节编排、归因解释、话术草稿、催办、门控与升级 —— 只做判断与沟通，不做计算。从 L2 起步逐专家扩权。</div>
+        <div class="chips"><span class="chip">数据管家</span><span class="chip">异常门控</span><span class="chip">欠料分发</span><span class="chip">采购协同</span><span class="chip">齐套分析</span><span class="chip">排产建议</span><span class="chip">写回交接</span><span class="chip">总控调度</span></div>
+      </div>
+      <div class="arrow-down">▼</div>
+      <div class="layer layer-tool">
+        <div class="l-title">⚙️ 引擎层（方案 B 先建 = 方案 A 的固化工具，两方案共用）</div>
+        <div class="l-desc">所有确定性计算与系统写入都固化在此：导入校验、四类核查、11 行、欠料台账、齐套计算、写回 MES。软件阶段打磨成熟的正是这一层。</div>
+        <div class="chips"><span class="chip">Excel 导入校验</span><span class="chip">四类异常核查</span><span class="chip">11 行核对</span><span class="chip">欠料台账</span><span class="chip">齐套计算</span><span class="chip">排产推导</span><span class="chip">MES 写回</span><span class="chip">权限行级隔离</span></div>
+      </div>
+    </div>
+    <div class="verdict">
+      <div class="vicon">🧭</div>
+      <div>
+        <h4>由此得到推荐路线的内在逻辑</h4>
+        <p>方案 A 的全部专家，最终都要站在引擎层上工作——AI 不该自己算金额、数 11 行、写 MES。因此<b>先把引擎层（软件）打磨到全员满意，再让专家层（智能体）在其上渐进接管</b>，既拿到了 B 的确定性与接受度，又拿到了 A 的语义理解与自动化上限，且每一层都能单独回退。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 08 推荐路线 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">7</span><h2>推荐落地路线：两阶段（约 12 个月）</h2></div>
+    <p class="sec-sub">指标带 * 为拟定目标，上线前由业务方拍板确认。</p>
+
+    <div class="grid2">
+      <div class="card" style="border-top:4px solid var(--b)">
+        <h3 style="color:var(--b)">Phase 1 · 软件先行（0-6 月）<span style="font-size:12px;font-weight:600;color:var(--muted)">——做到"满意 + 高效"</span></h3>
+        <ul class="clean">
+          <li><b>范围</b>：数据管家、四类核查、欠料台账、采购回复填报、齐套看板、排产建议、MES 写回 —— 全部为确定性功能</li>
+          <li><b>关键动作</b>：每天用真实 Excel（欠料回复 / 回复模板 / BOM 变更）跑数；把"周三到"等语义沉淀为配置规则库；<span class="hl">所有人工修正留痕 → 即未来训练样本</span></li>
+          <li><b>双满意验收</b>：全员日使用率 ≥ 90%*；关键异常零漏报*；单日欠料处理时效提升 ≥ 40%*</li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:4px solid var(--a)">
+        <h3 style="color:var(--a)">Phase 2 · 叠加智能体（7-12 月）<span style="font-size:12px;font-weight:600;color:var(--muted)">——渐进放权到 L4</span></h3>
+        <ul class="clean">
+          <li><b>改造实质</b>：把 Phase 1 每个模块封装为工具 API —— 这就是"改造成智能体"的技术本体，交互界面无需推倒</li>
+          <li><b>先上 3 个专家</b>：总控调度（编排）、采购协同（话术/催办）、齐套归因（解释）—— 最需要语义与协同的环节从 L2 起步</li>
+          <li><b>三指标决定升级</b>：草稿采纳率 ≥ 80%*、漏报率 ≤ 1%*、人工回退次数周环比下降 —— 全部达标才升 L4</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <tr><th style="width:30%">环节</th><th class="cA">Phase 1 由谁承担</th><th class="cB">Phase 2 由谁承担</th></tr>
+        <tr><td class="dim">Excel 接入、校验、四类核查、11 行</td><td class="va">软件规则引擎（人配置规则）</td><td class="vb">软件继续承担（智能体只触发与解释）</td></tr>
+        <tr><td class="dim">欠料台账、采购回复填报</td><td class="va">软件页面 + 行级权限（采购员各自填报）</td><td class="vb">智能体预填草稿 → 采购员确认（L2→L4）</td></tr>
+        <tr><td class="dim">齐套判定与缺口归因</td><td class="va">软件计算齐套 + 人工写归因</td><td class="vb">智能体生成归因草稿 → 计划员采纳或修正</td></tr>
+        <tr><td class="dim">排产建议</td><td class="va">软件按齐套日×产能推导候选</td><td class="vb">智能体对比候选并解释 → 计划员定稿</td></tr>
+        <tr><td class="dim">MES 写回</td><td class="va">软件直接写回 + 校验日志</td><td class="vb">不变（写回永远走固化工具，智能体不触碰）</td></tr>
+        <tr><td class="dim">催办、跨专家升级、留痕审计</td><td class="va">人工 + 邮件/消息模板</td><td class="vb">智能体自动催办、自动升级、全量留痕</td></tr>
+      </table>
+    </div>
+    <div class="note">※ 若业务方强烈希望"智能化早一点"，可在 Phase 1 的第 3 个月提前试点"采购协同助理 L2"——软件主链路 + 单个智能体旁路建议，互不阻塞。</div>
+  </section>
+
+  <!-- ============ 09 FAQ ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">8</span><h2>评审常见顾虑</h2></div>
+    <div class="faq">
+      <h4><span class="q">Q1</span>先做软件，会不会白做？将来又要推翻？</h4>
+      <p>不会。改造为智能体的实质是"把软件功能封装成工具 API"，软件即引擎层，正好是 8 个专家唯一能信任的计算底座。唯一可能需要改的是页面交互，规则与数据模型全部复用。</p>
+    </div>
+    <div class="faq">
+      <h4><span class="q">Q2</span>先做软件，是不是把智能体验推迟了？</h4>
+      <p>推迟约 3-6 个月，但换来三样东西：全员信任、可审计的规则库、零幻觉的引擎层。终局上智能体起步时是"站在软件肩膀上从 L2 开始"，而不是"从零开始边教边怕"。</p>
+    </div>
+    <div class="faq">
+      <h4><span class="q">Q3</span>特殊数据（"周三到"、插单）软件阶段怎么处理？</h4>
+      <p>软件阶段由人先在配置表里定义映射与优先级，定义不清楚的先按人工处理并留痕；这些配置与修正日志，第二阶段整份交给智能体作为开局训练集——语义理解因此可审计、可追溯。</p>
+    </div>
+    <div class="faq">
+      <h4><span class="q">Q4</span>两块硬骨头（实体测量、创新内容）会被哪个方案解决？</h4>
+      <p>都解决不了，也都必须留人工口。实体测量靠 WMS/MES 数据化绕过（系统喂数，AI 不亲眼看）；创新内容靠"模板矩阵 + 人定稿"兜底。两条路线的差别只在：B 把这层边界画得更早、更清楚。</p>
+    </div>
+  </section>
+
+  <!-- ============ footer ============ -->
+  <div class="foot">
+    <div><b>落地路线对比报告</b> · 软件先行 vs 智能体先行</div>
+    <div>生成：WorkBuddy · 2026-09-08 ｜ 依据：09-03 会议纪要 ×4、设计方案、采购欠料日回复 / 回复导入模板 / BOM 变更明细</div>
+  </div>
+
+</div>
+</body>
+</html>

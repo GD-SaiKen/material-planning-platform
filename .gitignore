@@ -1,28 +1,40 @@
-# Production data files (large binaries, no diff)
+# ── 业务原始数据与大二进制（不入库：Excel/Word 不可 diff，且是在用的真实业务记录）
 *.xlsx
 *.docx
 ~$*.xlsx
 ~$*.docx
 
-# Delivery artifacts (rebuilt from source via PyInstaller; distribute out-of-band)
+# 交付产物（由源码重建；走线下分发）
 *.exe
 *.zip
-kaohe-tool/output/
-kaohe-tool/data/
-.workbuddy/
 
-# Python
+# ── 运行期数据与产物（可重建，不进版本库）
+kaohe-tool/data/
+kaohe-tool/output/
+t2/node_modules/
+t2/data/
+output/*
+!output/.gitkeep
+
+# ── 凭据：绝不入库
+.env
+.env.local
+*.local.env
+
+# ── 智能体工作区（只保留 memory 项目日志）
+.workbuddy/*
+!.workbuddy/memory/
+
+# ── Python
 __pycache__/
 *.pyc
 .venv/
 venv/
 *.egg-info/
 
-# IDE
+# ── IDE / 临时
 .vscode/
 .idea/
 *.swp
-
-# Temp
 *.tmp
 /tmp/

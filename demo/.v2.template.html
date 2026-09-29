@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物控数据协同 · 汇总 → 回复 → 齐套 → 排产（前端操作原型 v3.1）</title>
+<style>
+:root{--bd:#c9ccd1;--bd2:#e3e5e8;--tx:#22272e;--tx2:#5b6470;--bg:#f5f6f8;--w:#fff;--acc:#185FA5;--acc2:#0C447C;
+--ok:#EAF3DE;--okt:#3B6D11;--warn:#FAEEDA;--warnt:#854F0B;--bad:#FCEBEB;--badt:#A32D2D;--gray:#F1EFE8;
+--sel:#FFF7CC;--blue:#E6F1FB;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--tx);background:var(--bg)}
+.wrap{max-width:1480px;margin:0 auto;padding:10px 14px 30px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;background:var(--w);border:1px solid var(--bd2);border-radius:10px;margin-bottom:10px}
+header h1{font-size:15px;font-weight:600;color:var(--acc2);white-space:nowrap}
+header .meta{font-size:12px;color:var(--tx2);font-weight:400}
+header .meta b{color:var(--acc)}
+nav{display:flex;gap:4px;margin-left:auto;align-items:center;flex-wrap:wrap}
+nav button{border:1px solid var(--bd2);background:var(--w);padding:6px 14px;border-radius:8px;font-size:13px;color:var(--tx2);cursor:pointer}
+nav button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.who{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tx2);white-space:nowrap}
+.who select{padding:5px 8px;border:1px solid var(--bd);border-radius:6px;font-size:13px;background:var(--w)}
+#view{display:block}
+.card{background:var(--w);border:1px solid var(--bd2);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.card h2{font-size:14px;font-weight:600;color:var(--acc2);margin-bottom:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card h2 .hint{font-weight:400;font-size:12px;color:var(--tx2)}
+.pill{display:inline-block;padding:1px 8px;border-radius:20px;font-size:12px;white-space:nowrap}
+.pill.ok{background:var(--ok);color:var(--okt)}
+.pill.warn{background:var(--warn);color:var(--warnt)}
+.pill.bad{background:var(--bad);color:var(--badt)}
+.pill.blue{background:var(--blue);color:var(--acc2)}
+.pill.gray{background:var(--gray);color:var(--tx2)}
+table.tbl{border-collapse:collapse;width:100%;font-size:12.5px}
+table.tbl th,table.tbl td{border:1px solid var(--bd2);padding:4px 7px;white-space:nowrap;text-align:left}
+table.tbl th{background:var(--gray);font-weight:600;color:var(--tx2);position:sticky;top:0}
+table.tbl td.num,table.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.toolbar button,.mini{border:1px solid var(--bd);background:var(--w);padding:4px 10px;border-radius:6px;font-size:12.5px;cursor:pointer;color:var(--tx)}
+.toolbar button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.toolbar select,.toolbar input[type=text],.toolbar input[type=date]{padding:4px 6px;border:1px solid var(--bd);border-radius:6px;font-size:12.5px}
+.xwrap{overflow:auto;border:1px solid var(--bd2);border-radius:8px;max-height:520px;background:var(--w)}
+.grid{display:grid;min-width:max-content}
+.ghead{display:contents}
+.ghead .gc{background:var(--gray);font-weight:600;color:var(--tx2);border-right:1px solid var(--bd2);border-bottom:1px solid var(--bd);padding:5px 8px;position:sticky;top:0;z-index:2;font-size:12px}
+.ghead .gc.alpha{color:var(--acc2);text-align:center}
+.grow{display:contents}
+.grow .gc{border-right:1px solid var(--bd2);border-bottom:1px solid var(--bd2);padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow .gc.r{text-align:right;font-variant-numeric:tabular-nums}
+.grow.sel .gc{background:var(--sel)}
+.grow.ro .gc{background:#fafafa}
+.gc.editable{background:#F3F8FF;cursor:cell}
+.gc.editable:hover{box-shadow:inset 0 0 0 1px var(--acc)}
+.gc.editable.off{cursor:default;background:#fafafa}
+.gc.rx{border-left:2px solid #b6bcc4}
+.grow.me .gc{background:#EFF6FF}
+.cstat{font-size:12px}
+.log{font-family:Consolas,monospace;font-size:12px;background:#0f212e;color:#b8e0c0;padding:10px;border-radius:8px;height:150px;overflow:auto;white-space:pre-wrap;line-height:1.55}
+.hhint{font-size:12px;color:var(--tx2);margin-top:8px;border-top:1px dashed var(--bd2);padding-top:6px}
+.gridmask{position:relative}
+.msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#223;color:#fff;padding:7px 16px;border-radius:8px;z-index:99;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.25);display:none}
+.msg.bad{background:var(--badt)}
+@media(max-width:900px){nav{margin-left:0;width:100%;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>汇总 → 回复 → 齐套 → 排产<span class="meta"> · 物控数据协同 · <b id="mGen"></b> 快照 · 截止 <b id="mCut"></b></span></h1>
+  <span class="who">身份
+    <select id="whoSel"></select>
+    <button class="mini" id="calBtn" title="实际口径：库存+待检可抵；账面目径：库存+在途+待检可抵">口径</button>
+    <button class="mini" id="resetBtn" title="恢复 9/1 快照并清空修改与留痕">重置</button>
+  </span>
+  <nav id="tabs"></nav>
+</header>
+<div id="view"></div>
+</div>
+<div class="msg" id="msg"></div>
+<script id="v2data">/*__V2DATA_JS__*/</script>
+<script>
+'use strict';
+/* ================= 基础 ================= */
+var D = window.__V2DATA__;
+var LS = 'qitaoV2.v1';
+var BUYER = ['李燕芳','朱金花','梅伟兵','李贤丽','吕昭阳','屈志华','刘传秀','于少霞'];
+var MC = '物控计划员'; var ADMIN = '管理员';
+var TODAY = D.today_demo;
+function $(s,p){return (p||document).querySelector(s)}
+function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
+function day(s){var a=String(s).split('-');return new Date(+a[0],+a[1]-1,+a[2])}
+function diffDay(a,b){return Math.round((day(a)-day(b))/86400000)}
+function maxDate(list){var m=null;list.forEach(function(x){if(/^\d{4}-\d{2}-\d{2}$/.test(x)&&(!m||x>m))m=x});return m}
+function isDate(s){return /^\d{4}-\d{2}-\d{2}$/.test(String(s))}
+function isOK(s){return String(s).trim().toUpperCase()==='OK'}
+function toast(t,bad){var m=$('#msg');m.textContent=t;m.className='msg'+(bad?' bad':'');m.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(function(){m.style.display='none'},2600)}
+function isBuyer(w){return BUYER.indexOf(w)>=0}
+/* 可编辑判断：管理员可编辑全部；采购员仅自己负责行/分区 */
+function canEditRow(r){return S.who===ADMIN||(isBuyer(S.who)&&r.buyer===S.who)}
+function canEditZone(b){return S.who===ADMIN||(isBuyer(S.who)&&b===S.who)}
+/* ================= 状态 ================= */
+function normShort(){return D.short.map(function(r){return JSON.parse(JSON.stringify(r))})}
+function normKit(){return D.kit.map(function(r){return JSON.parse(JSON.stringify(r))})}
+function load(){
+  var s=null;try{s=JSON.parse(localStorage.getItem(LS))}catch(e){}
+  if(!s||!s.kit){s={who:ADMIN,short:normShort(),kit:normKit(),hist:[],plans:[],logs:[],cal:'real',ran:false}}
+  if(s.anoms==null)s.anoms=[];if(s.exok==null)s.exok=true;if(s.ran==null)s.ran=false;
+  return s}
+var S=load();
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function reset(){S={who:S.who,short:normShort(),kit:normKit(),hist:[],plans:[],logs:[],cal:'real',ran:false,anoms:[],exok:true};save();renderAll();toast('已恢复 9/1 快照，清空全部修改与留痕')}
+function hist(key,field,oldV,newV){S.hist.unshift({t:new Date().toLocaleString('zh-CN',{hour12:false}),key:key,f:field,o:String(oldV),n:String(newV),w:S.who});if(S.hist.length>400)S.hist.length=400}
+/* 欠料行状态: reply 空/日期/OK/文本 + 质量校验 */
+function shortState(r){
+  var cal=S.cal,avail=(cal==='real')?((r.stock||0)+(r.qc||0)):((r.stock||0)+(r.way||0)+(r.qc||0));
+  var need=Math.abs(r.def||0);
+  var rep=r.reply?String(r.reply).trim():'';
+  if(rep==='')return {k:'norep',txt:'未回复',bad:1};
+  if(isOK(rep)){
+    if(need>0&&avail<need)return {k:'odd',txt:'回复OK但账实不足',bad:1};
+    return {k:'done',txt:'已回复OK',ok:1}
+  }
+  if(isDate(rep)){var l=diffDay(rep,TODAY);
+    if(l<0)return {k:'late',txt:'逾期'+(-l)+'天',bad:1};
+    if(l===0)return {k:'due',txt:'今日到期',warn:1};
+    return {k:'prom',txt:'承诺中(剩'+l+'天)'}}
+  return {k:'fmt',txt:'格式异常:'+rep,bad:1}
+}
+/* ================= 齐套单聚合 ================= */
+/* zone: {b,m:'OK'|料号文本, r:''|OK|日期|文本}. 返回每单 {v, st, has} */
+function kitCalc(k){
+  var dates=[],texts=[],unrep=0,has=0;
+  k.z.forEach(function(z){
+    if(z.m==='OK')return;
+    has++;
+    var r=String(z.r==null?'':z.r).trim();
+    if(r===''){unrep++;return}
+    if(isOK(r))return;
+    if(isDate(r)){dates.push(r);return}
+    texts.push(r)
+  });
+  var v,st;
+  if(unrep>0){v='待回复';st={k:'norep',txt:'待回复',bad:1}}
+  else if(texts.length){v=texts[0];st={k:'fmt',txt:'回复异常·'+texts[0],bad:1}}
+  else if(dates.length){v=maxDate(dates);
+    var l=diffDay(v,k.need);
+    if(l>0)st={k:'wait',txt:'待料 推迟'+l+'天',warn:1};else st={k:'can',txt:'可排',ok:1}}
+  else {v='OK';st={k:'done',txt:'已齐套',ok:1}}
+  return {v:v,st:st,has:has}
+}
+function kitStatus(k){return kitCalc(k).st}
+function planCandidates(){return S.kit.filter(function(k){return kitStatus(k).ok})}
+/* ============ 异常自动扫描（M2 门控：逐条确认/驳回后解锁 ③④） ============ */
+/* 扫描源：①欠料台账回复异常 ②齐套分区自由文本 ③超期未复 ④回复OK但账实不足 */
+function availOf(r){var cal=S.cal;return (cal==='real')?((r.stock||0)+(r.qc||0)):((r.stock||0)+(r.way||0)+(r.qc||0))}
+function scanAnomalies(){
+  var out=[];
+  S.short.forEach(function(r){
+    var st=shortState(r);
+    if(st.k==='fmt'){out.push({cat:'回复格式非法',ref:r.mat+' / '+(r.name||''),who:r.buyer,detail:'交期回复「'+r.reply+'」应为 YYYY-MM-DD 或大写 OK'})}
+    else if(st.k==='odd'){out.push({cat:'回复OK但账实不足',ref:r.mat+' / '+(r.name||''),who:r.buyer,detail:'回复 OK 但可用 '+availOf(r)+' < 欠料 '+Math.abs(r.def||0)})}
+    else if(st.k==='norep'){if(r.on&&r.on<=TODAY){out.push({cat:'超期未复',ref:r.mat+' / '+(r.name||''),who:r.buyer,detail:'上线日 '+r.on+' 已到/已过，仍未回复'})}}
+    else if(st.k==='late'){out.push({cat:'逾期未到料',ref:r.mat+' / '+(r.name||''),who:r.buyer,detail:'承诺 '+r.reply+' 已逾期仍未到料'})}
+  });
+  S.kit.forEach(function(k){var st=kitStatus(k);
+    if(st.k==='fmt'){var zt=[];k.z.forEach(function(z){var zr=String(z.r||'').trim();if(zr&&!isOK(zr)&&!isDate(zr))zt.push(z.b+':'+zr)});
+      out.push({cat:'齐套分区自由文本',ref:k.wo+' / '+(k.model||''),who:'',detail:zt.join('；')})}
+    else if(st.k==='norep'){var un=[];k.z.forEach(function(z){if(z.m!=='OK'&&!String(z.r||'').trim())un.push(z.b)});
+      if(k.need&&k.need<=TODAY&&un.length)out.push({cat:'超期未复(齐套)',ref:k.wo+' / '+(k.model||''),who:un.join('、'),detail:'需求日 '+k.need+' 已到/已过，分区未回复'})}
+  });
+  return out}
+function scanAndGate(){
+  var list=scanAnomalies();
+  S.anoms=list.map(function(a,i){return {id:'A'+(i+1),cat:a.cat,ref:a.ref,who:a.who,detail:a.detail,st:'todo'}});
+  S.exok=S.anoms.length===0;save();
+  return S.anoms.length}
+function gateDone(){return S.exok===true}
+function gateTodo(){var n=0;(S.anoms||[]).forEach(function(a){if(a.st==='todo')n++});return n}
+function decideAnom(a,ok){
+  var old=a.st;
+  a.st=ok?'ok':'rej';
+  hist('异常核查 '+(a.cat||''),'处理',old==='todo'?'待处理':old,ok?'已确认':'已驳回');
+  if(gateTodo()===0){S.exok=true;toast('✔ 异常已全部处理，解锁 ③ 齐套判定与 ④ 排产交接')}
+  save();renderAll()}
+/* ================= 渲染 ================= */
+var TABS=[['data','① 数据汇总'],['short','② 欠料回复'],['kit','③ 齐套判定'],['plan','④ 排产交接']];
+var cur='data';
+function renderAll(){renderTabs();renderWho();renderMeta();renderCal();renderView()}
+function renderTabs(){var n=$('#tabs');n.innerHTML='';TABS.forEach(function(t){var b=el('button',cur===t[0]?'on':'',t[1]);b.onclick=function(){cur=t[0];renderAll()};n.appendChild(b)})}
+function renderWho(){var s=$('#whoSel');s.innerHTML='';
+  var groups=[['采购员',BUYER.map(function(w,i){return {v:w,t:w+(i+1)}})],['物控/管理',[{v:MC,t:MC},{v:ADMIN,t:ADMIN}]]];
+  groups.forEach(function(g){
+    var og=el('optgroup');og.label=g[0];
+    g[1].forEach(function(o2){var o=el('option');o.value=o2.v;o.textContent=o2.t;
+      if(o.value===S.who)o.selected=true;og.appendChild(o)});
+    s.appendChild(og)});
+  s.onchange=function(){S.who=s.value;save();renderAll()};
+  $('#resetBtn').onclick=reset
+}
+function renderMeta(){$('#mGen').textContent=D.gen;$('#mCut').textContent=D.cutoff}
+function renderCal(){var b=$('#calBtn');b.textContent='口径：'+(S.cal==='real'?'实际':'账面');
+  b.onclick=function(){S.cal=S.cal==='real'?'book':'real';save();renderAll()}}
+function renderView(){var v=$('#view');v.innerHTML='';
+  if(cur==='data')renderData(v);else if(cur==='short')renderShort(v);else if(cur==='kit')renderKit(v);else renderPlan(v)}
+function hintRow(txt){var d=el('div','hhint',txt);return d}
+/* ---------------- ① 数据接入与自动汇总（物控计划员门户） ---------------- */
+var DATA_SRC=[['qlbg','QLBG按人员RENA(09-01)','ERP 报表站','561 行 · F10+F30','表头指纹(计划码)'],
+ ['mes','MES 投产/入库/汇总(09-01)','MES 导出','21,463 行 · 3 表','内容指纹(当班完工)'],
+ ['tuyin','齐套涂印V2(09-01)','涂装/印刷 邮件','涂装/印刷 双区','表头带识别'],
+ ['srm','采购欠料日回复20260901','SRM/供应商','回复统计 · 齐套NEW243 · 欠料NEW361','工作表结构识别']];
+var DAY_ROW=[['注塑','前制程',7370,7000],['注塑(涂装)','前制程',6990,7000],['注塑(组装)','前制程',7250,7000],
+ ['五金(压铸/冲压)','前制程',7180,7000],['精机','前制程',7120,6800,1],['外采','前制程',7010,7000],
+ ['涂装','前制程',7300,7000],['印刷','前制程',6800,7000],
+ ['SP组装','组装',5120,5000],['BC组装','组装',1240,1400],['LP组装','组装',860,800]];
+function renderData(v){
+  v.innerHTML='';
+  var okRole=S.who===ADMIN||S.who===MC;
+  var c=el('div','card');
+  var h2=el('h2');h2.innerHTML='① 数据接入与自动汇总'+(okRole?'<span class="hint">物控计划员门户 · 上传当日导出 → 系统自动汇总为统一总表数据源</span>':'');c.appendChild(h2);
+  if(!okRole){
+    c.appendChild(el('div','hhint','数据接入与自动汇总为「物控计划员」职责：上传 ERP/MES/SRM/涂印 当日导出，系统清洗汇总为总表数据源并自动填日考核 11 行。请切换身份为「物控计划员」（或管理员）后操作。'));
+    v.appendChild(c);return}
+  var tb=el('div','toolbar');
+  var run=el('button','pri','开始自动汇总');run.id='runAgg';
+  var ag2=el('button','','重新执行');var clr=el('button','','清空本次结果');
+  tb.appendChild(run);tb.appendChild(ag2);tb.appendChild(clr);c.appendChild(tb);
+  var t=el('table','tbl');
+  var trh=el('tr');['源文件（9/1 快照内嵌样本）','来源系统','规模','识别方式','状态'].forEach(function(hh){trh.appendChild(el('th','',hh))});t.appendChild(trh);
+  DATA_SRC.forEach(function(s){
+    var tr=el('tr');
+    tr.appendChild(el('td','',s[1]));
+    tr.appendChild(el('td','',s[2]));
+    tr.appendChild(el('td','',s[3]));
+    tr.appendChild(el('td','',s[4]));
+    var st=el('td');var pill=el('span','pill ok','已上传 08:4'+(Math.floor(Math.random()*6)));st.appendChild(pill);tr.appendChild(st);
+    t.appendChild(tr)});
+  c.appendChild(t);
+  v.appendChild(c);
+  var lgcard=el('div','card');var lgh=el('h2');lgh.innerHTML='自动汇总流水（模拟）';lgcard.appendChild(lgh);
+  var lg=el('div','log','（点「开始自动汇总」执行，步骤为真实解析口径的演示回放）');lgcard.appendChild(lg);
+  v.appendChild(lgcard);
+  var res=el('div');v.appendChild(res);
+  function logLine(txt){var d=el('div','',txt);lg.appendChild(d);lg.scrollTop=lg.scrollHeight}
+  var steps=['[识别] QLBG按人员RENA(09-01) 561 行 → 指纹命中（计划码 F10/F30）✔',
+    '[识别] MES(09-01) 投产 21,463 行 → 内容指纹命中（生产日期/工作中心/当班完工）✔',
+    '[识别] 齐套涂印V2(09-01) → 涂装/印刷 双区命中 ✔',
+    '[识别] 采购欠料日回复20260901 → 回复统计 / 齐套回复NEW(243) / 欠料回复NEW(361) 命中 ✔',
+    '[清洗] 订单明细刷新：11 公共字段直映射 0 差异 · 新欠料工单并入',
+    '[清洗] 回复列解析：日期 → 承诺交期 · 大写 OK → 已入库 · 非法文本进差异清单',
+    '[清洗] MES 假日期数值列读取底层值（防 1900-10-26 类误导）✔',
+    '[校验] 涂印双区齐套数命中 · 目标序列（9/1 周 · 部门×周）就绪',
+    '[校验] 颜色例外差异 0 条 · 进入「异常自动扫描」（回复格式/超期未复/账实不足）',
+    '[扫描] 生成待确认异常清单 → 物控计划员逐条 确认/驳回，全部清零后解锁齐套分析',
+    '[汇总] 统一总表数据源生成：订单台账/欠料台账/回复记录/齐套判定/日考核/排产计划',
+    '[日考核] 11/11 行自动填充，达标色内置（黄=达标 · 红=未达标 · 蓝=精机待核对）',
+    '[保护] 全量导入=版本快照+差异并入：人工修改字段未被覆盖',
+    '[发布] 快照 2026-09-01 已发布 · 历史版本可回溯'];
+  function tdNum(x){var d=el('td','',String(x));d.style.textAlign='right';d.style.fontVariantNumeric='tabular-nums';return d}
+  function pillCell(pass,extra){
+    var pd=el('td');var pl=el('span','pill',extra||(pass?'达标':'未达标'));
+    pl.style.background=pass?'#fff3bf':'#fde2e2';pl.style.color=pass?'#7a5900':'#a61b1b';pl.style.border='1px solid '+(pass?'#f0d47a':'#f0a8a8');
+    if(extra){pl.style.background='#e8f0fe';pl.style.color='#0C447C';pl.style.border='1px solid #b9d2f0'}
+    pd.appendChild(pl);return pd}
+  function sumRow(name,v,target){
+    var tr=el('tr');tr.appendChild(el('td','',name));tr.appendChild(el('td','','—'));
+    tr.appendChild(tdNum(v));tr.appendChild(tdNum(target));
+    tr.appendChild(pillCell(v>=target));return tr}
+  function renderRes(res){
+    res.innerHTML='';
+    var card2=el('div','card');
+    var h3=el('h2');h3.innerHTML='汇总结果 · 日考核自动填充（9/1 · 演示数值）';card2.appendChild(h3);
+    var strip=el('div','toolbar');strip.style.cssText='gap:6px';
+    var candTxt=gateDone()?String(planCandidates().length)+' 单':'🔒 待解锁';
+    var exTxt=gateDone()?'✔ 已通过':(gateTodo()+' 条待处理');
+    var exPill=el('span','pill '+(gateDone()?'ok':'bad'),'异常核查 '+exTxt);strip.appendChild(exPill);
+    var candPill=el('span','pill blue','可排候选 '+candTxt);strip.appendChild(candPill);
+    [['源识别','4/4'],['清洗差异','0'],['日考核','11/11'],['快照','2026-09-01 已发布']].forEach(function(x){
+      var s2=el('span','pill blue',x[0]+' '+x[1]);strip.appendChild(s2)});
+    card2.appendChild(strip);
+    var t2=el('table','tbl');
+    var hr2=el('tr');['部门','类别','当日完成','当日目标','判定'].forEach(function(hh){hr2.appendChild(el('th','',hh))});t2.appendChild(hr2);
+    var preSum=0,preTar=0,asmSum=0,asmTar=0;
+    DAY_ROW.forEach(function(r){
+      if(r[1]==='前制程'){preSum+=r[2];preTar+=r[3]}else{asmSum+=r[2];asmTar+=r[3]}
+      var tr=el('tr');tr.appendChild(el('td','',r[0]));tr.appendChild(el('td','',r[1]));
+      tr.appendChild(tdNum(r[2]));tr.appendChild(tdNum(r[3]));
+      tr.appendChild(pillCell(r[2]>=r[3],r[0]==='精机'?'达标·待核对':''));
+      t2.appendChild(tr)});
+    t2.appendChild(sumRow('前制程 小计',preSum,preTar));
+    t2.appendChild(sumRow('组装 合计',asmSum,asmTar));
+    card2.appendChild(t2);
+    card2.appendChild(hintRow('演示数值仅用于走查字段与口径：黄=达标 / 红=未达标（沿用业务色）；精机标蓝=上游欠料可能滞后，需人工核对。'));
+    res.appendChild(card2);
+    /* 异常核查清单（门控） */
+    var exCard=el('div','card');
+    var exH=el('h2');exH.innerHTML='异常自动扫描 · 逐条确认门控'+(gateDone()?'<span class="hint">✔ 全部处理，③ 齐套判定与 ④ 排产交接已解锁</span>':'<span class="hint">'+gateTodo()+' 条待处理，全部 确认/驳回 后解锁 ③④</span>');exCard.appendChild(exH);
+    if(!S.anoms.length){exCard.appendChild(el('div','hhint','本次汇总未发现异常（四类扫描：回复格式非法 / 超期未复 / 回复OK但账实不足 / 来源缺失过期）。'))}
+    else{
+      var xt=el('table','tbl');
+      var xh=el('tr');['#','类别','对象','归属','说明','处理状态','操作'].forEach(function(hh){xh.appendChild(el('th','',hh))});xt.appendChild(xh);
+      S.anoms.forEach(function(a){
+        var tr=el('tr');
+        tr.appendChild(el('td','',a.id));
+        var tc=el('td');tc.appendChild(el('span','pill '+(a.cat.indexOf('非法')>=0||a.cat.indexOf('不足')>=0?'bad':'warn'),a.cat));tr.appendChild(tc);
+        tr.appendChild(el('td','',a.ref));
+        tr.appendChild(el('td','',a.who||'—'));
+        tr.appendChild(el('td','',a.detail));
+        var sc=el('td');
+        if(a.st==='todo')sc.appendChild(el('span','pill warn','待处理'));
+        else if(a.st==='ok')sc.appendChild(el('span','pill ok','已确认·放行'));
+        else sc.appendChild(el('span','pill gray','已驳回·退回源'));
+        tr.appendChild(sc);
+        var oc=el('td');
+        if(a.st==='todo'){
+          var b1=el('button','mini','确认');b1.style.cssText='border-color:#3B6D11;color:#3B6D11;margin-right:4px';
+          b1.onclick=function(){decideAnom(a,true)};
+          var b2=el('button','mini','驳回');b2.onclick=function(){decideAnom(a,false)};
+          oc.appendChild(b1);oc.appendChild(b2)}
+        else{oc.appendChild(el('span','','—'))}
+        tr.appendChild(oc);
+        xt.appendChild(tr)});
+      exCard.appendChild(xt);
+      if(!gateDone())exCard.appendChild(hintRow('说明：确认=认可现状（交由对应采购处理或标记说明）；驳回=退回数据源修正。全部清零后系统解锁「齐套分析 / 排产建议」，防止带异常的单直接排产。'))}
+    res.appendChild(exCard)}
+  run.onclick=function(){
+    lg.innerHTML='';run.disabled=true;run.textContent='汇总中…';
+    var i=0;
+    (function step(){
+      if(i>=steps.length){
+        run.disabled=false;run.textContent='重新自动汇总';
+        lg.appendChild(el('div','','✔ 完成：4/4 源识别 · 0 清洗差异 · 11/11 日考核自动填充 · 异常扫描完成'));
+        S.ran=true;scanAndGate();renderRes(res);toast('自动汇总完成：异常自动扫描 '+(S.anoms.length?('发现 '+S.anoms.length+' 条待处理'):'未发现异常，已解锁'));return}
+      logLine(steps[i]);i++;setTimeout(step,120)})()};
+  ag2.onclick=function(){lg.innerHTML='（点「开始自动汇总」重新执行）';res.innerHTML='';run.disabled=false;run.textContent='开始自动汇总';S.ran=false;S.anoms=[];S.exok=true;save()};
+  clr.onclick=function(){S.ran=false;S.anoms=[];S.exok=true;save();renderData(v)}
+  if(S.ran){run.disabled=false;run.textContent='重新自动汇总';lg.innerHTML='';logLine('✔ 已完成最近一次汇总，异常扫描清单见下方');renderRes(res)}
+}
+/* ---------------- ① 欠料回复（品号 Excel 网格） ---------------- */
+var COLUMNS=[['mat','品号'],['name','品名'],['stock','库存'],['way','在途'],['qc','待检'],['def','累计欠料'],['vendor','厂商'],['on','上线日期'],['buyer','采购员'],['reply','交期回复'],['note','备注']];
+var COLW={mat:150,name:130,stock:70,way:60,qc:60,def:85,vendor:110,on:100,buyer:90,reply:130,note:110};
+var fShort={q:'',buyer:'all',state:'all'};
+function renderShort(v){
+  v.innerHTML='';
+  var me=isBuyer(S.who),editableAll=S.who===ADMIN;
+  var c=el('div','card');
+  var h2=el('h2');
+  h2.innerHTML='欠料回复台账'+(me?'<span class="hint">仅显示我负责的 '+D.short.filter(function(r){return r.buyer===S.who}).length+' 行</span>':'<span class="hint">'+D.short.length+' 行 · '+(S.who===MC?'物控计划员只读':'管理员可编辑全部')+'</span>');
+  c.appendChild(h2);
+  var tb=el('div','toolbar');
+  var w=el('input');w.type='text';w.placeholder='搜索 品号/品名/厂商…';w.style.width='180px';w.value=fShort.q;tb.appendChild(w);
+  if(!me){var bs=el('select');bs.innerHTML='<option value="all">全部采购员</option>'+BUYER.map(function(b){return '<option'+(fShort.buyer===b?' selected':'')+'>'+b+'</option>'}).join('');tb.appendChild(bs);bs.onchange=function(){fShort.buyer=bs.value;renderShort(v)}}
+  var ss=el('select');ss.innerHTML='<option value="all">全部状态</option><option value="norep">未回复</option><option value="late">逾期</option><option value="due">今日到期</option><option value="odd">回复OK但账实不足</option><option value="fmt">格式异常</option><option value="prom">承诺中</option><option value="done">已回复OK</option>';ss.value=fShort.state;tb.appendChild(ss);
+  var exp=el('button','','导出 CSV');tb.appendChild(exp);exp.onclick=function(){exportShortCsv()};
+  var setok=el('button','pri','所选行批量填 OK');setok.title='先点行号勾选（管理员可勾全部，采购员仅自己行），再批量置为 OK（OK=已入库）';tb.appendChild(setok);
+  c.appendChild(tb);
+  var rows=S.short.filter(function(r){if(me&&r.buyer!==S.who)return false;
+    if(!me&&fShort.buyer!=='all'&&r.buyer!==fShort.buyer)return false;
+    if(fShort.q){var q=fShort.q.toLowerCase();if(!(String(r.mat+r.name+r.vendor).toLowerCase().indexOf(q)>=0))return false}
+    if(fShort.state!=='all'&&shortState(r).k!==fShort.state)return false;return true});
+  var xw=el('div','xwrap');var g=el('div','grid');
+  g.style.gridTemplateColumns='34px repeat('+COLUMNS.length+',auto)';
+  var head=el('div','ghead');var c0=el('div','gc alpha','');head.appendChild(c0);
+  COLUMNS.forEach(function(col,i){var hc=el('div','gc'+(i===0?' alpha':''),'');
+    if(i===0)hc.textContent='行';else{hc.textContent=String.fromCharCode(65+i)+' · '+col[1];hc.style.minWidth=COLW[col[0]]+'px'}
+    if(col[0]==='def'||col[0]==='buyer')hc.style.borderLeft='2px solid #b6bcc4';
+    head.appendChild(hc)});
+  g.appendChild(head);
+  var selected={};
+  rows.forEach(function(r,idx){
+    var editable=canEditRow(r);
+    var line=el('div','grow'+(r.buyer===S.who?' me':''));
+    var gl=el('div','gc r',idx+1);gl.style.position='sticky';gl.style.left='0';gl.style.background=editable?'#eef0f3':'#fafafa';gl.style.cursor=editable?'pointer':'default';gl.title=editable?'点选整行（可批量填 OK）':'只读';
+    gl.onclick=function(){if(!editable)return;if(selected[idx])delete selected[idx];else selected[idx]=1;line.classList.toggle('sel',!!selected[idx])};
+    line.appendChild(gl);
+    COLUMNS.forEach(function(col,j){
+      var val=r[col[0]];
+      var d=el('div','gc');d.style.minWidth=COLW[col[0]]+'px';
+      if(col[0]==='def'||col[0]==='stock'||col[0]==='way'||col[0]==='qc')d.classList.add('r');
+      if(col[0]==='def'||col[0]==='buyer')d.classList.add('rx');
+      if(col[0]==='reply'){
+        d.classList.add('editable');if(!editable)d.classList.add('off');
+        var st=shortState(r);
+        if(r.reply){var pill=el('span','pill '+(st.bad?'bad':st.warn?'warn':st.ok?'ok':'blue'),r.reply);d.appendChild(pill)}
+        else{d.textContent='未回复';d.style.color='#b00'}
+        if(editable)d.onclick=function(ev){ev.stopPropagation();editReplyCell(r,'reply',function(nv){r.reply=nv;save();renderShort(v)})}
+      } else if(col[0]==='note'){
+        d.classList.add('editable');if(!editable)d.classList.add('off');
+        d.textContent=val||'';
+        if(editable)d.onclick=function(ev){ev.stopPropagation();editReplyCell(r,'note',function(nv){r.note=nv;save();renderShort(v)})}
+      } else if(col[0]==='stock'||col[0]==='way'||col[0]==='qc'){d.textContent=val==null?'':val}
+      else {d.textContent=val==null||val===''?'—':String(val);if(col[0]==='mat')d.title=val;if(col[0]==='name'){d.style.maxWidth='150px'}}
+      line.appendChild(d)});
+    g.appendChild(line)});
+  xw.appendChild(g);c.appendChild(xw);
+  c.appendChild(hintRow('双击「交期回复/备注」单元格维护；回复只接受 YYYY-MM-DD 或大写 OK（OK=已入库）。行号点选可多选，再点「所选行批量填 OK」。'));
+  v.appendChild(c);
+  w.oninput=function(){fShort.q=w.value;renderShort(v)};
+  ss.onchange=function(){fShort.state=ss.value;renderShort(v)};
+  setok.onclick=function(){var ks=Object.keys(selected);if(!ks.length){toast('先点行号勾选需要批量处理的欠料行',1);return}
+    var n=0;ks.forEach(function(i){var r=rows[+i];if(!canEditRow(r))return;var old=r.reply;r.reply='OK';hist(r.mat,'交期回复',old||'（空）','OK');n++});
+    selected={};save();renderShort(v);toast('已将 '+n+' 行批量回复为 OK（已留痕）')}
+}
+function editReplyCell(r,field,cb){
+  var old=r[field]||'';
+  var ov=prompt('填写「'+field+'」的回复值（'+r.mat+' / '+r.name+'）：\n格式：YYYY-MM-DD 或 大写 OK\n留空=取消',old);
+  if(ov===null)return;
+  var nv=String(ov).trim();
+  if(!nv){return}
+  if(field==='reply'&&!(isOK(nv)||isDate(nv))){toast('格式异常：只能填日期或大写 OK（已保存并标记）',1)}
+  r[field]=nv;hist(r.mat+' / '+r.name,field==='reply'?'交期回复':'备注',old||'（空）',nv);
+  cb&&cb(nv)
+}
+function exportShortCsv(){
+  var me=isBuyer(S.who);
+  var rows=S.short.filter(function(r){return me?r.buyer===S.who:true});
+  var hd=COLUMNS.map(function(c){return c[1]}).join(',');
+  var body=rows.map(function(r){return COLUMNS.map(function(c){var v=r[c[0]]==null?'':String(r[c[0]]);return '"'+v.replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+  download('欠料回复_'+(me?S.who:'全部')+'_'+TODAY+'.csv','\ufeff'+hd+'\n'+body)
+}
+/* ---------------- ② 齐套判定（作业单×8采购 矩阵） ---------------- */
+function renderKit(v){
+  v.innerHTML='';
+  var me=isBuyer(S.who);
+  var c=el('div','card');
+  var h2=el('h2');h2.innerHTML='齐套判定矩阵'+'<span class="hint">'+S.kit.length+' 单 · 8 采购分区回复</span>';c.appendChild(h2);
+  if(!gateDone()&&(S.who===ADMIN||S.who===MC)){
+    var lb=el('div','note');lb.style.cssText='background:var(--bad);color:var(--badt);border:1px solid #f0c8c8;padding:6px 10px;border-radius:6px;font-size:12.5px;margin-bottom:8px';
+    lb.innerHTML='⛔ 本批次有 '+gateTodo()+' 条异常待处理：齐套结论仅供预览，不会进入排产候选。请到 ① 数据汇总「异常自动扫描」逐条 确认/驳回。';
+    c.appendChild(lb)}
+  var tb=el('div','toolbar');
+  var st=el('select');st.innerHTML='<option value="all">全部状态</option><option value="done">已齐套</option><option value="can">可排</option><option value="wait">待料</option><option value="norep">待回复</option><option value="fmt">回复异常</option>';tb.appendChild(st);
+  var exp=el('button','','导出 CSV');exp.onclick=exportKitCsv;tb.appendChild(exp);
+  c.appendChild(tb);
+  var list=S.kit.filter(function(k){return st.value==='all'||kitStatus(k).k===st.value});
+  var xw=el('div','xwrap');xw.style.maxHeight='none';
+  var g=el('div','grid');g.style.gridTemplateColumns='150px 92px 90px 110px 64px repeat('+BUYER.length+',110px 92px) 100px 90px 90px 90px 120px';
+  var hd=el('div','ghead');
+  function hcol(txt,w,cls){var d=el('div','gc '+cls,txt);d.style.minWidth=w+'px';return d}
+  hd.appendChild(hcol('作业单',150,'alpha'));hd.appendChild(hcol('需求日期',92,''));hd.appendChild(hcol('客户',90,''));hd.appendChild(hcol('工厂机种',110,''));hd.appendChild(hcol('订单数',64,'num'));
+  BUYER.forEach(function(b,i){hd.appendChild(hcol(b+(i+1),110,''));hd.appendChild(hcol('回复'+(i+1),92,'editable'))});
+  hd.appendChild(hcol('V 采购齐套',100,'alpha'));hd.appendChild(hcol('W 外采五金',90,''));hd.appendChild(hcol('X 电镀培林',90,''));hd.appendChild(hcol('Y 外采线轮',90,''));hd.appendChild(hcol('判定',120,''));
+  g.appendChild(hd);
+  list.forEach(function(k){
+    var line=el('div','grow');var calc=kitCalc(k);
+    [k.wo,k.need,k.cust,k.model,k.qty].forEach(function(t2,i){var d=el('div','gc'+(i===4?' r':''),t2==null?'—':String(t2));d.style.minWidth=(i===0?150:i===3?110:i===1?92:90)+'px';if(i===0){d.title=t2;d.style.color='#0C447C'}line.appendChild(d)});
+    var zi={};
+    BUYER.forEach(function(b,i){zi[b]=i});
+    k.z.forEach(function(z){
+      var zcol=zi[z.b];
+      var d=el('div','gc rx');d.style.minWidth='110px';
+      if(z.m==='OK'){d.textContent='—'}
+      else {d.textContent=String(z.m).split('\n')[0]+(String(z.m).split('\n').length>1?' +'+String(z.m).split('\n').length:'');d.title=z.m;d.style.color='#854F0B'}
+      line.appendChild(d);
+      var d2=el('div','gc editable');d2.style.minWidth='92px';d2.title=canEditZone(z.b)?'点击修改承诺交期':'只读';
+      var rv=z.r?String(z.r):'';
+      if(!rv){d2.textContent='未回复';d2.style.color='#A32D2D'}
+      else if(isOK(rv)){d2.textContent='OK';d2.style.color='#3B6D11';d2.style.fontWeight='600'}
+      else if(isDate(rv)){d2.textContent=rv;d2.style.color='#185FA5'}
+      else {d2.textContent=rv;d2.style.color='#A32D2D';d2.title='格式异常：'+rv}
+      var mine=canEditZone(z.b);
+      if(mine)d2.onclick=function(){editZone(k,z,function(){save();renderKit(v)})};
+      else d2.classList.add('off');
+      line.appendChild(d2)
+    });
+    var vc=el('div','gc rx num',calc.v==='OK'?'OK':calc.v);vc.style.minWidth='100px';if(isOK(calc.v))vc.style.color='#3B6D11';vc.style.fontWeight='600';line.appendChild(vc);
+    [k.W,k.X,k.Y].forEach(function(x){var d=el('div','gc num',x==null?'—':String(x));d.style.minWidth='90px';if(isOK(x))d.style.color='#3B6D11';line.appendChild(d)});
+    var sd=el('div','gc');sd.style.minWidth='120px';var pill=el('span','pill '+(calc.st.ok?'ok':calc.st.warn?'warn':'bad'),calc.st.txt);sd.appendChild(pill);line.appendChild(sd);
+    g.appendChild(line)});
+  xw.appendChild(g);c.appendChild(xw);
+  c.appendChild(hintRow('V=采购齐套，取 8 区承诺最晚日/全 OK 即齐：≤需求日=可排（绿），晚于需求=待料（黄）。点「回复」单元格改承诺交期（管理员可改全部）。'));
+  v.appendChild(c);
+  st.onchange=function(){renderKit(v)};
+  if(!list.length){v.appendChild(el('div','hhint','该状态下暂无作业单'))}
+}
+function editZone(k,z,cb){
+  var old=z.r||'';
+  var ov=prompt('作业单 '+k.wo+'（'+k.model+' / '+k.cust+'）\n'+esc(z.b)+' 分区欠料：\n'+String(z.m).slice(0,400)+'\n\n修改承诺交期（YYYY-MM-DD 或 大写 OK，留空=未回复）：',old==='欠毛坯'?'':old);
+  if(ov===null)return;
+  var nv=String(ov).trim();
+  if(nv&&!(isOK(nv)||isDate(nv))){toast('格式异常：只能填日期或大写 OK（已保存并标记）',1)}
+  hist(k.wo+' / '+z.b,'齐套回复',old||'（空）',nv||'（空）');
+  z.r=nv;cb()
+}
+function exportKitCsv(){
+  var rows=S.kit.map(function(k){var calc=kitCalc(k);
+    var zmap={};k.z.forEach(function(z){zmap[z.b]=z.r===''?'未回复':z.r});
+    return [k.wo,k.need,k.cust,k.model,k.qty].concat(BUYER.map(function(b){return zmap[b]==null?'':zmap[b]})).concat([calc.v,k.W,k.X,k.Y,calc.st.txt])});
+  var hd=['作业单','需求日期','客户','工厂机种','订单数'].concat(BUYER.map(function(b){return b+' 回复'})).concat(['V 采购齐套','W 外采五金','X 电镀培林','Y 外采线轮','判定']);
+  var body=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+  download('齐套判定_'+TODAY+'.csv','\ufeff'+hd.join(',')+'\n'+body)
+}
+function download(name,content){var a=el('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},100)}
+/* ---------------- ④ 排产交接（阶段 A：标准排产文件交接 MES） ---------------- */
+function renderPlan(v){
+  v.innerHTML='';
+  if(!(S.who===MC||S.who===ADMIN)){
+    var cd=el('div','card');cd.appendChild(el('h2','','排产计划与文件交接（物控计划员 / 管理员）'));
+    var n2=el('div','note','排产建议确认为物控计划员职责，不向采购员开放。请切换身份为「'+MC+'」或「'+ADMIN+'」。');n2.style.cssText='font-size:12px;color:var(--tx2)';cd.appendChild(n2);v.appendChild(cd);return}
+  var c=el('div','card');
+  c.appendChild(el('h2','','④ 排产计划 · 文件交接 MES（阶段 A · 齐套联动）'));
+  var pool=planCandidates();
+  var locked=!S.exok;
+  var tb=el('div','toolbar');
+  var auto=el('button','pri','按齐套日生成排产建议');tb.appendChild(auto);
+  var imp=el('button','','生成交接文件（模拟）');tb.appendChild(imp);
+  var clear=el('button','','清空计划');tb.appendChild(clear);
+  if(locked){auto.disabled=true;imp.disabled=true;auto.style.opacity=.5;imp.style.opacity=.5;auto.title='待异常核查清零后可用';imp.title='待异常核查清零后可用'}
+  var tt=el('span','',locked?'🔒 排产候选锁定（待 ① 异常清零）':pool.length+' 个作业单可排');tt.style.cssText='font-size:12px;color:var(--tx2)';tb.appendChild(tt);
+  c.appendChild(tb);
+  if(locked){var lockBar=el('div','note');lockBar.style.cssText='background:var(--bad);color:var(--badt);border:1px solid #f0c8c8;padding:7px 10px;border-radius:6px;font-size:12.5px;margin-bottom:8px';
+    lockBar.innerHTML='⛔ 本批次异常未全部清零：请先到 ① 数据汇总 对「异常自动扫描」逐条 确认/驳回，全部处理后（解锁 ③ 齐套）方可生成排产建议与交接文件。';
+    c.appendChild(lockBar)}
+  var xw=el('div','xwrap');xw.style.maxHeight='300px';
+  var g=el('div','grid');g.style.gridTemplateColumns='110px 90px 100px 60px 90px 130px 90px 150px';
+  var hd=el('div','ghead');['作业单','需求日期','客户','数量','线别','排产日期','齐套状态','交接状态'].forEach(function(h,i){hd.appendChild(el('div','gc'+(i===3?' num':''),h))});
+  g.appendChild(hd);
+  if(!pool.length){g.appendChild(el('div','gc','暂无已齐套可排作业单（请先在①②维护回复）'))}
+  else {pool.forEach(function(k){var line=el('div','grow');
+    [k.wo,k.need,k.cust,k.qty].forEach(function(t2,i){var d=el('div','gc'+(i===3?' r':''),String(t2==null?'—':t2));d.style.minWidth=(i===0?110:90)+'px';line.appendChild(d)});
+    var ln=el('div','gc');var ls=el('select');ls.innerHTML='<option value="LP组装-1线">LP组装-1线</option><option value="LP组装-2线">LP组装-2线</option><option value="LP组装-3线">LP组装-3线</option>';ln.appendChild(ls);line.appendChild(ln);
+    var dd=el('div','gc');var inp=el('input');inp.type='date';inp.value=(k.need>=TODAY?k.need:TODAY);inp.style.width='120px';dd.appendChild(inp);line.appendChild(dd);
+    var sd=el('div','gc');sd.appendChild(el('span','pill ok','可排'));line.appendChild(sd);
+    var ms=el('div','gc');ms.appendChild(el('span','pill gray','待交接'));line.appendChild(ms);
+    line.dataset.wo=k.wo;g.appendChild(line)})}
+  xw.appendChild(g);c.appendChild(xw);
+  c.appendChild(hintRow('候选=齐套判定里「可排/已齐套」的作业单；可改线别与排产日期。阶段 A（当前）：生成标准排产交接文件（作业单/线别/排产日期/数量）供 MES 侧导入；阶段 B（目标）：MES API 直写（接口契约已与 MES 对齐待启用）。'));
+  v.appendChild(c);
+  var pl=el('div','card');pl.appendChild(el('h2','','已生成排产计划（'+S.plans.length+' 行）'));
+  var pt=el('table','tbl');var htr=el('tr');['作业单','机种','客户','数量','线别','排产日期','齐套日','交接批次'].forEach(function(h){htr.appendChild(el('th','',h))});pt.appendChild(htr);
+  S.plans.forEach(function(p){var r2=el('tr');[p.wo,p.model,p.cust,p.qty,p.line,p.date,p.kitday,p.batch||'—'].forEach(function(t2){r2.appendChild(el('td','num',t2))});pt.appendChild(r2)});
+  pl.appendChild(pt);v.appendChild(pl);
+  var lg=el('div','card');lg.appendChild(el('h2','','交接文件日志（阶段 A 模拟）'));var lv=el('div','log',S.logs.length?S.logs.join('\n'):'（暂无日志——生成排产建议后，点「生成交接文件（模拟）」逐行写入并产生批次号）');lg.appendChild(lv);v.appendChild(lg);
+  auto.onclick=function(){if(locked){toast('请先在 ① 数据汇总 完成异常核查',1);return}S.logs=[];S.plans=[];
+    var uses={};
+    pool.forEach(function(k){var line=null;g.querySelectorAll('.grow').forEach(function(e){if(e.dataset.wo===k.wo)line=e});
+      if(!line)return;
+      var date=line.querySelector('input[type=date]').value||k.need;
+      var ln=line.querySelector('select').value;
+      var cap=uses[ln+'|'+date]||0;
+      if(cap+k.qty>2200){toast('产能超限：'+ln+' '+date+' 已排 '+cap+'，超过 2200/线/日',1);return}
+      uses[ln+'|'+date]=cap+k.qty;
+      S.plans.push({wo:k.wo,model:k.model,cust:k.cust,qty:k.qty,line:ln,date:date,kitday:kitCalc(k).v,batch:null});
+      S.logs.push('[排产] '+date+' '+ln+' ← '+k.model+' ×'+k.qty+'（需求 '+k.need+' 齐套日 '+kitCalc(k).v+'）')});
+    save();renderPlan(v);toast('已生成 '+S.plans.length+' 行排产建议（可再点「生成交接文件」）')};
+  imp.onclick=function(){
+    if(!S.plans.length){toast('请先生成排产建议',1);return}
+    var batch='HS'+TODAY.replace(/-/g,'')+'-'+String(S.plans.length).padStart(3,'0');
+    S.logs.push('');S.logs.push('======== '+new Date().toLocaleString('zh-CN',{hour12:false})+' 生成交接文件 '+batch+' ========');
+    var i=0;var lgv=$('.log');
+    (function step(){if(i>=S.plans.length){
+        S.logs.push('[交接] 完成：交接文件 '+batch+' 含 '+S.plans.length+' 行，交付 MES 侧导入（批次号可追溯）');
+        S.plans.forEach(function(p){p.batch=batch});
+        save();renderPlan(v);toast('交接文件 '+batch+' 已生成 ✔');return}
+      var p=S.plans[i];
+      var d=el('div','','[交接] '+p.wo+' | '+p.line+' | '+p.date+' | ×'+p.qty+' → 写入 '+batch+' … OK');lgv.appendChild(d);lgv.scrollTop=lgv.scrollHeight;
+      S.logs.push('[交接] '+p.wo+' → '+p.line+' / '+p.date+' 数量 '+p.qty+' 已写入交接文件 '+batch);
+      i++;setTimeout(step,160)})()};
+  clear.onclick=function(){S.plans=[];S.logs=[];save();renderPlan(v)}
+}
+/* ---------------- 入口 ---------------- */
+$('#resetBtn').onclick=reset;
+renderAll();
+</script>
+</body>
+</html>

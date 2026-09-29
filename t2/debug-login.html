@@ -1,0 +1,293 @@
+
+
+
+
+
+<!DOCTYPE html>
+<html
+    lang="zh-hans"
+    data-theme="light"
+    data-theme-choice="light"
+>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+        
+        <meta name="darkreader-lock">
+        <title>AI Hub 平台门户</title>
+        <link rel="icon" href="http://platform.localhost:8088/ai-hub-icon.svg">
+        <link rel="shortcut icon" href="http://platform.localhost:8088/ai-hub-icon.svg">
+
+        
+
+        
+<link rel="prefetch" href="http://auth.localhost:8088/static/dist/assets/images/flow_background.jpg" />
+
+
+
+
+<script data-id="authentik-config">
+    "use strict";
+
+    window.authentik = {
+        locale: "zh-hans",
+        config: JSON.parse('{\u0022error_reporting\u0022: {\u0022enabled\u0022: false, \u0022sentry_dsn\u0022: \u0022https://151ba72610234c4c97c5bcff4e1cffd8@authentik.error\u002Dreporting.a7k.io/4504163677503489\u0022, \u0022environment\u0022: \u0022customer\u0022, \u0022send_pii\u0022: false, \u0022traces_sample_rate\u0022: 0.1}, \u0022capabilities\u0022: [\u0022can_save_media\u0022, \u0022can_save_reports\u0022, \u0022can_asn\u0022, \u0022can_geo_ip\u0022, \u0022can_impersonate\u0022, \u0022is_enterprise\u0022], \u0022cache_timeout\u0022: 300, \u0022cache_timeout_flows\u0022: 300, \u0022cache_timeout_policies\u0022: 300}' || "{}"),
+        brand: JSON.parse('{\u0022matched_domain\u0022: \u0022auth.localhost:8088\u0022, \u0022branding_title\u0022: \u0022AI Hub \u005Cu5e73\u005Cu53f0\u005Cu95e8\u005Cu6237\u0022, \u0022branding_logo\u0022: \u0022http://platform.localhost:8088/ai\u002Dhub\u002Dicon.svg\u0022, \u0022branding_logo_themed_urls\u0022: null, \u0022branding_favicon\u0022: \u0022http://platform.localhost:8088/ai\u002Dhub\u002Dicon.svg\u0022, \u0022branding_favicon_themed_urls\u0022: null, \u0022branding_custom_css\u0022: \u0022/* \u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u005Cn   AI Hub \u005Cu7edf\u005Cu4e00\u005Cu767b\u005Cu5f55\u005Cu9875\u005Cu54c1\u005Cu724c\u005Cu6837\u005Cu5f0f\u005Cuff08\u005Cu4e0e\u005Cu5e73\u005Cu53f0\u005Cu95e8\u005Cu6237\u005Cu540c\u005Cu4e00\u005Cu5957\u005Cu8bbe\u005Cu8ba1\u005Cu8bed\u005Cu8a00\u005Cuff09\u005Cu3002\u005Cn   \u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D\u003D */\u005Cn\u005Cn/* \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D \u005Cu5168\u005Cu5c40\u005Cu5e95\u005Cu8272\u005Cu4e0e\u005Cu5b57\u005Cu4f53 \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D */\u005Cn\u005Cnhtml,\u005Cnbody {\u005Cn    background: #eef1f4 !important\u003B\u005Cn    font\u002Dfamily: Inter, \u005C\u0022PingFang SC\u005C\u0022, \u005C\u0022Microsoft YaHei\u005C\u0022, system\u002Dui, sans\u002Dserif\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dlogin {\u005Cn    font\u002Dfamily: Inter, \u005C\u0022PingFang SC\u005C\u0022, \u005C\u0022Microsoft YaHei\u005C\u0022, system\u002Dui, sans\u002Dserif\u003B\u005Cn\u005Cn    \u002D\u002Dpf\u002Dglobal\u002D\u002DFontFamily\u002D\u002Dsans\u002Dserif: Inter, \u005C\u0022PingFang SC\u005C\u0022, \u005C\u0022Microsoft YaHei\u005C\u0022, system\u002Dui, sans\u002Dserif\u003B\u005Cn    \u002D\u002Dpf\u002Dglobal\u002D\u002DFontFamily\u002D\u002Dheading\u002D\u002Dsans\u002Dserif: Inter, \u005C\u0022PingFang SC\u005C\u0022, \u005C\u0022Microsoft YaHei\u005C\u0022, system\u002Dui, sans\u002Dserif\u003B\u005Cn    \u002D\u002Dpf\u002Dglobal\u002D\u002Dprimary\u002Dcolor\u002D\u002D100: #c95724\u003B\u005Cn    \u002D\u002Dpf\u002Dglobal\u002D\u002Dprimary\u002Dcolor\u002D\u002D200: #a64a21\u003B\u005Cn    \u002D\u002Dpf\u002Dglobal\u002D\u002Dlink\u002D\u002DColor: #a64a21\u003B\u005Cn    \u002D\u002Dpf\u002Dglobal\u002D\u002Dlink\u002D\u002DColor\u002D\u002Dhover: #c95724\u003B\u005Cn}\u005Cn\u005Cn/* \u005Cu8986\u005Cu76d6\u005Cu9ed8\u005Cu8ba4\u005Cu80cc\u005Cu666f\u005Cu906e\u005Cu7f69\u005Cu4e0e\u005Cu6d41\u005Cu7a0b\u005Cu80cc\u005Cu666f\u005Cu56fe */\u005Cn.pf\u002Dc\u002Dlogin::before {\u005Cn    background: #eef1f4 !important\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dlogin::after {\u005Cn    background: none !important\u003B\u005Cn}\u005Cn\u005Cn/* \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D \u005Cu9876\u005Cu90e8\u005Cu95e8\u005Cu724c\u005Cuff1aAI Hub \u005Cu56fe\u005Cu6807 + \u005Cu5b57\u005Cu6807 \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D */\u005Cn\u005Cn.pf\u002Dc\u002Dlogin__header {\u005Cn    display: flex\u003B\u005Cn    align\u002Ditems: center\u003B\u005Cn    gap: 0.625rem\u003B\u005Cn    min\u002Dheight: auto\u003B\u005Cn    padding: 2rem 2.5rem\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dlogin__header::before {\u005Cn    content: \u005C\u0022\u005C\u0022\u003B\u005Cn    width: 2.25rem\u003B\u005Cn    height: 2.25rem\u003B\u005Cn    flex: none\u003B\u005Cn    border\u002Dradius: 0.5rem\u003B\u005Cn    background: url(\u005C\u0022data:image/svg+xml,%3Csvg%20xmlns\u003D\u0027http://www.w3.org/2000/svg\u0027%20viewBox\u003D\u00270%200%2064%2064\u0027%3E%3Crect%20width\u003D\u002764\u0027%20height\u003D\u002764\u0027%20rx\u003D\u002714\u0027%20fill\u003D\u0027%23c95724\u0027/%3E%3Cpath%20d\u003D\u0027M32%2010C34.2%2023%2041%2029.8%2054%2032%2041%2034.2%2034.2%2041%2032%2054%2029.8%2041%2023%2034.2%2010%2032%2023%2029.8%2029.8%2023%2032%2010Z\u0027%20fill\u003D\u0027%23ffffff\u0027/%3E%3C/svg%3E\u005C\u0022) center / contain no\u002Drepeat\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dlogin__header::after {\u005Cn    content: \u005C\u0022AI Hub\u005C\u0022\u003B\u005Cn    font\u002Dsize: 1.375rem\u003B\u005Cn    font\u002Dweight: 750\u003B\u005Cn    letter\u002Dspacing: \u002D0.02em\u003B\u005Cn    color: #17232d\u003B\u005Cn}\u005Cn\u005Cn/* \u005Cu8bed\u005Cu8a00\u005Cu9009\u005Cu62e9\u005Cu5668\u005Cuff1alocale \u005Cu5df2\u005Cu7531 brand \u005Cu5f3a\u005Cu5236\u005Cuff0c\u005Cu4e0d\u005Cu518d\u005Cu5c55\u005Cu793a\u005Cu5207\u005Cu6362 */\u005Cnak\u002Dlocale\u002Dselect {\u005Cn    display: none !important\u003B\u005Cn}\u005Cn\u005Cn/* \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D \u005Cu767b\u005Cu5f55\u005Cu5361\u005Cu7247 \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D */\u005Cn\u005Cn.pf\u002Dc\u002Dlogin__main {\u005Cn    background: #ffffff !important\u003B\u005Cn    color: #1f2a33 !important\u003B\u005Cn    border: 1px solid #dfe5e9 !important\u003B\u005Cn    border\u002Dradius: 0.75rem !important\u003B\u005Cn    box\u002Dshadow: 0 1rem 2.5rem rgb(20 33 43 / 10%) !important\u003B\u005Cn}\u005Cn\u005Cn/* \u005Cu5361\u005Cu7247\u005Cu5185\u005Cu7684 authentik \u005Cu54c1\u005Cu724c\u005Cu56fe\u005Cu533a\u005Cu57df\u005Cu9690\u005Cu85cf\u005Cuff0c\u005Cu54c1\u005Cu724c\u005Cu7531\u005Cu9876\u005Cu90e8\u005Cu95e8\u005Cu724c\u005Cu627f\u005Cu62c5 */\u005Cn.pf\u002Dc\u002Dlogin__main\u002Dheader.pf\u002Dc\u002Dbrand {\u005Cn    display: none !important\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dlogin__main\u002Dheader .pf\u002Dc\u002Dtitle {\u005Cn    color: #1f2a33 !important\u003B\u005Cn    font\u002Dweight: 700\u003B\u005Cn    letter\u002Dspacing: \u002D0.01em\u003B\u005Cn}\u005Cn\u005Cn/* \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D \u005Cu8868\u005Cu5355 \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D */\u005Cn\u005Cn.pf\u002Dc\u002Dlogin__main\u002Dbody {\u005Cn    color: #465663\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dform__label,\u005Cn.pf\u002Dc\u002Dform__label\u002Dtext {\u005Cn    color: #465663 !important\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dform\u002Dcontrol {\u005Cn    height: 2.75rem\u003B\u005Cn    background: #ffffff !important\u003B\u005Cn    color: #1f2a33 !important\u003B\u005Cn    border: 1px solid #cbd5db !important\u003B\u005Cn    border\u002Dradius: 0.375rem !important\u003B\u005Cn    font\u002Dsize: 0.9375rem\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dform\u002Dcontrol::placeholder {\u005Cn    color: #98a4ad\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dform\u002Dcontrol:focus {\u005Cn    border\u002Dcolor: #c95724 !important\u003B\u005Cn    box\u002Dshadow: 0 0 0 0.2rem rgb(201 87 36 / 14%) !important\u003B\u005Cn}\u005Cn\u005Cn/* \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D \u005Cu767b\u005Cu5f55\u005Cu6309\u005Cu94ae \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D */\u005Cn\u005Cn.pf\u002Dc\u002Dbutton.pf\u002Dm\u002Dprimary {\u005Cn    min\u002Dheight: 2.75rem\u003B\u005Cn    background: #c95724 !important\u003B\u005Cn    color: #ffffff !important\u003B\u005Cn    border: none !important\u003B\u005Cn    border\u002Dradius: 0.375rem !important\u003B\u005Cn    font\u002Dsize: 0.9375rem\u003B\u005Cn    font\u002Dweight: 600\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dbutton.pf\u002Dm\u002Dprimary:hover,\u005Cn.pf\u002Dc\u002Dbutton.pf\u002Dm\u002Dprimary:focus {\u005Cn    background: #a64a21 !important\u003B\u005Cn    color: #ffffff !important\u003B\u005Cn}\u005Cn\u005Cn/* \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D \u005Cu9875\u005Cu811a\u005Cuff1a\u005Cu66ff\u005Cu6362\u005Cu9ed8\u005Cu8ba4 \u005C\u0022Powered by authentik\u005C\u0022 \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D */\u005Cn\u005Cnak\u002Dbrand\u002Dlinks {\u005Cn    display: none !important\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dlogin__footer {\u005Cn    color: #8a97a1 !important\u003B\u005Cn    filter: none !important\u003B\u005Cn}\u005Cn\u005Cn.pf\u002Dc\u002Dlogin__footer::after {\u005Cn    content: \u005C\u0022AI Hub \u005Cu7edf\u005Cu4e00\u005Cu8eab\u005Cu4efd\u005Cu670d\u005Cu52a1\u005C\u0022\u003B\u005Cn    font\u002Dsize: 0.75rem\u003B\u005Cn    letter\u002Dspacing: 0.02em\u003B\u005Cn}\u005Cn\u005Cn/* \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D \u005Cu9519\u005Cu8bef\u005Cu4e0e\u005Cu63d0\u005Cu793a \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D */\u005Cn\u005Cn.pf\u002Dc\u002Dform__helper\u002Dtext.pf\u002Dm\u002Derror,\u005Cn.pf\u002Dc\u002Dform__helper\u002Dtext.pf\u002Dm\u002Derror .pf\u002Dc\u002Dform__helper\u002Dtext\u002Dicon {\u005Cn    color: #b8423e !important\u003B\u005Cn}\u005Cn\u005Cn/* \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D \u005Cu79fb\u005Cu52a8\u005Cu7aef \u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D\u002D */\u005Cn\u005Cn@media (max\u002Dwidth: 35rem) {\u005Cn    .pf\u002Dc\u002Dlogin__header {\u005Cn        padding: 1.25rem\u003B\u005Cn    }\u005Cn}\u0022, \u0022ui_footer_links\u0022: [], \u0022ui_theme\u0022: \u0022light\u0022, \u0022default_locale\u0022: \u0022zh\u002DHans\u0022, \u0022flags\u0022: {\u0022flows_continuous_login\u0022: false, \u0022flows_refresh_others\u0022: false}}' || "{}"),
+        versionFamily: "2026.5",
+        versionSubdomain: "version-2026-5",
+        build: "",
+        api: {
+            base: "http://auth.localhost:8088/",
+            relBase: "/",
+        },
+    };
+</script>
+
+<script data-id="authentik-messages" type="application/json">
+  []
+</script>
+
+
+<script data-id="flow-config">
+    "use strict";
+
+    window.authentik.flow = {
+        "layout": "stacked",
+        "background": "",
+        "title": "登录 AI Hub 平台门户",
+    };
+</script>
+
+
+        
+<link rel="stylesheet" type="text/css" href="/static/dist/styles/flow-2026.5.6.css" />
+
+
+        
+
+
+
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#ffffff">
+  
+
+
+        <style data-id="brand-css">/* ============================================================
+   AI Hub 统一登录页品牌样式（与平台门户同一套设计语言）。
+   ============================================================ */
+
+/* ---------- 全局底色与字体 ---------- */
+
+html,
+body {
+    background: #eef1f4 !important;
+    font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+.pf-c-login {
+    font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+
+    --pf-global--FontFamily--sans-serif: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --pf-global--FontFamily--heading--sans-serif: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --pf-global--primary-color--100: #c95724;
+    --pf-global--primary-color--200: #a64a21;
+    --pf-global--link--Color: #a64a21;
+    --pf-global--link--Color--hover: #c95724;
+}
+
+/* 覆盖默认背景遮罩与流程背景图 */
+.pf-c-login::before {
+    background: #eef1f4 !important;
+}
+
+.pf-c-login::after {
+    background: none !important;
+}
+
+/* ---------- 顶部门牌：AI Hub 图标 + 字标 ---------- */
+
+.pf-c-login__header {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: auto;
+    padding: 2rem 2.5rem;
+}
+
+.pf-c-login__header::before {
+    content: "";
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: none;
+    border-radius: 0.5rem;
+    background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%23c95724'/%3E%3Cpath%20d='M32%2010C34.2%2023%2041%2029.8%2054%2032%2041%2034.2%2034.2%2041%2032%2054%2029.8%2041%2023%2034.2%2010%2032%2023%2029.8%2029.8%2023%2032%2010Z'%20fill='%23ffffff'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.pf-c-login__header::after {
+    content: "AI Hub";
+    font-size: 1.375rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    color: #17232d;
+}
+
+/* 语言选择器：locale 已由 brand 强制，不再展示切换 */
+ak-locale-select {
+    display: none !important;
+}
+
+/* ---------- 登录卡片 ---------- */
+
+.pf-c-login__main {
+    background: #ffffff !important;
+    color: #1f2a33 !important;
+    border: 1px solid #dfe5e9 !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 1rem 2.5rem rgb(20 33 43 / 10%) !important;
+}
+
+/* 卡片内的 authentik 品牌图区域隐藏，品牌由顶部门牌承担 */
+.pf-c-login__main-header.pf-c-brand {
+    display: none !important;
+}
+
+.pf-c-login__main-header .pf-c-title {
+    color: #1f2a33 !important;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* ---------- 表单 ---------- */
+
+.pf-c-login__main-body {
+    color: #465663;
+}
+
+.pf-c-form__label,
+.pf-c-form__label-text {
+    color: #465663 !important;
+}
+
+.pf-c-form-control {
+    height: 2.75rem;
+    background: #ffffff !important;
+    color: #1f2a33 !important;
+    border: 1px solid #cbd5db !important;
+    border-radius: 0.375rem !important;
+    font-size: 0.9375rem;
+}
+
+.pf-c-form-control::placeholder {
+    color: #98a4ad;
+}
+
+.pf-c-form-control:focus {
+    border-color: #c95724 !important;
+    box-shadow: 0 0 0 0.2rem rgb(201 87 36 / 14%) !important;
+}
+
+/* ---------- 登录按钮 ---------- */
+
+.pf-c-button.pf-m-primary {
+    min-height: 2.75rem;
+    background: #c95724 !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 0.375rem !important;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.pf-c-button.pf-m-primary:hover,
+.pf-c-button.pf-m-primary:focus {
+    background: #a64a21 !important;
+    color: #ffffff !important;
+}
+
+/* ---------- 页脚：替换默认 "Powered by authentik" ---------- */
+
+ak-brand-links {
+    display: none !important;
+}
+
+.pf-c-login__footer {
+    color: #8a97a1 !important;
+    filter: none !important;
+}
+
+.pf-c-login__footer::after {
+    content: "AI Hub 统一身份服务";
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+}
+
+/* ---------- 错误与提示 ---------- */
+
+.pf-c-form__helper-text.pf-m-error,
+.pf-c-form__helper-text.pf-m-error .pf-c-form__helper-text-icon {
+    color: #b8423e !important;
+}
+
+/* ---------- 移动端 ---------- */
+
+@media (max-width: 35rem) {
+    .pf-c-login__header {
+        padding: 1.25rem;
+    }
+}</style>
+        <script src="/static/dist/poly-2026.5.6.js" type="module"></script>
+        
+<script src="/static/dist/flow/FlowInterface-2026.5.6.js" type="module"></script>
+<style data-id="flow-css">
+  :root {
+      --ak-global--background-image: url("http://auth.localhost:8088/static/dist/assets/images/flow_background.jpg");
+  }
+</style>
+
+        
+        <meta name="sentry-trace" content="a746ea7e551f48d68ce26fc24683d4be-bf6d1525a3fa3b6f" />
+        
+        <meta name="baggage" content="" />
+        
+    </head>
+    <body>
+        
+<ak-skip-to-content></ak-skip-to-content>
+<ak-message-container></ak-message-container>
+<ak-drawer id="flow-drawer">
+    <ak-flow-executor
+        slug="default-authentication-flow"
+        class="pf-c-login"
+        data-layout="stacked"
+        loading
+    >
+        
+
+<div class="ak-c-placeholder" id="ak-placeholder" slot="placeholder">
+    <span
+        class="pf-c-spinner"
+        role="progressbar"
+        aria-valuetext="Loading..."
+        >
+        <span class="pf-c-spinner__clipper"></span>
+        <span class="pf-c-spinner__lead-ball"></span>
+        <span class="pf-c-spinner__tail-ball"></span>
+    </span>
+</div>
+
+        
+        <ak-brand-links name="flow-links" slot="footer"></ak-brand-links>
+    </ak-flow-executor>
+    
+    <ak-flow-inspector
+        slot="panel"
+        id="flow-inspector"
+        data-registration="lazy"
+        slug="default-authentication-flow"
+    ></ak-flow-inspector>
+</ak-drawer>
+
+        
+        
+    </body>
+</html>

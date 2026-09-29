@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能体上岗全景报告 · 全权接管的完整流程</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#20263a; --muted:#5d6679; --line:#e6e9f2;
+    --main:#5b6cff; --main-soft:#eef0ff; --main-border:#c9cfff;
+    --tool:#0e9f8a; --tool-soft:#e4f6f2; --tool-border:#bfe6de;
+    --warn:#e8a13a; --warn-soft:#fff4e0; --warn-border:#f6d9a8;
+    --good:#1a9d5a; --bad:#e05252; --violet:#8b5cf6;
+    --shadow:0 2px 10px rgba(32,38,58,.06), 0 8px 28px rgba(32,38,58,.07);
+    --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;line-height:1.7;padding-bottom:80px}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  /* hero */
+  .hero{background:linear-gradient(135deg,#eef1ff 0%,#f4f1ff 45%,#e9faf6 100%);border-bottom:1px solid var(--line);padding:44px 0 36px;margin-bottom:32px}
+  .badge{display:inline-block;font-size:12.5px;letter-spacing:.5px;color:#fff;background:var(--ink);border-radius:999px;padding:3px 12px;margin-bottom:14px}
+  .badge.on{background:var(--good)}
+  .hero h1{font-size:29px;line-height:1.35;font-weight:800}
+  .hero h1 .hlc{color:var(--main)}
+  .hero .sub{margin-top:10px;color:var(--muted);font-size:15.5px;max-width:880px}
+  .hero .meta{margin-top:16px;font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
+  .hero .meta b{color:var(--ink)}
+  /* generic */
+  section{margin:46px 0}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .sec-head .idx{width:26px;height:26px;border-radius:8px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+  .sec-head h2{font-size:21px;font-weight:800}
+  .sec-sub{color:var(--muted);font-size:13.5px;margin:0 0 18px 36px}
+  .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);padding:20px 22px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+  @media(max-width:900px){.grid3,.grid2{grid-template-columns:1fr}}
+  .num-big{font-size:28px;font-weight:900;display:block;margin:4px 0 2px}
+  .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:6px;margin:2px 3px 2px 0;background:#f0f1f6;color:var(--muted)}
+  .pill.ok{background:rgba(26,157,90,.12);color:var(--good)}
+  .pill.main{background:var(--main-soft);color:var(--main)}
+  .pill.tool{background:var(--tool-soft);color:#0b7c6b}
+  .pill.warn{background:var(--warn-soft);color:#a06a10}
+  .pill.bad{background:rgba(224,82,82,.12);color:var(--bad)}
+  .tag{font-size:12px;font-weight:700;letter-spacing:.4px;padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:10px}
+  .tagMain{background:var(--main-soft);color:var(--main);border:1px solid var(--main-border)}
+  .tagTool{background:var(--tool-soft);color:var(--tool);border:1px solid var(--tool-border)}
+  .tagCross{background:#f3edff;color:var(--violet);border:1px solid #ddd0fb}
+  .callout{background:linear-gradient(120deg,#f5f4ff,#fdf9ff);border:1px solid #d9d2f7;border-radius:var(--radius);padding:18px 24px;margin:20px 0;font-size:14.5px;color:#3c3550}
+  .note{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .divider{height:1px;background:var(--line);margin:30px 0}
+  .foot{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  ul.clean{list-style:none}
+  ul.clean li{padding-left:20px;position:relative;font-size:13.8px;color:var(--muted);margin:5px 0}
+  ul.clean li::before{content:"▸";position:absolute;left:2px;color:var(--main)}
+  /* ---- flow overview ---- */
+  .flow{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:8px 0 4px}
+  .fstep{flex:1;min-width:118px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center;position:relative;box-shadow:var(--shadow)}
+  .fstep .fno{width:24px;height:24px;border-radius:8px;background:var(--main);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 6px}
+  .fstep .fname{font-size:13.5px;font-weight:800;line-height:1.3}
+  .fstep .frole{font-size:11px;color:var(--muted);margin-top:3px}
+  .fstep .ftime{font-size:11px;font-weight:700;color:var(--main);margin-top:5px}
+  .fstep.cross .fno{background:var(--violet)}
+  .fstep.tool .fno{background:var(--tool)}
+  .farrow{align-self:center;color:#b8bfd0;font-size:16px;font-weight:900;padding:0 2px;flex:none}
+  .fband{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .fband .fstep{flex:1 1 160px;min-width:150px}
+  .fband .fstep.cross{background:#f8f6ff;border-color:#e3dcf9}
+  /* ---- expert cards ---- */
+  .ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+  @media(max-width:900px){.ex-grid{grid-template-columns:1fr}}
+  .ex{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .ex .ex-head{padding:14px 18px;border-bottom:1px solid #eef0f5;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .ex .ex-avatar{width:34px;height:34px;border-radius:10px;background:var(--main-soft);color:var(--main);font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;flex:none}
+  .ex.cross .ex-avatar{background:#f3edff;color:var(--violet)}
+  .ex .ex-title{flex:1;min-width:140px}
+  .ex .ex-title h4{font-size:15.5px;font-weight:800}
+  .ex .ex-title .ex-role{font-size:12px;color:var(--muted)}
+  .ex .ex-body{padding:14px 18px;flex:1}
+  .ex .ex-body h5{font-size:11.5px;letter-spacing:.5px;color:var(--muted);margin:10px 0 4px;font-weight:800}
+  .ex .ex-body h5:first-child{margin-top:0}
+  .ex .ex-out{border-top:1px dashed #e3e6f0;margin-top:12px;padding-top:10px}
+  .chip{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:6px;margin:2px 2px 0 0;background:var(--tool-soft);color:#0b7c6b;border:1px solid var(--tool-border)}
+  .ex.warnline{border-left:4px solid var(--warn)}
+  .ex.goodline{border-left:4px solid var(--good)}
+  /* timeline table */
+  .table-card{border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  table{width:100%;border-collapse:collapse;background:var(--card);font-size:13.5px}
+  th,td{padding:10px 13px;text-align:left;vertical-align:top;border-bottom:1px solid #eef0f5}
+  th{background:#f7f8fc;font-size:12.5px;font-weight:800;color:#3a4154;white-space:nowrap}
+  td.time{white-space:nowrap;font-weight:800;color:var(--main)}
+  td.who{white-space:nowrap;font-weight:700}
+  td .pill{margin-top:0}
+  tr.done td{background:#fbfefc}
+  /* journey */
+  .journey{position:relative;margin:22px 0 8px;padding-left:26px}
+  .journey::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--main),var(--tool))}
+  .j-step{position:relative;margin-bottom:18px}
+  .j-step .j-dot{position:absolute;left:-26px;top:4px;width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--main);box-sizing:border-box}
+  .j-step.tool .j-dot{border-color:var(--tool)}
+  .j-step.human .j-dot{border-color:var(--warn)}
+  .j-step .j-time{font-size:12px;font-weight:800;color:var(--main)}
+  .j-step.tool .j-time{color:#0b7c6b}
+  .j-step.human .j-time{color:#a06a10}
+  .j-step .j-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:var(--shadow)}
+  .j-step .j-card b{font-size:13.8px}
+  .j-step .j-card p{font-size:13.5px;color:var(--muted);margin-top:3px}
+  /* rail cards */
+  .rail{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+  @media(max-width:900px){.rail{grid-template-columns:1fr 1fr}}
+  @media(max-width:640px){.rail{grid-template-columns:1fr}}
+  .rail .card{padding:16px 18px}
+  .rail .ricon{font-size:22px}
+  .rail h4{font-size:14.5px;margin:6px 0 4px}
+  .rail p{font-size:12.8px;color:var(--muted)}
+  /* verdict */
+  .verdict{background:linear-gradient(120deg,#eef1ff,#f6f4ff 60%,#e9faf6);border:1px solid #d5d9f5;border-radius:var(--radius);padding:22px 26px;display:flex;gap:16px;align-items:flex-start;margin:26px 0}
+  .verdict .vicon{font-size:28px;line-height:1}
+  .verdict h4{font-size:16px;margin-bottom:6px}
+  .verdict p{font-size:14px;color:#4a4a5c}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="wrap">
+    <span class="badge on">智能体全权接管 · L5 上岗运行报告</span>
+    <h1>考证上岗之后：<span class="hlc">9 个智能体</span>如何完整跑通一个工作日</h1>
+    <p class="sub">承接"人机共事 → 目标值达标 → 完全替代"路线：本报告假设全部智能体已通过上岗考核，进入 <b>L5 全权接管</b>。以欠料协同与排产管理主链为例，端到端展示每个智能体做了什么、交了什么、异常时找谁。</p>
+    <div class="meta">
+      <span>项目：<b>基于角色的智能数据协同与排产管理系统</b></span>
+      <span>日期：<b>2026-09-08</b></span>
+      <span>情景日：<b>任意工作日（数据形态以 9/1 欠料快照为例）</b></span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ 00 上岗前提 ============ -->
+  <div class="grid3">
+    <div class="card">
+      <span class="tag tagMain">上岗证书</span>
+      <span class="num-big">8<span style="font-size:14px;color:var(--muted)"> / 8 职能专家</span></span>
+      <p style="font-size:13.5px;color:var(--muted)">逐个通过毕业考核：草稿采纳率 ≥ 90%、分单准确率 ≥ 98%、异常漏报率 ≤ 1%、写回成功率 ≥ 99.9%……</p>
+    </div>
+    <div class="card">
+      <span class="tag tagTool">纪律不变</span>
+      <span class="num-big" style="color:var(--tool)">0<span style="font-size:14px;color:var(--muted)"> 个 AI 自由计算</span></span>
+      <p style="font-size:13.5px;color:var(--muted)">金额、11 行核对、齐套计算、MES 写回仍全部走固化工具（引擎层）。智能体只做判断、协同、解释、催办——即使 L5 也不触碰确定性计算。</p>
+    </div>
+    <div class="card">
+      <span class="tag" style="background:var(--warn-soft);color:#a06a10;border:1px solid var(--warn-border)">人在护栏</span>
+      <span class="num-big" style="color:#a06a10">3<span style="font-size:14px;color:var(--muted)"> 类人工接口保留</span></span>
+      <p style="font-size:13.5px;color:var(--muted)">红灯值班升级、日考核月审计、责任签字（停线级/重大改期）。全权 ≠ 无人，而是人从"操作者"退到"监护人"。</p>
+    </div>
+  </div>
+
+  <!-- ============ 01 流程总览 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">1</span><h2>完整流程总览：谁在什么时候做什么</h2></div>
+    <p class="sec-sub">主链 7 步按序流转 + 2 个横切角色全程在线。数字 = 环节，色点 = 交付物类型。</p>
+
+    <div class="flow">
+      <div class="fstep"><div class="fno">1</div><div class="fname">数据接入</div><div class="frole">数据管家</div><div class="ftime">06:30-07:30</div></div>
+      <div class="farrow">▶</div>
+      <div class="fstep"><div class="fno">2</div><div class="fname">异常核查<br>与门控</div><div class="frole">异常门控专家</div><div class="ftime">07:30-08:30</div></div>
+      <div class="farrow">▶</div>
+      <div class="fstep"><div class="fno">3</div><div class="fname">欠料判定<br>与分发</div><div class="frole">欠料分发专家</div><div class="ftime">08:30-09:00</div></div>
+      <div class="farrow">▶</div>
+      <div class="fstep"><div class="fno">4</div><div class="fname">采购协同<br>（回复采集）</div><div class="frole">采购协同助理 ×8</div><div class="ftime">09:00-12:00</div></div>
+      <div class="farrow">▶</div>
+      <div class="fstep"><div class="fno">5</div><div class="fname">齐套判定<br>与归因</div><div class="frole">齐套分析专家</div><div class="ftime">11:30-13:30</div></div>
+      <div class="farrow">▶</div>
+      <div class="fstep"><div class="fno">6</div><div class="fname">排产建议<br>与改期联动</div><div class="frole">排产建议专家</div><div class="ftime">14:00-15:30</div></div>
+      <div class="farrow">▶</div>
+      <div class="fstep tool"><div class="fno">7</div><div class="fname">MES 写回<br>与校验</div><div class="frole">写回交接专家</div><div class="ftime">16:00-16:40</div></div>
+    </div>
+
+    <div class="fband">
+      <div class="fstep cross"><div class="fno">★</div><div class="fname">总控调度</div><div class="frole">主持人 · 全程</div><div class="ftime">状态机 · 路由 · 升级</div></div>
+      <div class="fstep cross"><div class="fno">◎</div><div class="fname">考核与留痕审计</div><div class="frole">稽核 · 横切</div><div class="ftime">日考核 · 时间线追溯</div></div>
+      <div class="fstep"><div class="fno">8</div><div class="fname">闭环日报</div><div class="frole">总控日终产出</div><div class="ftime">17:30</div></div>
+    </div>
+  </section>
+
+  <!-- ============ 02 每个智能体的工作 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">2</span><h2>每个智能体做了什么（岗位工作单）</h2></div>
+    <p class="sec-sub">上岗条件来自 L2-L4 共事期的真实考核指标；"交出物"是进入下一环节的凭证。</p>
+
+    <div class="ex-grid">
+
+      <!-- 1 数据管家 -->
+      <div class="ex goodline">
+        <div class="ex-head">
+          <div class="ex-avatar">1</div>
+          <div class="ex-title"><h4>数据管家</h4><div class="ex-role">对应角色：物控 · 数据维护</div></div>
+          <span class="pill ok">上岗：识别准确率 ≥98%</span>
+        </div>
+        <div class="ex-body">
+          <h5>今日实际动作</h5>
+          <ul class="clean">
+            <li>轮询接收 3 类源文件：采购欠料日回复 / 回复导入模板 / BOM 变更明细</li>
+            <li>指纹识别文件版本（同名不同日不误并），清洗去重、字段口径校验（料号 / 供应商 / 工单主数据比对）</li>
+            <li>与昨日基线做 diff，圈出新增欠料与已消除项</li>
+          </ul>
+          <h5>异常处置</h5>
+          <p style="font-size:13px;color:var(--bad)">识别失败或口径冲突 → 该文件冻结标记，升级总控；已确认数据不阻塞、照常放行。</p>
+          <div class="ex-out"><h5>交出物</h5><span class="chip">今日欠料基线包（干净数据）</span><span class="chip">新增/消除差异清单</span></div>
+        </div>
+      </div>
+
+      <!-- 2 异常核查与门控 -->
+      <div class="ex goodline">
+        <div class="ex-head">
+          <div class="ex-avatar">2</div>
+          <div class="ex-title"><h4>异常核查与门控</h4><div class="ex-role">对应角色：物控 · 监管</div></div>
+          <span class="pill ok">上岗：异常漏报率 ≤1%</span>
+        </div>
+        <div class="ex-body">
+          <h5>今日实际动作</h5>
+          <ul class="clean">
+            <li>四类异常扫描：回复 OK 但实际仍欠（二次对照）、承诺交期跳票预警、超期未回复、BOM 变更引发的口径漂移</li>
+            <li>执行 11 行日考核核对，逐行比对昨日承诺 vs 今日到料</li>
+            <li>门控判定：绿=放行 / 黄=关注 / 红=冻结，红灯期间下游环节不予放行</li>
+          </ul>
+          <h5>异常处置</h5>
+          <p style="font-size:13px;color:var(--bad)">红灯冻结 → 通知总控召集人工值班确认；晨会前未解锁的项进入升级通道。</p>
+          <div class="ex-out"><h5>交出物</h5><span class="chip">异常清单</span><span class="chip">门控状态（绿/黄/红）</span></div>
+        </div>
+      </div>
+
+      <!-- 3 欠料判定与分发 -->
+      <div class="ex goodline">
+        <div class="ex-head">
+          <div class="ex-avatar">3</div>
+          <div class="ex-title"><h4>欠料判定与分发</h4><div class="ex-role">对应角色：物控 · 计划</div></div>
+          <span class="pill ok">上岗：分单准确率 ≥98%</span>
+        </div>
+        <div class="ex-body">
+          <h5>今日实际动作</h5>
+          <ul class="clean">
+            <li>按来源拆类：欠外采件 / 欠土装自制件，挂不同处理通道</li>
+            <li>按供应商归属映射到 8 位采购员（行级数据分区，只见自己名下）</li>
+            <li>按金额与停线影响排定优先级（高/中/低），附催办话术草稿与截止时间</li>
+          </ul>
+          <h5>异常处置</h5>
+          <p style="font-size:13px;color:var(--bad)">无主供应商 / 新料号无归属 → 挂"待认领"并升级总控，不丢件。</p>
+          <div class="ex-out"><h5>交出物</h5><span class="chip">分单任务包 ×8</span><span class="chip">优先级标签</span><span class="chip">待认领清单</span></div>
+        </div>
+      </div>
+
+      <!-- 4 采购协同助理 -->
+      <div class="ex goodline">
+        <div class="ex-head">
+          <div class="ex-avatar">4</div>
+          <div class="ex-title"><h4>采购协同助理（×8 实例）</h4><div class="ex-role">对应角色：李燕芳 · 于少霞 · 罗萍 等 8 位采购员</div></div>
+          <span class="pill ok">上岗：草稿采纳率 ≥90% · 超期 0 漏催</span>
+        </div>
+        <div class="ex-body">
+          <h5>今日实际动作</h5>
+          <ul class="clean">
+            <li>晨间生成各自待办 + 分级催办话术（一般提醒 / 重点 / 停线紧急），9:00 首轮触达（企微/邮件）</li>
+            <li>接收供应商回复 → 语义解析："周三到""尽快"映射为期望交期；解析不出的人工确认（不瞎猜）</li>
+            <li>与 SRM 历史承诺对账：承诺是否劣于上次？是 → 自动标"跳票预警"并留痕</li>
+          </ul>
+          <h5>异常处置</h5>
+          <p style="font-size:13px;color:var(--bad)">停线级紧急 → 跳过常规队列，直接升级物控值班并抄送采购主管。</p>
+          <div class="ex-out"><h5>交出物</h5><span class="chip">确认回复导入文件（8 份合并版）</span><span class="chip">跳票/改期留痕</span></div>
+        </div>
+      </div>
+
+      <!-- 5 齐套分析 -->
+      <div class="ex goodline">
+        <div class="ex-head">
+          <div class="ex-avatar">5</div>
+          <div class="ex-title"><h4>齐套分析</h4><div class="ex-role">对应角色：计划分析</div></div>
+          <span class="pill ok">上岗：归因解释采纳率 ≥90%</span>
+        </div>
+        <div class="ex-body">
+          <h5>今日实际动作</h5>
+          <ul class="clean">
+            <li>双口径齐套计算：计划口径 vs 实际到料口径，差异即风险面</li>
+            <li>工单三区分类：可排 / 待料（已回复有交期）/ 待回复（交期悬空）</li>
+            <li>缺口归因解释：缺什么料、谁负责、预计何时到、压住哪些工单、有没有替代料</li>
+          </ul>
+          <h5>异常处置</h5>
+          <p style="font-size:13px;color:var(--bad)">齐套率跌破阈值 → 自动附根因分析与两条缓解建议，随单上送。</p>
+          <div class="ex-out"><h5>交出物</h5><span class="chip">齐套分析单</span><span class="chip">缺口归因表</span><span class="chip">三区工单清单</span></div>
+        </div>
+      </div>
+
+      <!-- 6 排产建议 -->
+      <div class="ex goodline">
+        <div class="ex-head">
+          <div class="ex-avatar">6</div>
+          <div class="ex-title"><h4>排产建议</h4><div class="ex-role">对应角色：组装计划员</div></div>
+          <span class="pill ok">上岗：排产方案采纳率 ≥85%</span>
+        </div>
+        <div class="ex-body">
+          <h5>今日实际动作</h5>
+          <ul class="clean">
+            <li>取齐套日 × 线体产能 × 在手工单，推导 3 档候选排产方案</li>
+            <li>改期联动：某料延期 → 受影响工单自动顺延并刷新整线负荷，输出前后对比</li>
+            <li>常规单按既定授权自动定稿；重大改期（跨线/跨周）留人工确认口</li>
+          </ul>
+          <h5>异常处置</h5>
+          <p style="font-size:13px;color:var(--bad)">产能冲突且无可排窗口 → 方案对比 + 升级人工定夺，不静默降级排期。</p>
+          <div class="ex-out"><h5>交出物</h5><span class="chip">排产建议单（含改期影响说明）</span><span class="chip">负荷对比</span></div>
+        </div>
+      </div>
+
+      <!-- 7 MES 写回交接 -->
+      <div class="ex goodline">
+        <div class="ex-head">
+          <div class="ex-avatar">7</div>
+          <div class="ex-title"><h4>MES 写回交接</h4><div class="ex-role">对应角色：物控 / IT（工具型专家）</div></div>
+          <span class="pill ok">上岗：写入成功率 ≥99.9%</span>
+        </div>
+        <div class="ex-body">
+          <h5>今日实际动作</h5>
+          <ul class="clean">
+            <li>把定稿排产建议生成 MES 可读交接文件（或走接口直写）</li>
+            <li>逐条回读校验：工单号 / 料号 / 数量 / 日期四要素比对，写一条验一条</li>
+            <li>失败自动重试 3 次后熔断，生成差异报告——<b>不静默失败</b></li>
+          </ul>
+          <h5>异常处置</h5>
+          <p style="font-size:13px;color:var(--bad)">熔断 → 转人工导入兜底通道（保留 Excel 导入老路），同时告警 IT 值班。</p>
+          <div class="ex-out"><h5>交出物</h5><span class="chip">写回完成回执</span><span class="chip">校验日志</span><span class="chip">差异报告</span></div>
+        </div>
+      </div>
+
+      <!-- 8 考核与留痕审计 -->
+      <div class="ex cross">
+        <div class="ex-head">
+          <div class="ex-avatar">◎</div>
+          <div class="ex-title"><h4>考核与留痕审计（横切）</h4><div class="ex-role">对应角色：管理员 / 稽核</div></div>
+          <span class="pill ok">上岗：留痕完整率 100%</span>
+        </div>
+        <div class="ex-body">
+          <h5>今日实际动作</h5>
+          <ul class="clean">
+            <li>11 行日考核逐行核对 → 红 / 黄 / 绿达标色，责任到采购员、计划员</li>
+            <li>全链路操作时间线留痕：谁(哪个智能体或人)在什么时刻改了什么、依据什么</li>
+            <li>跳票 / 改期 / 驳回全部可追溯，生成日考核单与周趋势</li>
+          </ul>
+          <h5>异常处置</h5>
+          <p style="font-size:13px;color:var(--bad)">触碰红线（如超期漏催、写回熔断未告警）→ 自动生成稽核工单，抄送管理员。</p>
+          <div class="ex-out"><h5>交出物</h5><span class="chip">11 行日考核单</span><span class="chip">操作时间线</span><span class="chip">稽核工单</span></div>
+        </div>
+      </div>
+
+      <!-- 9 总控调度 -->
+      <div class="ex cross">
+        <div class="ex-head">
+          <div class="ex-avatar">★</div>
+          <div class="ex-title"><h4>总控调度（主持人）</h4><div class="ex-role">对应角色：物控工作台 · 全流程门控</div></div>
+          <span class="pill ok">上岗：流程无错率 ≥99.5%</span>
+        </div>
+        <div class="ex-body">
+          <h5>今日实际动作</h5>
+          <ul class="clean">
+            <li>维护端到端状态机：接入→核查→分发→回复→齐套→排产→写回→考核，逐环节解锁放行</li>
+            <li>任务路由与超时提醒：哪个环节卡住 >30 分钟自动升级，红灯召集值班人</li>
+            <li>跨专家升级决策：停线级、金额超限、责任争议——按预设路由表找人，不自己拍板</li>
+          </ul>
+          <h5>异常处置</h5>
+          <p style="font-size:13px;color:var(--bad)">流程卡点超时或门控红灯 → 生成升级单 + 通知值班人，15 分钟内响应。</p>
+          <div class="ex-out"><h5>交出物</h5><span class="chip">今日闭环日报（17:30）</span><span class="chip">升级单</span><span class="chip">状态机日志</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 协同时间线 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">3</span><h2>一个工作日的协同时间线</h2></div>
+    <p class="sec-sub">主链自动流转为主，人工只在红黄节点出现。整日零手工台账、零重复录单。</p>
+
+    <div class="table-card">
+      <table>
+        <tr><th style="width:92px">时段</th><th style="width:150px">主导智能体</th><th>动作与产生物</th></tr>
+        <tr><td class="time">06:30</td><td class="who"><span class="pill main">数据管家</span></td><td>接收 3 类源文件，指纹识别、清洗、口径校验 → 今日欠料基线包</td></tr>
+        <tr><td class="time">07:30</td><td class="who"><span class="pill main">异常门控</span></td><td>四类异常扫描 + 11 行核对 → 异常清单；绿/黄/红门控状态（红灯冻结下游）</td></tr>
+        <tr><td class="time">08:30</td><td class="who"><span class="pill main">欠料分发</span></td><td>拆欠外采/欠土装，按供应商归属分单 → 任务包 ×8 + 待认领清单</td></tr>
+        <tr><td class="time">09:00</td><td class="who"><span class="pill main">采购协同 ×8</span></td><td>各实例推送待办与催办话术；供应商陆续回复，语义解析 + SRM 对账</td></tr>
+        <tr><td class="time">10:20</td><td class="who"><span class="pill warn">人工值班</span></td><td>仅介入：语义解析不出的 2 条回复（"尽快"无日期）人工确认 → 回填</td></tr>
+        <tr><td class="time">11:30</td><td class="who"><span class="pill main">齐套分析</span></td><td>双口径齐套计算 + 三区分类 + 缺口归因 → 齐套分析单（已按上午回复刷新）</td></tr>
+        <tr><td class="time">12:30</td><td class="who"><span class="pill main">采购协同 ×8</span></td><td>午间二次催办未回复项；全部回复合并生成确认回复导入文件</td></tr>
+        <tr><td class="time">14:00</td><td class="who"><span class="pill main">排产建议</span></td><td>齐套日 × 产能 → 3 档候选方案；改期联动刷新 → 排产建议单</td></tr>
+        <tr><td class="time">15:20</td><td class="who"><span class="pill main">排产建议</span></td><td>常规单自动定稿；1 单跨周改期按授权转人工确认（值班 5 分钟批复）</td></tr>
+        <tr><td class="time">16:00</td><td class="who"><span class="pill tool">写回交接</span></td><td>定稿写回 MES，逐条回读校验 → 回执 + 校验日志（0 失败）</td></tr>
+        <tr><td class="time">17:00</td><td class="who"><span class="pill" style="background:#f3edff;color:var(--violet)">考核审计</span></td><td>11 行日考核逐行核对 → 达标色日考核单 + 操作时间线归档</td></tr>
+        <tr><td class="time">17:30</td><td class="who"><span class="pill" style="background:#f3edff;color:var(--violet)">总控调度</span></td><td>汇总全天 → 《今日闭环日报》：欠料覆盖 / 回复率 / 齐套率 / 可排工单 / 写回结果</td></tr>
+      </table>
+    </div>
+    <div class="note">※ 时间点为示意节奏；黄/红节点（人工介入）全天预计 ≤3 处，且全部带上下文摘要，值班人 5-15 分钟可处理完。</div>
+  </section>
+
+  <!-- ============ 04 一件欠料的旅程 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">4</span><h2>跟随一件欠料走完全程</h2></div>
+    <p class="sec-sub">示例走查（数据形态演示）：外采件从"进台账"到"写回 MES"的 7 个镜头。绿点=智能体自治，琥珀点=人工接口。</p>
+
+    <div class="journey">
+      <div class="j-step">
+        <div class="j-dot"></div>
+        <div class="j-card"><span class="j-time">07:10 · 数据管家</span>
+          <p><b>【示例】外采件 A（供应商广东XX五金）欠 120 件</b>进入今日基线包，比对昨日基线：昨日欠 120、今日仍欠 120，无新增、无消除 → 转核查。</p>
+        </div>
+      </div>
+      <div class="j-step">
+        <div class="j-dot"></div>
+        <div class="j-card"><span class="j-time">08:20 · 异常门控</span>
+          <p>扫描发现：昨日回复"今日到 120"，实际到料 0 → <b>回复 OK 但实际仍欠</b>，命中异常规则 ①；门控标黄（不冻结，但要求今日必须给出新承诺）。</p>
+        </div>
+      </div>
+      <div class="j-step">
+        <div class="j-dot"></div>
+        <div class="j-card"><span class="j-time">08:50 · 欠料分发</span>
+          <p>按供应商归属分给采购员 <b>李燕芳</b>的任务包；金额影响线体 L2，标 <b>高优先级</b>，附话术草稿："请今日确认 A 到料承诺，L2 线体等待中"。</p>
+        </div>
+      </div>
+      <div class="j-step">
+        <div class="j-dot"></div>
+        <div class="j-card"><span class="j-time">10:20 · 采购协同助理</span>
+          <p>供应商回复"<b>下周三到货</b>" → 语义解析映射 2026-09-09；SRM 对账：该供应商近 3 次承诺兑现率 80% → 标记"常规置信"，回填导入模板。李燕芳确认，无需改稿。</p>
+        </div>
+      </div>
+      <div class="j-step">
+        <div class="j-dot"></div>
+        <div class="j-card"><span class="j-time">11:45 · 齐套分析</span>
+          <p>刷新后：件 A 所在工单 W 由"待回复"转入<b>待料（交期 9/9）</b>；归因解释输出："W 缺 1 料（A），9/9 到料，9/10 可齐套，压住 L2 产能 2 天"。</p>
+        </div>
+      </div>
+      <div class="j-step">
+        <div class="j-dot"></div>
+        <div class="j-card"><span class="j-time">14:30 · 排产建议</span>
+          <p>原 9/7 上线 W 因 A 延期 → 生成 3 档候选：① 9/10 原线排入（负荷 +8%）；② 9/11 与 X 工单拼线；③ 拆分 W 部分投产。常规授权内自动推荐 ①，跨线改动无 → 自动定稿。</p>
+        </div>
+      </div>
+      <div class="j-step tool">
+        <div class="j-dot"></div>
+        <div class="j-card"><span class="j-time">16:05 · MES 写回交接</span>
+          <p>工单 W 新排期（9/10，L2）写回 MES → 回读校验四要素通过 → 回执归档。此件从进台账到写回，<b>人工只做了 0 次录单</b>（李燕芳仅确认回复）。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout">这趟旅程说明 L5 的本质：<b>每个智能体都只做自己擅长且被考核过的事</b>——识别、扫描、分单、话术、解析、归因、推导、写回，环环有人（机）负责、件件留痕可溯；而"回复语义拿不准""跨周改期"这类高责任动作，值班人始终在场。</div>
+  </section>
+
+  <!-- ============ 05 护栏 ============ -->
+  <section>
+    <div class="sec-head"><span class="idx">5</span><h2>全权 ≠ 无人：三类护栏保留</h2></div>
+    <p class="sec-sub">把"完全替代"理解为人从操作岗退到监护岗——这是 L5 能长期稳定运行的前提。</p>
+
+    <div class="rail">
+      <div class="card">
+        <div class="ricon">🟥</div>
+        <h4>红灯值班升级</h4>
+        <p>门控红灯、停线级紧急、写回熔断 → 15 分钟响应。值班人（物控/IT 轮值）只处理带上下文摘要的升级单，不做日常操作。</p>
+      </div>
+      <div class="card">
+        <div class="ricon">🛡️</div>
+        <h4>责任签字口</h4>
+        <p>跨周/跨线改期、金额超限、供应商争议——AI 给方案与理由，<b>人签字定责</b>。涉及钱与合同的动作 AI 永不代签。</p>
+      </div>
+      <div class="card">
+        <div class="ricon">📊</div>
+        <h4>日考核 + 月审计</h4>
+        <p>11 行日考核红黄绿达标；操作时间线全量留痕，月审按稽核工单抽检。AI 的每个动作都可回放"为什么这么做"。</p>
+      </div>
+      <div class="card">
+        <div class="ricon">⏪</div>
+        <h4>一键回退</h4>
+        <p>任一专家可随时从 L5 降级 L4/L3/L2（回到"建议-人定稿"）。语义库、规则配置、考核指标全部保留，重训成本为零。</p>
+      </div>
+    </div>
+
+    <div class="rail">
+      <div class="card">
+        <div class="ricon">🧠</div>
+        <h4>特殊语义库仍由人维护</h4>
+        <p>"周三到"映射、VIP 插单、可救可不救——这些判断基准存放在<b>人可编辑的配置库</b>，AI 消费并提议更新，但最终增删由人确认。</p>
+      </div>
+      <div class="card">
+        <div class="ricon">⚙️</div>
+        <h4>引擎层零 AI 触碰</h4>
+        <p>金额计算、11 行核对、齐套计算、MES 写回永远在固化工具内执行，智能体只有"触发权"没有"计算权"。</p>
+      </div>
+      <div class="card">
+        <div class="ricon">📦</div>
+        <h4>离线降级通道</h4>
+        <p>MES 接口不可用时保留 Excel 导入老路；智能体全停时系统退化为"软件模式"，日常业务不中断。</p>
+      </div>
+      <div class="card">
+        <div class="ricon">🗓️</div>
+        <h4>上岗复审</h4>
+        <p>每季度按真实运行数据复审上岗指标（采纳率/漏报率/回退次数），连续不达标即降级重训——证书不是永久的。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 06 收束 ============ -->
+  <div class="verdict">
+    <div class="vicon">🧭</div>
+    <div>
+      <h4>一句话总结</h4>
+      <p>L5 全权接管不是"9 个 AI 替掉所有人"，而是<b>确定性交给引擎、常规判断交给 8 个持证专家、流程编排交给总控、高风险动作永远留给人</b>——全流程自治闭环，人在护栏上按灯行事。下一份材料可基于此流程，把 9 个智能体的"上岗考核题库与指标定义"展开成可执行清单。</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div><b>智能体上岗全景报告</b> · L5 全权接管流程版</div>
+    <div>生成：WorkBuddy · 2026-09-08 ｜ 依据：09-03 会议纪要 ×4、8+1 智能体架构、软件先行/智能体先行对比报告结论</div>
+  </div>
+
+</div>
+</body>
+</html>

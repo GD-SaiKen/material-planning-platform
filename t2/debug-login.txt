@@ -1,0 +1,37 @@
+﻿node.exe : npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help
+ npmrc` for supported config options.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...config options.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm warn Unknown user config "\Program Files\nodejs\node_cache" (prefixC:\Program Files\nodejs\node_cache). This will s
+top working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "\Program Files\nodejs\node_global" (prefixC:\Program Files\nodejs\node_global). This will
+ stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\23234\local-code\missing-materials-for-full-set\t2\scripts\d
+ebug-login-page.ts' imported from C:\Users\23234\local-code\missing-materials-for-full-set\t2\
+    at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    at moduleResolve (node:internal/modules/esm/resolve:865:10)
+    at defaultResolve (node:internal/modules/esm/resolve:991:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:719:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:736:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///C:/Users/23234/local-code/missing-materials-for-full-set/t2/node_modules/tsx/dist/regis
+ter-SoqaU4rg.mjs:2:10932)
+    at resolveDirectorySync (file:///C:/Users/23234/local-code/missing-materials-for-full-set/t2/node_modules/tsx/dist/
+register-SoqaU4rg.mjs:2:12238)
+    at resolveTsPathsSync (file:///C:/Users/23234/local-code/missing-materials-for-full-set/t2/node_modules/tsx/dist/re
+gister-SoqaU4rg.mjs:2:13445)
+    at resolve (file:///C:/Users/23234/local-code/missing-materials-for-full-set/t2/node_modules/tsx/dist/register-Soqa
+U4rg.mjs:2:15991) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///C:/Users/23234/local-code/missing-materials-for-full-set/t2/scripts/debug-login-page.ts'
+}
+
+Node.js v24.14.1

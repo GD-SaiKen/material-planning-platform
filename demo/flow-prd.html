@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>流程梳理与 PRD 基线 v0.3 · 数据导入与生产排产流程（3-3 本期核心）</title>
+<style>
+  :root{--primary:#2563eb;--primary-d:#1e40af;--primary-soft:#eff6ff;--line-soft:#bfdbfe;
+    --danger:#dc2626;--danger-soft:#fef2f2;--warn:#d97706;--warn-soft:#fffbeb;
+    --ok:#059669;--ok-soft:#ecfdf5;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--line:#e2e8f0;
+    --bg:#f1f5f9;--card:#fff;--r:12px;--shadow:0 1px 3px rgba(15,23,42,.06),0 4px 16px rgba(15,23,42,.06);
+    --purple:#7c3aed;--purple-soft:#f5f3ff;}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:"PingFang SC","Microsoft YaHei",-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.65}
+  header{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;padding:26px 30px}
+  header .tag{display:inline-block;background:rgba(255,255,255,.14);border-radius:999px;padding:2px 12px;font-size:11.5px;letter-spacing:1px;margin-bottom:10px}
+  header h1{font-size:22px;font-weight:700;letter-spacing:.5px}
+  header p{font-size:13px;color:#cbd5e1;margin-top:6px;max-width:1000px}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 24px 90px}
+  .sec{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 24px;margin-bottom:20px}
+  .sec>h2{font-size:17px;display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .sec>h2 .no{background:var(--primary);color:#fff;font-size:12.5px;border-radius:8px;min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:600}
+  .sec>.sub{font-size:12.5px;color:var(--ink2);margin-bottom:16px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:14px 0 4px}
+  .kpi{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 18px;border-left:3px solid var(--primary);margin-bottom:16px}
+  .kpi.kg{border-color:var(--ok)}.kpi.ka{border-color:var(--warn)}.kpi.kp{border-color:var(--purple)}
+  .kpi .l{font-size:12px;color:var(--ink2)}.kpi .v{font-size:22px;font-weight:800;margin:2px 0}
+  .kpi .s{font-size:11.5px;color:var(--ink3)}
+  .pill{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+  .pill.b{background:var(--primary-soft);color:var(--primary)}
+  .pill.r{background:var(--danger-soft);color:var(--danger)}.pill.a{background:var(--warn-soft);color:var(--warn)}
+  .pill.g{background:var(--ok-soft);color:var(--ok)}.pill.p{background:var(--purple-soft);color:var(--purple)}
+  .pill.gray{background:#f1f5f9;color:var(--ink2)}
+  table{width:100%;border-collapse:collapse;font-size:12.8px}
+  th{text-align:left;padding:7px 10px;border-bottom:2px solid var(--line);color:var(--ink2);font-size:12px;background:#f8fafc;white-space:nowrap}
+  td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  td b{color:var(--ink)}
+  .num{font-variant-numeric:tabular-nums}
+  .hint{color:var(--ink3);font-size:11.5px}
+  .mt{margin-top:14px}.mb{margin-bottom:10px}
+  .flowx{overflow-x:auto;padding-bottom:8px}
+  .lanes{display:flex;gap:10px;min-width:1000px}
+  .lane{flex:1;min-width:186px}
+  .lane-h{font-size:12px;font-weight:600;color:var(--ink2);background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:5px 8px;margin-bottom:6px;text-align:center}
+  .lane-h i{display:block;font-style:normal;font-weight:400;color:var(--ink3);font-size:10.5px;margin-top:1px}
+  .st{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px 8px;margin-bottom:12px;cursor:pointer;transition:.15s;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .st:hover{box-shadow:var(--shadow);border-color:var(--line-soft)}
+  .st::after{content:"";position:absolute;top:50%;right:-10px;width:10px;height:1.5px;background:var(--line-soft)}
+  .lane:last-child .st::after,.st.noarr::after{display:none}
+  .st .n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-size:11px;font-weight:700;color:#fff;margin-right:6px}
+  .st .t{font-size:13px;font-weight:600}
+  .st .d{font-size:11.5px;color:var(--ink2);margin-top:3px;line-height:1.5}
+  .st .f{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+  .st.auto{border-left:3px solid var(--ok)}.st.human{border-left:3px solid var(--warn)}.st.risk{border-left:3px solid var(--danger)}.st.sys{border-left:3px solid var(--primary)}
+  .st.entry{border-left:3px solid var(--purple);background:var(--purple-soft)}
+  .st.core{border-left:3px solid var(--primary);background:var(--primary-soft)}
+  .st.open .det{display:block}
+  .det{display:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 9px;margin-top:7px;font-size:11.8px;color:var(--ink2)}
+  .det b{color:var(--ink)}
+  .det .sub{font-size:11.3px;color:var(--ink2);margin:4px 0 2px;display:flex;gap:6px;align-items:baseline}
+  .det .sub b{color:var(--purple);min-width:78px;display:inline-block}
+  .lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.8px;color:var(--ink2);margin:6px 0 2px}
+  .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .cards .cd{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 13px}
+  .cd h4{font-size:13px;display:flex;align-items:center;gap:7px;margin-bottom:6px}
+  .cd ul{margin-left:16px;font-size:12.2px;color:var(--ink2)}
+  .cd li{margin-bottom:3px}
+  .cd b{color:var(--ink)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:980px){.kpis{grid-template-columns:1fr 1fr}.cards{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+  .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .toc a{text-decoration:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:12px;color:var(--ink2)}
+  .toc a:hover{color:var(--primary);border-color:var(--primary)}
+  .P0{color:#fff;background:var(--danger);border-radius:5px;padding:0 6px;font-size:11px;font-weight:700}
+  .P1{color:#fff;background:var(--warn);border-radius:5px;padding:0 6px;font-size:11px;font-weight:700}
+  .P2{color:var(--ink2);background:#e2e8f0;border-radius:5px;padding:0 6px;font-size:11px;font-weight:700}
+  .gap{background:#fff8f0;border:1px solid #fed7aa;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12.3px}
+  .gap b{color:#c2410c}
+  .qa{background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+  .qa b{color:#0369a1}
+  .corenote{font-size:12px;color:var(--primary-d);background:var(--primary-soft);border:1.5px dashed var(--line-soft);border-radius:10px;padding:8px 12px;margin-top:12px}
+  .entryrow{background:var(--purple-soft)}
+  footer{color:var(--ink3);font-size:11.5px;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <span class="tag">流程梳理 · PRD 基线 · v0.3（本期范围 · 3-3 核心）</span>
+  <h1>数据导入与生产排产流程优化 — 端到端主干与 PRD 基线</h1>
+  <p>本文档按 09-03《会议纪要结构化与系统功能设计》方法整理，并经《数据导入与生产排产流程优化》纪要（15:57）<b>范围定稿</b>：主干 = <b>数据源输入 → ⑥ 欠料判定与分发 → ⑦ 采购回复 → ⑧ 齐套判定 → ⑨ 组装排产</b>，其中 ⑥–⑧（联动 ⑨）即本期核心子流程 <b>3-3 欠料 → 采购回复 → 齐套</b>。材料来源：09-03 齐套管理纪要（09:38）、结构化方法纪要（15:18）、范围定稿纪要（15:57）。</p>
+  <div class="toc">
+    <a href="#s0">本期范围</a><a href="#s1">① 端到端主干</a><a href="#s2">② 环节字典</a>
+    <a href="#s3">③ 核心子流程 3-3</a><a href="#s4">④ 数据资产</a><a href="#s5">⑤ 结构化 PRD</a>
+    <a href="#s6">⑥ 原型差异清单</a><a href="#s7">⑦ 待拍板事项</a>
+  </div>
+</header>
+<div class="wrap">
+
+<!-- ============ 顶部 KPI ============ -->
+<div class="kpis">
+  <div class="kpi"><div class="l">本期系统范围</div><div class="v" style="font-size:17px">3-3 欠料→回复→齐套</div><div class="s">数据源输入（统一入口）→ ⑥ 欠料判定与分发 → ⑦ 采购回复 → ⑧ 齐套判定 → ⑨ 组装排产联动</div></div>
+  <div class="kpi kg"><div class="l">精简后主干</div><div class="v" style="font-size:17px">输入 → ⑥ → ⑦ → ⑧ → ⑨</div><div class="s">原 ①–⑤ 合并为一步「数据源输入」，作为本期系统入口边界</div></div>
+  <div class="kpi ka"><div class="l">核心目标</div><div class="v">齐套率 90%<span class="hint" style="font-size:12px">（现 50–80%）</span></div><div class="s">采购改期 100% 留痕、晚于上线自动预警；回复 → 齐套 → 排产联动刷新</div></div>
+  <div class="kpi kp"><div class="l">交付节奏（建议）</div><div class="v" style="font-size:15px">评审 3-3 → 改原型</div><div class="s">本文档 v0.3 = 基线；评审通过后按 S5 重构 prototype.html 为 3-3 工作台 + 流程地图</div></div>
+</div>
+
+<!-- ============ S0 本期范围 ============ -->
+<div class="sec" id="s0">
+  <h2><span class="no">0</span>本期范围界定（v0.3 基线）</h2>
+  <div class="sub">系统覆盖从「数据源输入」到「组装排产联动」的计划域闭环，交付以 3-3 为核心。各环节均为本期实现对象，编号即主干顺序。</div>
+  <div class="flowx"><table style="min-width:900px">
+    <tr><th>环节</th><th>角色</th><th>本期做什么</th><th>交付/验收要点</th></tr>
+    <tr class="entryrow"><td><b>数据源输入</b><span class="hint">（统一入口）</span></td><td>计划部 / 业务</td><td>承载 ERP 既有数据链；图形线料表 / 分线料表结构化录入 + 预览核对</td><td>录入后可预览核对再确认；口径与判定规则先明确后进入 ⑥</td></tr>
+    <tr><td><b>⑥ 欠料判定与分发</b></td><td>计划员</td><td>从组装欠料明细判定欠土装 / 欠外采 → 按采购员拆分分发</td><td>自动归类、减少人为判定；采购员只看到自己负责的缺料</td></tr>
+    <tr><td><b>⑦ 采购回复提料时间</b></td><td>采购 / 供应商</td><td>统一在线回复最迟可提料时间；改期自动留痕；晚于上线自动预警</td><td>每次回复记录 谁/何时/从哪天改到哪天；跳票预警联动排产</td></tr>
+    <tr><td><b>⑧ 齐套判定</b></td><td>计划员</td><td>账面 / 实际双口径核对子件齐套，暴露真实缺口</td><td>双口径切换；缺料分类；点工单可展开到明细行复核</td></tr>
+    <tr><td><b>⑨ 组装排产</b></td><td>计划员</td><td>按最新回复与齐套结果安排备料 / 投产 / 跟进入库</td><td>改期即时刷新排产视图（远期自动导入 MISS）</td></tr>
+  </table></div>
+  <div class="corenote">🟦 <b>本期实现核心：子流程 3-3</b>（⑥ 欠料判定与分发 → ⑦ 采购回复 → ⑧ 齐套判定），⑨ 组装排产作为 3-3 的输出联动视图纳入闭环；数据源输入为 3-3 的统一入口。</div>
+</div>
+
+<!-- ============ S1 端到端主干 ============ -->
+<div class="sec" id="s1">
+  <h2><span class="no">1</span>端到端主干流程图（数据源输入 → ⑥ → ⑦ → ⑧ → ⑨）</h2>
+  <div class="sub">①–⑤ 合并为入口一步；⑥–⑧ 蓝色为子流程 3-3（本期核心）。点击卡片展开细节。</div>
+  <div class="lg">
+    <span><i style="background:var(--purple)"></i>数据源输入（统一入口）</span>
+    <span><i style="background:var(--primary)"></i>3-3 本期核心（⑥–⑧）</span>
+    <span><i style="background:var(--ok)"></i>输出联动（⑨）</span>
+    <span><i style="background:var(--warn)"></i>人工干预点</span>
+  </div>
+  <div class="flowx"><div class="lanes">
+
+    <div class="lane">
+      <div class="lane-h">数据源输入<i>统一入口 · ①–⑤ 合并</i></div>
+      <div class="st entry"><span class="n" style="background:#7c3aed">①–⑤</span><span class="t">数据源输入</span>
+        <div class="f"><span class="pill p">系统入口</span><span class="pill gray">业务 / 计划部</span></div>
+        <div class="det">
+          <div class="sub"><b>ERP 既有</b>订单分类（正式/自建/扣减）· 建工单（成品/包材/组合品，双系统）· 建单即关单防需求重复 · 每日 17:30 取数输出需求预算与欠料 · 解锁/去冻结。以上机制沿用 ERP 现状，本期不涉及系统内改造。</div>
+          <div style="border-top:1px dashed var(--line);margin:6px 0 4px"></div>
+          <div class="sub"><b>本期新增</b>图形线料表 / 分线料表结构化录入 + <b>预览核对</b>界面；口径前置：先明确口径与判定规则，确认后才进入 ⑥ 欠料判定。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lane"><div class="lane-h">计划部 · 欠料分析<i>⑥ · 3-3 起点</i></div>
+      <div class="st core"><span class="n" style="background:#2563eb">6</span><span class="t">欠料判定与分发</span>
+        <div class="d">从组装欠料明细判定：欠土装（自制路径）vs 欠外采（采购负责）→ 按采购员拆分</div>
+        <div class="f"><span class="pill b">3-3 核心</span><span class="pill a">人为判定待自动化</span></div>
+        <div class="det"><b>现状：</b>"欠土装/欠外采"靠人判断；外采汇总需按采购员拆分。<br><b>数据失真三来源：</b>① 代检未入库 ② 线下直接取料 ③ ERP 账务滞后数小时（账面 800 套 vs 实际可用上万套）。<br><b>本期做：</b>欠料按土装/外采自动归类，并按真实采购员分发。</div>
+      </div>
+    </div>
+
+    <div class="lane"><div class="lane-h">采购 / 供应商<i>⑦ · 3-3 改造核心</i></div>
+      <div class="st core risk"><span class="n" style="background:#2563eb">7</span><span class="t">采购回复提料时间</span>
+        <div class="d">各采购员回复最迟可提料时间；改期必须留痕、晚于上线必须预警</div>
+        <div class="f"><span class="pill b">3-3 核心</span><span class="pill r">Excel → 平台</span></div>
+        <div class="det"><b>现状痛点：</b>个人 Excel 分散、无版本；9/3 承诺 → 9/5 → 9/15 跳票无痕；组装计划依赖最新回复，临时改期即现场异常。<br><b>本期做（决议②）：</b>统一在线回复入口；每次修改自动记录"谁/何时/从哪天改到哪天"；承诺时间晚于上线日自动跳票预警并联动排产。</div>
+      </div>
+    </div>
+
+    <div class="lane"><div class="lane-h">计划部 · 齐套<i>⑧ · 3-3 终点</i></div>
+      <div class="st core"><span class="n" style="background:#2563eb">8</span><span class="t">齐套判定</span>
+        <div class="d">按工单核对子件齐套；账面口径 + 实际口径（补代检/线下可取/在途）</div>
+        <div class="f"><span class="pill b">3-3 核心</span><span class="pill gray">目标 90%（现 50–80%）</span></div>
+        <div class="det"><b>现状：</b>EVA 起泡棉账面 800 → 实际 10,300 类失真普遍。<br><b>本期做：</b>双口径切换看板；缺料分类（土装/外采/待检/在途）；点工单可展开到明细行复核。</div>
+      </div>
+    </div>
+
+    <div class="lane"><div class="lane-h">计划部 · 排产联动<i>⑨ · 3-3 输出</i></div>
+      <div class="st auto"><span class="n" style="background:#059669">9</span><span class="t">组装排产</span>
+        <div class="d">按最新回复与齐套结果安排备料、投产、跟进入库（远期：自动导入 MISS）</div>
+        <div class="f"><span class="pill g">输出联动</span><span class="pill gray">依赖前置环节</span></div>
+        <div class="det"><b>联动：</b>采购改期即时影响排产 → 预警联动、计划视图刷新。本期排产依据 = 最新采购回复 + 齐套口径结果。</div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="corenote">🟦 <b>闭环验收点：</b>一次数据源输入 → 欠料自动归类分发 → 采购在线回复（留痕）→ 齐套双口径判定 → 排产联动刷新，任一改期动作全链可追溯、可预警。</div>
+
+  <div class="mt"><b style="font-size:13px">支撑 3-3 的关键机制</b></div>
+  <div class="cards mt">
+    <div class="cd"><h4 style="color:var(--purple)">数据口径治理（⑧ 的数据底座）</h4>
+      <p style="font-size:12px;color:var(--ink2)">ERP 账面 ≠ 可用量：代检未入库、线下取料、账务滞后需人工补充状态 → 双口径看板是排产可信的前提。口径补充数据由业务维护，维护职责待拍板（S7 Q5）。</p>
+    </div>
+    <div class="cd"><h4 style="color:var(--ok)">In-box 四源聚合（数据源输入侧提速）</h4>
+      <p style="font-size:12px;color:var(--ink2)">欠料表 + 图印欠料表 + 旗号图印 + 中医产品表 → 自动脚本填总表。只加快"数据源输入"侧收集、不改变工作量本质，验证通过先推广（黄丽红牵头）。</p>
+    </div>
+    <div class="cd"><h4 style="color:var(--warn)">Excel → 平台过渡</h4>
+      <p style="font-size:12px;color:var(--ink2)">采购回复从个人 Excel 迁移到统一入口；界面保留筛选习惯（Excel 式视图），迁移期允许双轨对照，回复以平台版本为准。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ S2 环节字典 ============ -->
+<div class="sec" id="s2">
+  <h2><span class="no">2</span>环节字典（输入 → 动作 → 输出 → 载体）</h2>
+  <div class="sub">用于后续原型每个页面/字段的出处溯源。编号与 S1 图一致。</div>
+  <div class="flowx"><table style="min-width:1040px">
+    <tr><th>#</th><th>环节</th><th>角色</th><th>输入</th><th>关键动作 / 规则</th><th>输出</th><th>载体</th></tr>
+    <tr class="entryrow"><td>①–⑤</td><td><b>数据源输入</b>（订单分类 / 建工单 / 关自建单 / 每日取数 / 解锁去冻）</td><td>业务 / 计划部</td><td>订单、BOM、工单状态、取数结果、图形/分线料表</td><td>既有机制沿用 ERP；本期补<b>结构化表单 + 预览核对</b>；口径前置</td><td>可进入 ⑥ 的欠料数据集合</td><td>ERP + 报表 + <b>录入预览页</b></td></tr>
+    <tr><td>6</td><td><b>欠料判定与分发</b></td><td>计划员</td><td>组装欠料明细、外采汇总、数据源输入结果</td><td>自动分欠土装/欠外采；按真实采购员拆分</td><td>各采购缺料清单</td><td>报表（本期入系统）</td></tr>
+    <tr><td>7</td><td><b>采购回复</b></td><td>采购员</td><td>缺料清单</td><td>在线回复最迟可提料时间；改期自动留痕；晚于上线预警</td><td>提料时间承诺（带版本轨迹）</td><td><b>个人 Excel → 统一平台</b></td></tr>
+    <tr><td>8</td><td><b>齐套判定</b></td><td>计划员</td><td>欠料、回复、口径补充</td><td>账面 + 实际口径核对；目标 90%（现 50–80%）</td><td>齐套率 + 欠料清单</td><td>报表 + 双口径看板</td></tr>
+    <tr><td>9</td><td><b>组装排产</b></td><td>计划员</td><td>齐套结果 + 车间产能</td><td>按最新回复排备料/投产/跟进入库；改期即时刷新</td><td>组装计划</td><td>产能表（3-3 联动视图）</td></tr>
+  </table></div>
+</div>
+
+<!-- ============ S3 子流程 3-3 ============ -->
+<div class="sec" id="s3">
+  <h2><span class="no">3</span>核心子流程 3-3 · 欠料 → 采购回复 → 齐套（现状 → 系统化）</h2>
+  <div class="sub">3-3 覆盖主干 ⑥–⑧ 并联动 ⑨ 排产；下方为该子流程到原型页面的映射，作为重构 prototype.html 的直接依据。</div>
+  <div class="cards" style="grid-template-columns:repeat(5,1fr)">
+    <div class="cd"><h4 style="color:var(--warn)">⑥ 欠料清单生成</h4><p>数据源输入后组装欠料明细 + 外采汇总 → 自动分欠土装/欠外采（原靠人判断）</p></div>
+    <div class="cd"><h4 style="color:var(--warn)">⑥ 按采购员分发</h4><p>外采件按负责采购拆分（真实责任人：朱金花、刘传秀、吕昭阳等）→ 各自只看到自己的缺料</p></div>
+    <div class="cd"><h4 style="color:var(--danger)">⑦ 采购在线回复</h4><p>平台回复最迟提料时间；改期留痕（谁/何时/从哪天改到哪天）；原 Excel 跳票无痕（9/3→9/5→9/15）</p></div>
+    <div class="cd"><h4 style="color:var(--warn)">⑧ 齐套双口径判定</h4><p>账面 + 实际口径核对；承诺晚于上线日 → 自动跳票预警；缺料分类（土装/外采/待检/在途）</p></div>
+    <div class="cd"><h4 style="color:var(--ok)">⑨ 排产联动</h4><p>按最新回复排产；改期即时刷新排产视图（远期自动导入 MISS）</p></div>
+  </div>
+  <div class="mt"><span class="pill b">目标态</span> <span style="font-size:12.5px;color:var(--ink2)">统一平台闭环：回复一次录入 → 版本留痕 → 晚于上线日自动跳票预警 → 齐套率按真实可用量核算 → 排产计划联动刷新。界面需照顾采购筛选习惯（Excel 式视图）。</span></div>
+
+  <div class="flowx mt"><table style="min-width:980px">
+    <tr><th>3-3 环节</th><th>原型页面（对应 prototype.html）</th><th>落地要点</th><th>数据来源</th></tr>
+    <tr><td>⑥ 欠料归类与分发</td><td>工单欠料分析（short 页改造）</td><td>土装/外采自动归类；按真实采购员过滤；点击工单展开明细</td><td>欠料报表（数据源输入）</td></tr>
+    <tr><td>⑦ 采购回复</td><td>采购回复中心（reply 页）+ 变更轨迹（trace 页）</td><td>角色切换后只见自己物料；每次改期自动生成带时间戳版本；晚于上线预警</td><td>外采汇总 + 回复库（localStorage）</td></tr>
+    <tr><td>⑧ 齐套判定</td><td>齐套看板（dash 页改造）</td><td>账面/实际口径一键切换；缺口展开到明细行复核</td><td>欠料 + 回复 + 口径补充</td></tr>
+    <tr><td>⑨ 排产联动</td><td>工单欠料分析 → 排产提示联动</td><td>改期即刷新"晚于上线"列表并给出排产提示</td><td>齐套结果 + 最新回复</td></tr>
+    <tr><td>入口</td><td>（新增）数据源输入页 / 预览核对</td><td>图形/分线料表结构化录入 + 预览确认后进入 ⑥</td><td>线料表 + 数据链三表</td></tr>
+  </table></div>
+</div>
+
+<!-- ============ S4 数据资产 ============ -->
+<div class="sec" id="s4">
+  <h2><span class="no">4</span>真实数据资产盘点（本期 3-3 所需）</h2>
+  <div class="sub">3-3 的数据底座是"数据链三表 + 线料表"，当前原型以 mock 支撑，真实表样本待业务提供（见 S7 Q6）。</div>
+  <div class="flowx"><table style="min-width:1000px">
+    <tr><th>数据</th><th>对应环节</th><th>内容</th><th>样例来源（现状）</th></tr>
+    <tr><td><b>图形线料表 / 分线料表</b></td><td>数据源输入</td><td>当前人工录入，本期补结构化录入 + 预览核对</td><td>业务 Excel（样例待提供）</td></tr>
+    <tr><td><b>订单欠料表</b>（数据链 ①）</td><td>⑥ 欠料判定</td><td>工单 → 欠料行 → 土装/外采分类依据</td><td>原型 mock（待真实表样本）</td></tr>
+    <tr><td><b>采购回复表</b>（数据链 ②）</td><td>⑦ 采购回复</td><td>物料 → 承诺提料时间 → 版本历史（谁/何时/改到哪天）</td><td>原型 mock + localStorage（待真实表样本）</td></tr>
+    <tr><td><b>工单信息表</b>（数据链 ③）</td><td>⑧⑨ 齐套与排产</td><td>工单号、需求套数、上线日期、车间归属</td><td>原型 mock（待真实表样本）</td></tr>
+    <tr><td><b>口径补充</b></td><td>⑧ 齐套判定</td><td>代检未入库 / 线下可取 / 在途量 → 实际口径</td><td>业务维护（维护人/频次待拍板 Q5）</td></tr>
+  </table></div>
+</div>
+
+<!-- ============ S5 PRD ============ -->
+<div class="sec" id="s5">
+  <h2><span class="no">5</span>结构化 PRD（v0.3 定稿：项目清单 → 功能目标 → 页面与数据源）</h2>
+  <div class="sub">全部为本期实现项：P0 = 3-3 闭环必需；P1 = 体验增强；P2 = 试点验证。</div>
+  <div class="flowx"><table style="min-width:1080px">
+    <tr><th>项目</th><th>优先级</th><th>范围（做什么）</th><th>功能目标（可验收）</th><th>页面（对应原型）</th><th>数据源</th></tr>
+    <tr><td><b>A. 数据源输入与预览核对</b></td><td><span class="P0">P0</span></td>
+      <td>图形/分线料表结构化录入 + 预览核对 + 口径前置；承载 ERP 既有数据链结果</td>
+      <td>录入后可预览核对再确认入账；口径与判定规则先明确后进入 ⑥；关联数据链三表样本</td>
+      <td>（新增）数据源输入页</td><td>线料表 + 数据链三表</td></tr>
+    <tr><td><b>B. 欠料归类与分发</b></td><td><span class="P0">P0</span></td>
+      <td>⑥ 欠料判定：土装/外采自动归类 + 按真实采购员分发</td>
+      <td>欠料来源自动归类，减少人为判定；采购员只看到自己物料</td>
+      <td>工单欠料分析（short 页）</td><td>订单欠料表</td></tr>
+    <tr><td><b>C. 采购回复中心</b></td><td><span class="P0">P0</span></td>
+      <td>⑦ 统一在线回复 + 版本留痕 + 跳票预警（决议②）</td>
+      <td>每次回复/改期自动记录谁/何时/从哪天改到哪天；承诺晚于上线日自动预警并联动排产</td>
+      <td>采购回复中心、变更轨迹（reply/trace 页）</td><td>采购回复表（localStorage）</td></tr>
+    <tr><td><b>D. 齐套看板与排产联动</b></td><td><span class="P0">P0</span></td>
+      <td>⑧ 双口径齐套 + ⑨ 排产联动刷新</td>
+      <td>账面/实际口径切换；缺料分类（土装/外采/待检/在途）；改期即时刷新排产视图</td>
+      <td>齐套看板（dash 页）+ 工单欠料分析</td><td>工单信息表 + 口径补充</td></tr>
+    <tr><td><b>E. 流程地图与角色视图</b></td><td><span class="P1">P1</span></td>
+      <td>打开系统即见"数据源输入 → ⑥→⑦→⑧→⑨"定稿流程与我在哪一环</td>
+      <td>计划员/采购员/主管不同首屏；流程地图可点击跳转对应功能</td>
+      <td>（新增）流程地图抽屉</td><td>—</td></tr>
+    <tr><td><b>F. In-box 聚合验证</b></td><td><span class="P2">P2</span></td>
+      <td>数据源输入侧四源表聚合（黄丽红牵头评估）</td>
+      <td>稳定集成四张源表并准确填充总表；验证通过先推广</td>
+      <td>—（不占原型）</td><td>四源 Excel</td></tr>
+  </table></div>
+</div>
+
+<!-- ============ S6 原型差异 ============ -->
+<div class="sec" id="s6">
+  <h2><span class="no">6</span>现有原型与 v0.3 基线的差异清单（下一步改造依据）</h2>
+  <div class="sub">评审通过后，按此清单重构 prototype.html 为 3-3 工作台。</div>
+  <div class="gap"><b>① 页面结构收敛为 3-3 闭环：</b>dash（齐套看板 ⑧）/ short（工单欠料分析 ⑥）/ reply（采购回复中心 ⑦）/ trace（变更轨迹 ⑦）四页对齐 ⑥⑦⑧，⑨ 排产联动内嵌在齐套与欠料页；新增「数据源输入」入口页与「流程地图」入口。</div>
+  <div class="gap"><b>② 缺「数据源输入」页：</b>当前原型无统一入口 → 新增图形线料表/分线料表结构化录入 + 预览核对 + 口径选择，确认后进入 ⑥ 欠料判定。</div>
+  <div class="gap"><b>③ 缺流程前置感：</b>原型打开直达功能页，无定稿主干（数据源输入 → ⑥→⑦→⑧→⑨）视图，用户看不懂系统边界 → 加"流程地图"入口（顶部/侧栏），展示 S1 定稿图并可点环节跳页。</div>
+  <div class="gap"><b>④ 齐套看板缺口径钻取说明：</b>实际口径多出的量来自哪（代检/线下可取/在途），需能展开到明细行便于计划员复核，而非只切数字。</div>
+  <div class="gap"><b>⑤ 回复/排产联动未打通：</b>回复改期应影响"晚于上线"工单列表并联动排产提示 → 补联动逻辑（3-3 闭环验收点）。</div>
+  <div class="gap"><b>⑥ mock → 真实样本对接计划：</b>3-3 依赖数据链三表（订单欠料/采购回复/工单信息），当前为 mock → 待业务提供真实表样本后替换（结构与原型字段一一对应）。</div>
+</div>
+
+<!-- ============ S7 待拍板 ============ -->
+<div class="sec" id="s7">
+  <h2><span class="no">7</span>待拍板事项（评审会请回答）</h2>
+  <div class="two">
+    <div class="qa"><b>Q1 · 数据源输入方式：</b>ERP 既有数据链结果 + 图形/分线料表，本期入口是"计划员在结构化表单人工录入"还是"保留 Excel 导入 + 自动解析"？<span class="hint">（影响 A 项目与新增页设计）</span></div>
+    <div class="qa"><b>Q2 · 预览核对强制程度：</b>数据源输入是否"预览确认后才能进入 ⑥ 欠料判定"（强前置），还是允许带警告跳过？<span class="hint">（对应纪要"预览界面核对数据准确性后再导入"）</span></div>
+    <div class="qa"><b>Q3 · 欠料归类规则来源：</b>⑥ 自动分"欠土装/欠外采"的判定依据用哪个字段（BOM 自制/外购标识？料件类别？）？需业务确认现有报表里可用的判别字段。</div>
+    <div class="qa"><b>Q4 · 角色范围：</b>⑦ 回复中心当前按"李娜/张伟/王强"演示。真实外采负责人（朱金花/刘传秀/吕昭阳/朱忠发等）是否按物料-采购员映射表内置？</div>
+    <div class="qa"><b>Q5 · 口径维护职责：</b>⑧ 实际口径的补充数据（代检/线下可取/在途）由谁维护、多久更新一次？谁有权限补充？</div>
+    <div class="qa"><b>Q6 · 数据链三表样本：</b>3-3 的数据底座是订单欠料/采购回复/工单信息三张关联表，业务能否提供一期真实样本（哪怕 1–2 天的数据）用于原型替换 mock？</div>
+  </div>
+</div>
+
+<footer>flow-prd.html · v0.3 本期范围（3-3 核心） · 2026-09-03 16:10 · 依据：09-03 齐套纪要（09:38）+ 结构化方法纪要（15:18）+ 范围定稿纪要（15:57） · 评审通过后按 S5/S6 重构 prototype.html</footer>
+</div>
+<script>
+document.querySelectorAll('.st').forEach(el=>{el.addEventListener('click',()=>el.classList.toggle('open'))});
+</script>
+</body>
+</html>

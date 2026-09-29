@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>T2 调度确认台</title>
+<style>
+:root{
+  --primary:#3B6FE0;--primary-dark:#2E5BC4;--primary-light:#EAF1FD;
+  --success:#22A06B;--success-light:#E7F6EF;--warning:#D9822B;--warning-light:#FCF1E3;
+  --danger:#D64545;--danger-light:#FCEBEB;--doubt:#3B6FE0;--doubt-light:#EAF1FD;
+  --ok-fill:#F6E58D;
+  --text:#1F2733;--text-2:#566070;--text-3:#9AA4B2;--border:#E3E8F0;--bg:#F7F8FA;
+  --card:#fff;--radius:4px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.55}
+#app{display:flex;min-height:100vh}
+.sidebar{width:228px;background:#1E2733;color:#CFD8E3;padding:18px 16px;flex:none}
+.logo-text strong{display:block;color:#fff;font-size:15px}
+.logo-text span{font-size:11px;color:#8B96A6}
+.side-note{margin-top:24px;font-size:12px;color:#8B96A6;line-height:1.7}
+.main{flex:1;min-width:0}
+.topbar{height:58px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.crumb{color:var(--text-2);font-size:13px}
+.crumb b{color:var(--text)}
+.view{padding:24px;max-width:1180px;margin:0 auto}
+.page-title{font-size:20px;font-weight:700}
+.page-sub{font-size:13px;color:var(--text-3);margin:4px 0 18px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.btn{height:36px;padding:0 14px;border:1px solid var(--border);border-radius:4px;background:#fff;cursor:pointer;font-size:13.5px;color:var(--text)}
+.btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn.danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn.warn{background:var(--warning);color:#fff;border-color:var(--warning)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.stat .l{font-size:12px;color:var(--text-2)}
+.stat .v{font-size:22px;font-weight:700;margin-top:4px}
+.stat .n{font-size:11.5px;color:var(--text-3);margin-top:4px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px}
+.card-hd{padding:14px 18px;border-bottom:1px solid var(--border);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card-bd{padding:16px 18px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.badge.green{background:var(--success-light);color:var(--success)}
+.badge.yellow{background:var(--warning-light);color:var(--warning)}
+.badge.red{background:var(--danger-light);color:var(--danger)}
+.badge.pending{background:var(--primary-light);color:var(--primary)}
+.badge.blue{background:var(--doubt-light);color:var(--doubt)}
+pre{white-space:pre-wrap;background:#F2F4F8;padding:12px;border-radius:4px;font-size:12.5px;max-height:220px;overflow:auto}
+.draft{border-top:1px solid var(--border);padding:14px 0}
+.draft:first-child{border-top:none;padding-top:0}
+.meta{font-size:12px;color:var(--text-3);margin:4px 0 8px}
+textarea{width:100%;min-height:88px;border:1px solid var(--border);border-radius:4px;padding:8px;margin:8px 0;font-family:inherit}
+.toast{position:fixed;right:20px;bottom:20px;background:#1E2733;color:#fff;padding:10px 14px;border-radius:6px;display:none;z-index:9}
+.empty{color:var(--text-3);padding:8px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#EDF1F6;text-align:left;padding:8px 10px;font-size:12px;color:var(--text-2)}
+td{padding:8px 10px;border-top:1px solid var(--border)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.fill-ok td{background:#FFF8D6}
+tr.fill-bad td{background:#FCEBEB}
+tr.fill-doubt td{background:#EAF1FD}
+.rule{font-size:12.5px;color:var(--text-2);background:#F2F4F8;padding:10px 12px;border-radius:4px;margin-bottom:16px}
+@media(max-width:760px){
+  #app{flex-direction:column}
+  .sidebar{width:100%}
+  .stats{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="logo-text"><strong>前制程 T2</strong><span>调度 / 确认 / 红灯</span></div>
+    <div class="side-note" id="sideNote">正在连接…</div>
+  </aside>
+  <section class="main">
+    <header class="topbar">
+      <div class="crumb">物控工作台 / <b>L2 仪表盘与确认口</b></div>
+      <div id="clock"></div>
+    </header>
+    <main class="view">
+      <div class="page-title">人退出竖切 · L2</div>
+      <div class="page-sub">随时触发，不按班次。人只批量确认、改一刀、跨周签字；红灯立刻冻结。</div>
+      <div class="rule" id="upgradeRule"></div>
+      <div class="row">
+        <button class="btn primary" id="btnRun" type="button">运行竖切</button>
+        <button class="btn" id="btnAdopt" type="button">批量采纳</button>
+        <button class="btn" id="btnReject" type="button">一键驳回</button>
+        <button class="btn" id="btnRetry" type="button">重试失败</button>
+        <button class="btn" id="btnReset" type="button">新一轮</button>
+        <button class="btn warn" id="btnRed" type="button">演示红灯</button>
+        <button class="btn danger" id="btnFail" type="button">演示 run.failed</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="card">
+        <div class="card-hd">日考核 11 行 <span class="meta" id="kaoheSrc"></span></div>
+        <div class="card-bd" id="kaohe"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd">待确认草稿</div>
+        <div class="card-bd" id="drafts"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd">跨周签字</div>
+        <div class="card-bd" id="signoffs"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd">红灯值班单</div>
+        <div class="card-bd" id="reds"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd">修正日志（原文 / AI / 人改）</div>
+        <div class="card-bd" id="corr"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd">MES 交接桩</div>
+        <div class="card-bd" id="mes"></div>
+      </div>
+    </main>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id)
+function toast(msg){
+  const el = $('toast')
+  el.textContent = msg
+  el.style.display = 'block'
+  setTimeout(() => el.style.display = 'none', 2400)
+}
+function gateClass(g){ return g === 'red' ? 'red' : g === 'yellow' ? 'yellow' : 'green' }
+function stageName(s){ return s === 'shortage' ? '欠料' : '排产' }
+function pct(n){ return n == null ? '—' : Math.round(n * 100) + '%' }
+function num(n){ return n == null ? '—' : Number(n).toLocaleString('en-US') }
+function rowClass(r){
+  if (r.doubt || (r.name && r.name.indexOf('精机') >= 0)) return 'fill-doubt'
+  if (r.target == null || r.value == null) return ''
+  return r.value >= r.target ? 'fill-ok' : 'fill-bad'
+}
+async function api(path, body){
+  const res = await fetch(path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error || res.statusText)
+  return data
+}
+function render(state){
+  const pending = state.drafts.filter(d => d.status === 'pending')
+  const kit = state.kitSummary
+  $('upgradeRule').textContent = state.upgradeRule || ''
+  $('sideNote').innerHTML =
+    `模式：${state.mock ? 'Mock 草稿' : 'dsh-work 实跑'}<br>` +
+    `kaohe：${state.kaoheOk ? '在线' : '降级 9/1'}<br>` +
+    `dsh-work：${state.dshOk ? '在线' : '未连通'}<br>` +
+    `人点击：${state.clicks} 次` +
+    (state.lastFailed ? `<br>可重试：${state.lastFailed.kind}` : '')
+  $('stats').innerHTML = `
+    <div class="stat"><div class="l">门控</div><div class="v"><span class="badge ${gateClass(state.gate)}">${state.gate}</span></div></div>
+    <div class="stat"><div class="l">待确认</div><div class="v">${pending.length}</div><div class="n">本轮人还要点的次数</div></div>
+    <div class="stat"><div class="l">L2 采纳率</div><div class="v">${pct(state.adoptionRate)}</div><div class="n">不含待确认 · 不自动升级</div></div>
+    <div class="stat"><div class="l">齐套</div><div class="v">${kit ? kit.done + '/' + kit.total : '—'}</div><div class="n">${kit ? '可排 ' + kit.can + ' · 待料 ' + kit.wait : '运行竖切后写入'}</div></div>`
+  $('kaoheSrc').textContent = state.kaoheSource === 'last' ? '本轮基线' : '9/1 演示口径'
+  const rows = state.kaoheRows || []
+  $('kaohe').innerHTML = rows.length ? `<table><thead><tr><th>部门</th><th class="num">值</th><th class="num">目标</th><th>判定</th></tr></thead><tbody>${
+    rows.map(r => {
+      const judge = (r.doubt || (r.name && r.name.indexOf('精机') >= 0)) ? '精机待核' : (r.value != null && r.target != null && r.value >= r.target ? '达标' : '未达标')
+      return `<tr class="${rowClass(r)}"><td>${escapeHtml(r.name)}</td><td class="num">${num(r.value)}</td><td class="num">${num(r.target)}</td><td>${judge}</td></tr>`
+    }).join('')
+  }</tbody></table>` : '<div class="empty">暂无 11 行</div>'
+  const drafts = pending.slice().reverse()
+  $('drafts').innerHTML = drafts.length ? drafts.map(d => `
+    <div class="draft">
+      <div><b>${stageName(d.stage)}</b> <span class="badge pending">待确认</span></div>
+      <div class="meta">${d.id} · Run ${d.runId || '—'}</div>
+      <pre>${escapeHtml(d.aiOutput)}</pre>
+      <textarea data-edit="${d.id}">${escapeHtml(d.aiOutput)}</textarea>
+      <div class="row">
+        <button class="btn" data-act="edit" data-id="${d.id}">改一刀并记修正</button>
+      </div>
+    </div>`).join('') : '<div class="empty">没有待确认草稿。先点「运行竖切」，再用上面的批量采纳 / 一键驳回。</div>'
+  const unsigned = state.signoffs.filter(s => !s.signedAt).reverse()
+  $('signoffs').innerHTML = unsigned.length ? unsigned.map(s => `
+    <div class="draft">
+      <div><b>${s.type}</b> <span class="badge yellow">待签</span></div>
+      <div class="meta">${escapeHtml(s.description)}</div>
+      <button class="btn primary" data-act="sign" data-id="${s.id}">签字</button>
+    </div>`).join('') : '<div class="empty">没有待签项。跨周改期必须人点，AI 不能跳过。</div>'
+  const reds = state.redTickets.filter(t => !t.resolvedAt).reverse()
+  $('reds').innerHTML = reds.length ? reds.map(t => `
+    <div class="draft">
+      <div><b>${escapeHtml(t.reason)}</b> <span class="badge red">冻结</span></div>
+      <div class="meta">${escapeHtml(t.summary)}${t.runId ? ' · ' + t.runId : ''}${t.agentVersion ? ' · ' + t.agentVersion : ''}</div>
+      <button class="btn" data-act="resolve" data-id="${t.id}">消灯</button>
+    </div>`).join('') : '<div class="empty">当前无红灯。</div>'
+  const corrs = (state.corrections || []).slice().reverse()
+  $('corr').innerHTML = corrs.length ? `<table><thead><tr><th>时间</th><th>字段</th><th>AI</th><th>人改</th><th>操作人</th></tr></thead><tbody>${
+    corrs.map(c => `<tr><td>${escapeHtml(c.at)}</td><td>${escapeHtml(c.field)}</td><td>${escapeHtml(c.aiValue)}</td><td>${escapeHtml(c.humanValue)}</td><td>${escapeHtml(c.operator)}</td></tr>`).join('')
+  }</tbody></table>` : '<div class="empty">尚无修正。允许语义/话术误判，但必须留下原文与人改。</div>'
+  $('mes').innerHTML = state.last && state.last.mesHandoffPath
+    ? `<div class="meta">${escapeHtml(state.last.mesHandoffPath)}</div><pre>${escapeHtml(state.mesPreview || '')}</pre>`
+    : '<div class="empty">本周只出交接文件桩，不写真实 MES。</div>'
+}
+function escapeHtml(s){
+  return String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+}
+async function refresh(){
+  render(await api('/api/state'))
+}
+function busy(on){
+  document.querySelectorAll('.btn').forEach(b => b.disabled = on)
+}
+document.addEventListener('click', async e => {
+  const t = e.target
+  if (!(t instanceof HTMLElement)) return
+  try {
+    if (t.id === 'btnRun') { busy(true); await api('/api/pipeline', {}); toast('竖切已跑完，请批量确认') }
+    if (t.id === 'btnAdopt') { busy(true); await api('/api/drafts/adopt-all', {}); toast('已批量采纳') }
+    if (t.id === 'btnReject') { busy(true); await api('/api/drafts/reject-all', {}); toast('已一键驳回') }
+    if (t.id === 'btnRetry') { busy(true); await api('/api/pipeline/retry', {}); toast('已按失败记录重试') }
+    if (t.id === 'btnReset') { busy(true); await api('/api/reset', {}); toast('本轮已清空，点击次数保留') }
+    if (t.id === 'btnRed') { busy(true); await api('/api/pipeline', { forceRed: true }); toast('红灯已亮，下游冻结') }
+    if (t.id === 'btnFail') { busy(true); await api('/api/pipeline', { simulateRunFailed: true }); toast('run.failed，可用重试失败') }
+    const act = t.dataset.act, id = t.dataset.id
+    if (act === 'edit') {
+      const box = document.querySelector(`textarea[data-edit="${id}"]`)
+      busy(true)
+      await api(`/api/drafts/${encodeURIComponent(id)}/edit`, { humanOutput: box ? box.value : '' })
+      toast('已写入修正日志')
+    }
+    if (act === 'sign') { busy(true); await api(`/api/signoffs/${encodeURIComponent(id)}/sign`, {}); toast('已签字') }
+    if (act === 'resolve') { busy(true); await api(`/api/red/${encodeURIComponent(id)}/resolve`, {}); toast('红灯已消') }
+  } catch (err) {
+    toast(err.message || String(err))
+  } finally {
+    busy(false)
+    await refresh()
+  }
+})
+setInterval(() => { $('clock').textContent = new Date().toLocaleString('zh-CN') }, 1000)
+refresh().catch(err => toast(err.message))
+</script>
+</body>
+</html>

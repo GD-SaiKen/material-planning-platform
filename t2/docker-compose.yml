@@ -1,0 +1,41 @@
+name: t2-shortage-engine
+
+# 「发起今日欠料催办」按钮在 dsh-work1 workbench 镜像里，不在本 compose。
+# 改 Vue 后：cd ../dsh-work1 && docker compose up -d --build workbench server
+
+services:
+  t2:
+    build: .
+    image: t2-orchestrator:local
+    container_name: t2-orchestrator
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      T2_PORT: "8790"
+      T2_LISTEN_HOST: "0.0.0.0"
+      T2_STANDBY: "1"
+      T2_REPO_ROOT: /mmf
+      # Alpine Node fetch 解析 host.docker.internal 只有 IPv6，会报 bad port；走 dsh-work 容器网
+      DSH_WORK_BASE_URL: http://dsh-work-server:4190
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8790:8790"
+    volumes:
+      - ./data:/app/data
+      - ../demo:/mmf/demo:ro
+    networks:
+      - default
+      - dsh-work
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8790/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+networks:
+  dsh-work:
+    external: true
+    name: dsh-work_default

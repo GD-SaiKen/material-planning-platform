@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物料齐套 · 采购回复 · 组装排产 全流程协同平台（完整系统原型）</title>
+<style>
+:root{
+  --primary:#3B6FE0;--primary-dark:#2E5BC4;--primary-light:#EAF1FD;
+  --success:#22A06B;--success-light:#E7F6EF;--warning:#C7741B;--warning-light:#FCF3E3;
+  --danger:#D64545;--danger-light:#FCEBEB;--purple:#6B4FC4;--purple-light:#F0EBFC;
+  --cyan:#2B8A8A;--cyan-light:#E6F4F4;--gray:#7A8494;--gray-light:#F1F3F6;
+  --text:#1F2733;--text-2:#566070;--text-3:#9AA4B2;--border:#E3E8F0;--bg:#F7F8FA;
+  --card:#FFFFFF;--radius:4px;
+  --shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
+  --shadow-lg:0 12px 32px rgba(16,24,40,.16);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:var(--font);font-size:13.5px;color:var(--text);background:var(--bg);line-height:1.55;font-variant-numeric:tabular-nums}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+select,input{font-family:inherit;font-size:13px;color:var(--text)}
+a{color:var(--primary);text-decoration:none;cursor:pointer}
+
+/* ===== 顶栏 ===== */
+#top{background:var(--card);border-bottom:1px solid var(--border);padding:0 18px;display:flex;align-items:center;gap:16px;height:54px;flex:none;position:relative;z-index:30}
+.logo{display:flex;align-items:center;gap:9px;flex:none}
+.logo-ic{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#4E8AF4,#2E5BC4);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:700;flex:none}
+.logo-tx{display:flex;flex-direction:column;line-height:1.2}
+.logo-tx b{font-size:14px;letter-spacing:.3px;color:var(--text)}
+.logo-tx span{font-size:10px;color:var(--text-3)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 11px;border-radius:20px;background:var(--gray-light);color:var(--text-2);border:1px solid var(--border);white-space:nowrap}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:var(--success);display:inline-block}
+.chip.live{background:var(--success-light);color:var(--success);border-color:transparent;font-weight:600}
+.rolebox{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:3px 4px 3px 10px}
+.rolebox label{font-size:11.5px;color:var(--text-3)}
+.rolebox select{border:none;background:transparent;padding:3px 4px;font-size:12.5px;font-weight:600;color:var(--primary);outline:none;cursor:pointer}
+.btn{border:1px solid var(--border);background:var(--card);color:var(--text-2);padding:6px 12px;border-radius:6px;font-size:12.5px;transition:all .15s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.pri:hover{background:var(--primary-dark)}
+.btn.grn{background:var(--success);border-color:var(--success);color:#fff}
+.btn.grn:hover{background:#1b8a58}
+.btn.warn{background:var(--warning);border-color:var(--warning);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:3px 8px;font-size:11.5px;border-radius:5px}
+
+/* ===== 流程步骤条 ===== */
+#stepper{display:flex;align-items:stretch;background:var(--card);border-bottom:1px solid var(--border);padding:0 18px;gap:0;flex:none;overflow-x:auto}
+.sp{flex:1;min-width:132px;display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;border-bottom:2.5px solid transparent;transition:all .15s;user-select:none}
+.sp:hover{background:var(--bg)}
+.sp.on{border-bottom-color:var(--primary);background:var(--primary-light)}
+.sp-n{width:22px;height:22px;border-radius:50%;background:var(--gray-light);color:var(--text-3);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.sp.on .sp-n{background:var(--primary);color:#fff}
+.sp.done .sp-n{background:var(--success);color:#fff}
+.sp.danger .sp-n{background:var(--danger);color:#fff}
+.sp-tx{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.sp-tx b{font-size:12px;color:var(--text)}
+.sp-tx span{font-size:10px;color:var(--text-3);white-space:nowrap}
+.sp .st-arr{color:var(--text-3);font-size:11px;margin-left:auto;flex:none}
+
+/* ===== 布局 ===== */
+#shell{display:flex;flex:1;min-height:0}
+#side{width:196px;flex:none;background:var(--card);border-right:1px solid var(--border);padding:10px 8px 16px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.mi{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:8px;cursor:pointer;color:var(--text-2);font-size:13px;transition:all .12s}
+.mi:hover{background:#F1F5FB;color:var(--text)}
+.mi.on{background:var(--primary-light);color:var(--primary);font-weight:600}
+.mi .mk{width:18px;height:18px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none}
+.mi .badge{margin-left:auto;font-size:10px;background:var(--danger);color:#fff;border-radius:10px;padding:0 6px;line-height:15px}
+.side-sep{font-size:10px;color:var(--text-3);padding:12px 11px 4px;letter-spacing:1.5px}
+#main{flex:1;min-width:0;overflow-y:auto;padding:18px 20px 40px;background:var(--bg)}
+
+.page{max-width:1480px;margin:0 auto}
+.pg-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.pg-t{font-size:19px;font-weight:700;display:flex;align-items:center;gap:8px}
+.pg-t .tag{font-size:10.5px;padding:2px 8px;border-radius:12px;font-weight:600}
+.pg-s{font-size:12px;color:var(--text-3);margin-top:2px;max-width:900px}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;margin-bottom:14px;box-shadow:var(--shadow)}
+.ch{display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--border);font-size:14px;font-weight:600}
+.ch .hint{font-size:11px;color:var(--text-3);font-weight:400;margin-left:auto}
+.cb{padding:14px 16px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi .kl{font-size:11.5px;color:var(--text-2);display:flex;align-items:center;gap:5px}
+.kpi .kv{font-size:21px;font-weight:700;color:var(--text);line-height:1.2}
+.kpi .kv small{font-size:12px;color:var(--text-3);font-weight:400}
+.kpi .ks{font-size:11px;color:var(--text-3)}
+.kpi.red .kv{color:var(--danger)}
+.kpi.green .kv{color:var(--success)}
+
+/* 泳道/说明条 */
+.loop{border:1px solid var(--border);border-radius:8px;background:var(--card);padding:14px 16px;margin-bottom:14px}
+.loop .row1{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.lnode{flex:1;min-width:120px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--bg);position:relative}
+.lnode .t{font-size:11px;color:var(--text-2)}
+.lnode .b{font-size:13px;font-weight:700;color:var(--text);margin-top:1px;display:flex;align-items:center;gap:6px}
+.lnode .d{font-size:10.5px;color:var(--text-3);margin-top:3px}
+.lnode.ext{border-style:dashed;background:var(--primary-light);border-color:#B9CEF4}
+.lnode.out{border-style:dashed;background:var(--success-light);border-color:#B3DFC9}
+.lnode .ln-tag{position:absolute;top:-7px;left:8px;font-size:9px;padding:0 6px;border-radius:8px;background:var(--gray);color:#fff;line-height:14px}
+.lnode.ext .ln-tag{background:var(--primary)}
+.lnode.out .ln-tag{background:var(--success)}
+.larrow{display:flex;align-items:center;color:var(--text-3);font-size:16px;font-weight:700;flex:none}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--text-2);margin-top:10px;flex-wrap:wrap}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+
+/* 表格通用 */
+table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
+.tb th{background:var(--gray-light);color:var(--text-2);font-weight:600;text-align:left;padding:7px 9px;border:1px solid var(--border);font-size:11.5px;white-space:nowrap}
+.tb td{padding:6px 9px;border:1px solid var(--border);vertical-align:middle}
+.tb tr:hover td{background:#FBFCFE}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap}
+.pill.gray{background:var(--gray-light);color:var(--text-2)}
+.pill.red{background:var(--danger-light);color:var(--danger)}
+.pill.green{background:var(--success-light);color:var(--success)}
+.pill.warn{background:var(--warning-light);color:var(--warning)}
+.pill.blue{background:var(--primary-light);color:var(--primary)}
+.pill.purple{background:var(--purple-light);color:var(--purple)}
+.pill.cyan{background:var(--cyan-light);color:var(--cyan)}
+.sec-t{font-size:13px;font-weight:700;color:var(--text);margin:14px 0 8px;display:flex;align-items:center;gap:7px}
+.sec-t .ln{width:4px;height:14px;border-radius:2px;background:var(--primary);display:inline-block}
+.note{font-size:11.5px;color:var(--text-2);background:var(--primary-light);border:1px solid #D5E2F8;border-radius:6px;padding:8px 12px;margin:8px 0}
+.note.warn{background:var(--warning-light);border-color:#F0DFC3}
+.note.red{background:var(--danger-light);border-color:#F3CDCD}
+
+/* ===== Excel 回复网格 ===== */
+.xls-wrap{border:1px solid #B9C2D0;border-radius:4px;overflow:hidden;background:var(--card)}
+.xls-bar{display:flex;align-items:center;gap:8px;padding:6px 8px;background:linear-gradient(#FCFDFE,#F0F3F7);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.cellbox{font-size:11.5px;color:var(--text);background:#fff;border:1px solid #C6CFDB;border-radius:3px;padding:2px 6px;min-width:74px;font-weight:600;text-align:center}
+.fxbar{flex:1;min-width:180px;border:1px solid #C6CFDB;border-radius:3px;background:#fff;padding:2px 8px;font-size:12px;color:var(--text);display:flex;align-items:center;height:24px}
+.xls-view{overflow:auto;max-height:560px;position:relative}
+.xgrid{display:grid;min-width:1556px}
+.xgrid .hd2{display:grid;grid-template-columns:var(--cols);position:sticky;top:0;z-index:20;background:#E8ECF2;border-bottom:1px solid #B9C2D0}
+.xgrid .hd1{display:grid;grid-template-columns:var(--cols);position:sticky;top:24px;z-index:19;background:#F2F4F8;border-bottom:1px solid #C6CFDB}
+.xgrid .gr{display:grid;grid-template-columns:var(--cols);border-bottom:1px solid #EDF0F4}
+.cell{padding:3px 7px;font-size:12px;border-right:1px solid #F0F2F5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;user-select:none;display:flex;align-items:center;gap:4px}
+.cell .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gutter{background:#F2F4F8;color:var(--text-3);font-size:11px;justify-content:center;cursor:pointer;user-select:none}
+.gutter.sel{background:var(--primary);color:#fff;font-weight:700}
+.cell.hd{background:#E8ECF2;color:var(--text-2);font-weight:600;font-size:11.5px;border-right:1px solid #D4DAE3;position:relative}
+.cell.alt{background:#FBF6EC}
+.cell.ro{background:#FAFBFC;color:var(--text-3)}
+.cell.ro .txt{color:#8A93A2}
+.cell.ed{border:2px solid var(--primary);background:#fff !important;padding:2px 6px;z-index:5}
+.cell.sel{background:#E3EEFF !important}
+.cell.act{outline:2px solid var(--primary);outline-offset:-2px;z-index:4}
+.cell input,.cell select{border:none;outline:none;width:100%;font-size:12px;background:transparent;color:var(--text);padding:0}
+.cell input[type=date]{width:100%}
+.grcorner{grid-column:1;background:#E8ECF2;border-right:1px solid #C6CFDB;border-bottom:1px solid #C6CFDB;position:sticky;left:0;z-index:30}
+.xls-stat{display:flex;align-items:center;gap:12px;padding:4px 10px;background:#E8ECF2;font-size:11px;color:var(--text-2);border-top:1px solid #C6CFDB}
+.xls-stat b{color:var(--text)}
+.autosave{margin-left:auto;font-size:10.5px;color:var(--text-3)}
+
+/* 抽屉/遮罩 */
+#mask{position:fixed;inset:0;background:rgba(16,24,40,.45);z-index:60;display:none}
+#mask.open{display:block}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:430px;background:var(--card);z-index:70;transform:translateX(105%);transition:transform .22s;display:flex;flex-direction:column;box-shadow:var(--shadow-lg)}
+#drawer.open{transform:none}
+.dw-hd{padding:14px 16px;border-bottom:1px solid var(--border);font-weight:700;display:flex;align-items:center;gap:8px}
+.dw-bd{flex:1;overflow-y:auto;padding:12px 16px;font-size:12.5px}
+.hist-it{display:flex;gap:8px;padding:7px 0;border-bottom:1px dashed var(--border)}
+.hist-dot{width:8px;height:8px;border-radius:50%;background:var(--primary);margin-top:5px;flex:none}
+.hist-it .hm{font-size:10.5px;color:var(--text-3)}
+.modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--card);border-radius:10px;z-index:80;width:640px;max-width:94vw;max-height:82vh;overflow:auto;box-shadow:var(--shadow-lg);display:none}
+.modal.open{display:block}
+.m-hd{padding:14px 18px;border-bottom:1px solid var(--border);font-weight:700;font-size:15px;display:flex;align-items:center}
+.m-hd .x{margin-left:auto;cursor:pointer;color:var(--text-3);font-size:18px;line-height:1}
+.m-bd{padding:16px 18px;font-size:13px}
+.m-ft{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.toast-box{position:fixed;top:64px;right:18px;z-index:99;display:flex;flex-direction:column;gap:8px}
+.toast{background:#1F2733;color:#fff;font-size:12.5px;padding:9px 15px;border-radius:8px;box-shadow:var(--shadow-lg);animation:tin .2s}
+.toast.ok{background:var(--success)}
+.toast.err{background:var(--danger)}
+@keyframes tin{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
+.tag-flow{font-size:11px;background:var(--gray-light);border:1px solid var(--border);border-radius:4px;padding:1px 6px;color:var(--text-2)}
+.prog{height:6px;background:var(--gray-light);border-radius:3px;overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;background:var(--primary);width:0%;transition:width .3s}
+.dep-map{display:flex;flex-wrap:wrap;gap:8px}
+.dep{flex:1;min-width:130px;border:1px solid var(--border);border-radius:8px;padding:9px 11px;background:var(--bg)}
+.dep b{font-size:12.5px;color:var(--text);display:block}
+.dep .st{font-size:10.5px;color:var(--text-3);margin-top:2px}
+.mini{font-size:11px;color:var(--text-3)}
+.muted{color:var(--text-3)}
+.small{font-size:11.5px;color:var(--text-2)}
+.row-flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.f1{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:1080px){.grid2{grid-template-columns:1fr}}
+.okmark{color:var(--success);font-weight:700}
+.badmark{color:var(--danger);font-weight:700}
+.num{text-align:right}
+.tbl-scroll{overflow:auto}
+.strike{text-decoration:line-through;color:var(--text-3)}
+.danger-c{color:var(--danger)}
+.ok-c{color:var(--success)}
+.warn-c{color:var(--warning)}
+</style>
+</head>
+<body>
+
+<header id="top">
+  <div class="logo">
+    <div class="logo-ic">齐</div>
+    <div class="logo-tx"><b>物料齐套 · 排产协同平台</b><span>采购回复在线化 · 齐套判定 · MES 组装排产（完整链路原型）</span></div>
+  </div>
+  <div class="top-right">
+    <span class="chip live"><span class="dot"></span>快照 2026-09-03</span>
+    <span class="rolebox"><label>当前角色</label>
+      <select id="roleSel" onchange="setRole(this.value)">
+        <option value="planner">计划员（主管）</option>
+        <option value="buyer">采购员</option>
+      </select>
+    </span>
+    <select id="buyerSel" style="display:none;border:1px solid var(--border);border-radius:6px;padding:4px 8px;background:var(--card)" onchange="setBuyer(this.value)"></select>
+    <button class="btn sm" onclick="resetDemo()">重置演示数据</button>
+  </div>
+</header>
+
+<div id="stepper"></div>
+
+<div id="shell">
+  <nav id="side"></nav>
+  <main id="main"><div id="view"></div></main>
+</div>
+
+<div id="mask"></div>
+<div id="drawer">
+  <div class="dw-hd">📜 变更留痕记录 <button class="x" style="margin-left:auto" onclick="closeDrawer()">✕</button></div>
+  <div class="dw-bd" id="histList"></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="m-hd" id="modalTitle"></div>
+  <div class="m-bd" id="modalBody"></div>
+  <div class="m-ft" id="modalFoot"></div>
+</div>
+<div class="toast-box" id="toastBox"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   数据契约说明：本文件顶部 ORDERS/LINES 即为“整合后的欠料数据池”，
+   结构对齐 front-end 第一步系统(中宇产能表订单明细 + QLBG 欠料覆盖)的产出；
+   采购员在回复网格中仅编辑 状态/承诺交期/备注 三列，全部写操作落 localStorage。
+===================================================================== */
+
+/* ---------- 基础工具 ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today='2026-09-03';
+function dstr(offset){const d=new Date(2026,8,3+offset);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function toast(msg,type){const t=document.createElement('div');t.className='toast '+(type||'');t.textContent=msg;$('toastBox').appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),320)},2600);}
+function save(){localStorage.setItem('qitaoFullSys.v1',JSON.stringify(DB));}
+function resetDemo(){try{localStorage.removeItem('qitaoFullSys.v1');}catch(e){}location.reload();}
+
+/* ---------- 组织与主数据 ---------- */
+const SHOPS={SP:{name:'SP组装',cap:5000},BC:{name:'BC组装',cap:1400},LP:{name:'LP组装',cap:800}};
+const SUPPLIERS=['宁波恒力轴承','东莞永盛五金','广州精工传动','中山华彩包装','深圳联创塑胶','佛山顺达电子','惠州瑞丰橡胶','苏州优诺线材'];
+const BUYERS=['朱金花','吕昭阳','刘传秀','梅伟兵','李贤丽','屈志华','于少霞','李燕芳'];
+const DEF_SUP_BUY={'宁波恒力轴承':'朱金花','东莞永盛五金':'吕昭阳','广州精工传动':'刘传秀','中山华彩包装':'梅伟兵','深圳联创塑胶':'李贤丽','佛山顺达电子':'屈志华','惠州瑞丰橡胶':'于少霞','苏州优诺线材':'李燕芳'};
+const DEPTS=['注塑','注塑(涂装)','注塑(组装)','五金','精机','外采','涂装','印刷','SP组装','BC组装','LP组装'];
+const ST_LABEL={0:'未回复',1:'承诺交期',2:'已到料OK',3:'部分到货',4:'问题/暂停'};
+const ST_PILL={0:'red',1:'warn',2:'green',3:'blue',4:'purple'};
+
+/* ---------- 组装工单（待排池） ---------- */
+const ORDERS=[
+ {no:'WO-260901',ord:'SO-2608301',shop:'SP',qty:2200,on:'2026-09-04',cd:'2026-09-11',prod:'纺车轮 SP-A',self:'精机'},
+ {no:'WO-260902',ord:'SO-2608302',shop:'SP',qty:2800,on:'2026-09-05',cd:'2026-09-13',prod:'纺车轮 SP-B',self:'精机'},
+ {no:'WO-260903',ord:'SO-2608303',shop:'SP',qty:1500,on:'2026-09-06',cd:'2026-09-12',prod:'渔线轮 SP-C',self:'精机'},
+ {no:'WO-260904',ord:'SO-2608304',shop:'BC',qty:1200,on:'2026-09-06',cd:'2026-09-15',prod:'鼓轮 BC-A',self:'五金'},
+ {no:'WO-260905',ord:'SO-2608305',shop:'BC',qty:800,on:'2026-09-08',cd:'2026-09-16',prod:'鼓轮 BC-B',self:'五金'},
+ {no:'WO-260906',ord:'SO-2608306',shop:'LP',qty:600,on:'2026-09-07',cd:'2026-09-14',prod:'水滴轮 LP-A',self:'注塑'},
+ {no:'WO-260907',ord:'SO-2608307',shop:'SP',qty:3200,on:'2026-09-08',cd:'2026-09-18',prod:'纺车轮 SP-D',self:'精机'},
+ {no:'WO-260908',ord:'SO-2608308',shop:'BC',qty:900,on:'2026-09-10',cd:'2026-09-17',prod:'鼓轮 BC-C',self:'五金'},
+ {no:'WO-260909',ord:'SO-2608309',shop:'LP',qty:750,on:'2026-09-09',cd:'2026-09-15',prod:'水滴轮 LP-B',self:'注塑'},
+ {no:'WO-260910',ord:'SO-2608310',shop:'SP',qty:2600,on:'2026-09-11',cd:'2026-09-19',prod:'纺车轮 SP-E',self:'精机'}
+];
+const O=no=>ORDERS.find(o=>o.no===no);
+
+/* ---------- 欠料行种子（外购=采购跟进；自制=第一步系统带入，只读） ---------- */
+let SEQ=0;
+function seedLine(wo,code,name,spec,src,sup,qty,st,prom,note,alt){
+  SEQ++;const order=O(wo);
+  LINES.push({id:'L'+String(SEQ).padStart(2,'0'),wo,ord:order.ord,shop:order.shop,prod:order.prod,on:order.on,
+    code,name,spec,src,sup,qty,st,prom,note:note||'',alt:!!alt,hist:[]});
+}
+let LINES=[];
+function seed(){
+  /* WO-260901 齐套 */
+  seedLine('WO-260901','BZ-6204','轴承 6204','Ø20×8','买','宁波恒力轴承',1800,1,'2026-09-03','已发货在途，仓库代检中',true);
+  seedLine('WO-260901','ZP-12','主齿盘总成','精机自制','制','精机',2200,2,'2026-09-03','');
+  /* WO-260902 未齐：1行迟1天 + 1行未回复 */
+  seedLine('WO-260902','GZ-08','齿轮组 G-8','模数0.8','买','宁波恒力轴承',1200,1,'2026-09-06','供应商排期紧张');
+  seedLine('WO-260902','BK-02','刹车片 BK-2','0.8mm','买','惠州瑞丰橡胶',600,0,null,'');
+  /* WO-260903 未齐：1行迟4天 + 1行未回复 */
+  seedLine('WO-260903','SC-30','线杯 S-30','精机自制','制','精机',1500,2,'2026-09-04','');
+  seedLine('WO-260903','BR-11','支架 BR-11','压铸','买','东莞永盛五金',400,1,'2026-09-10','待确认模具修复时间');
+  seedLine('WO-260903','MG-04','磁力豆 M-4','Φ3','买','深圳联创塑胶',900,0,null,'');
+  /* WO-260904 齐套 */
+  seedLine('WO-260904','LB-05','离心刹车块','5g','买','惠州瑞丰橡胶',500,2,'2026-09-05','');
+  seedLine('WO-260904','AL-主体','铝主体总成','五金自制','制','五金',1200,2,'2026-09-05','');
+  /* WO-260905 齐套（部分到货） */
+  seedLine('WO-260905','RK-02','摇臂柄 RK-2','右旋','买','东莞永盛五金',300,1,'2026-09-08','');
+  seedLine('WO-260905','GZ-06','齿轮轴 GZ-6','精磨','买','宁波恒力轴承',200,3,'2026-09-07','先到100件，余9/7');
+  /* WO-260906 未齐：迟2天 */
+  seedLine('WO-260906','SC-01','侧盖 SC-01','注塑自制','制','注塑',600,2,'2026-09-05','');
+  seedLine('WO-260906','ED-09','电子组件 ED-9','含霍尔','买','佛山顺达电子',350,1,'2026-09-09','芯片交期波动');
+  /* WO-260907 未齐：齿轮组迟4天 */
+  seedLine('WO-260907','GZ-08','齿轮组 G-8','模数0.8','买','宁波恒力轴承',1500,1,'2026-09-12','与 WO-260902 共用料');
+  seedLine('WO-260907','EVA-02','把手 EVA 套','Φ28','买','惠州瑞丰橡胶',800,1,'2026-09-08','');
+  seedLine('WO-260907','PK-09','彩盒 PK-9','SP-D 专用','买','中山华彩包装',2600,1,'2026-09-07','');
+  seedLine('WO-260907','ZP-12B','主齿盘 ZP-12B','精机自制','制','精机',3200,2,'2026-09-06','');
+  /* WO-260908 未齐：1行未回复 */
+  seedLine('WO-260908','OT-04','出线环 OT-4','钛合金','买','苏州优诺线材',240,0,null,'');
+  seedLine('WO-260908','BZ-6204','轴承 6204','Ø20×8','买','宁波恒力轴承',400,1,'2026-09-09','');
+  /* WO-260909 齐套 */
+  seedLine('WO-260909','SC-02','侧盖 SC-02','注塑自制','制','注塑',750,2,'2026-09-08','');
+  seedLine('WO-260909','ZZ-主轴','主轴总成','线轮主轴','买','苏州优诺线材',220,1,'2026-09-09','');
+  /* WO-260910 齐套 */
+  seedLine('WO-260910','PK-10','彩盒 PK-10','SP-E 专用','买','中山华彩包装',1800,1,'2026-09-10','');
+  seedLine('WO-260910','BK-03','刹车片 BK-3','1.0mm','买','惠州瑞丰橡胶',900,1,'2026-09-11','');
+}
+seed();
+
+/* ---------- 运行态 ---------- */
+let DB={role:'planner',buyer:'朱金花',cal:'book',synced:true,published:true,
+  supBuy:Object.assign({},DEF_SUP_BUY),lines:LINES,plans:[],imported:[],importLog:[],
+  integLogs:[],kitRunAt:null,lastSavedAt:null};
+(function load(){
+  try{const s=localStorage.getItem('qitaoFullSys.v1');if(s){const p=JSON.parse(s);if(p&&p.lines){DB=p;LINES=DB.lines;}}}catch(e){}
+})();
+
+/* ================= 派生计算 ================= */
+function lineDemand(l){return l.on;} /* 外购件最晚到料日=所属工单上线日（可配缓冲） */
+function ownerOf(l){return l.src==='买'?(DB.supBuy[l.sup]||'未分派'):l.src==='制'?(l.sup+'车间'):'—';}
+function isBuyerEditable(l){return DB.role==='buyer'? (l.src==='买' && DB.supBuy[l.sup]===DB.buyer) : (l.src==='买');}
+function lineOK(l,cal){
+  const useReal=cal==='real';
+  if(useReal&&l.alt)return {ok:true,why:'real'};
+  if(l.st===2)return {ok:true,why:'arrived'};
+  if(l.st===1||l.st===3){if(l.prom){if(l.prom<=lineDemand(l))return {ok:true,why:'prom'};return {ok:false,why:'late',late:l.prom};}return {ok:false,why:'nodate'};}
+  if(l.st===4)return {ok:false,why:'pause'};
+  return {ok:false,why:'none'};
+}
+function orderKit(wo,cal){
+  const ls=LINES.filter(l=>l.wo===wo.no&&!l.done);
+  if(!ls.length)return {kit:true,reasons:[]};
+  const reasons=[];
+  ls.forEach(l=>{const r=lineOK(l,cal);if(!r.ok){
+    if(r.why==='none')reasons.push({l,txt:'未回复'});
+    else if(r.why==='nodate')reasons.push({l,txt:'已承诺 · 未填交期'});
+    else if(r.why==='late')reasons.push({l,txt:'承诺 '+l.prom+'（晚于需求 '+(lineDemand(l))+'）'});
+    else if(r.why==='pause')reasons.push({l,txt:'问题/暂停'});
+  }});
+  return {kit:!reasons.length,reasons};
+}
+function calcKitAll(){
+  const map={};
+  ORDERS.forEach(o=>{const r=orderKit(o,DB.cal);
+    map[o.no]={wo:o,kits:r.kit,reasons:r.reasons};
+    if(r.kit){let mx='';LINES.filter(l=>l.wo===o.no&&l.st>=1&&l.prom).forEach(l=>{if(l.prom>mx)mx=l.prom;});map[o.no].feas=o.on>mx?o.on:mx;}
+  });
+  return map;
+}
+const KIT=()=>calcKitAll();
+function schedulableWOs(){
+  const k=KIT();return ORDERS.filter(o=>k[o.no].kits && !DB.plans.find(p=>p.wo===o.no));
+}
+function unReplyCount(){return LINES.filter(l=>l.src==='买'&&l.st===0).length;}
+function totalQty(){let s=0;LINES.forEach(l=>s+=l.qty);return s;}
+
+/* ================= 页面与导航 ================= */
+const PAGES={
+ overview:{label:'流程总览',ic:'🧭',roles:['planner','buyer'],step:-1},
+ integrate:{label:'数据整合与分发',ic:'🗂️',roles:['planner'],step:0},
+ reply:{label:'采购回复中心',ic:'✏️',roles:['planner','buyer'],step:1},
+ kit:{label:'齐套判定看板',ic:'✅',roles:['planner','buyer'],step:2},
+ plan:{label:'排产计划 · MES 导入',ic:'🏭',roles:['planner'],step:3}
+};
+let VIEW='overview';
+function nav(v){VIEW=v;render();}
+function setRole(r){DB.role=r;if(r==='buyer'&&['integrate','plan'].indexOf(VIEW)>=0)VIEW='reply';save();render();}
+function setBuyer(b){DB.buyer=b;save();render();}
+function myPages(){const r=DB.role;return Object.keys(PAGES).filter(k=>PAGES[k].roles.indexOf(r)>=0);}
+
+function renderStep(){
+  const k=KIT();
+  const sp=[];
+  const steps=[
+    {n:1,t:'数据整合',d:DB.synced?'11 部门 · 已同步':'待同步',page:'integrate',badge:!DB.synced},
+    {n:2,t:'欠料分发',d:DB.published?('已分发 '+LINES.filter(l=>l.src==='买').length+' 行'):'待发布',page:'integrate'},
+    {n:3,t:'采购回复',d:unReplyCount()>0?('未回复 '+unReplyCount()+' 行'):'已全部回复',page:'reply',warn:unReplyCount()>0},
+    {n:4,t:'齐套判定',d:(()=>{const kk=KIT();const kits=ORDERS.filter(o=>kk[o.no].kits).length;return kits+'/'+ORDERS.length+' 齐套 · 可排 '+schedulableWOs().length;})(),page:'kit'},
+    {n:5,t:'排产 · MES',d:'已导入 '+DB.imported.length+' 单',page:'plan'}
+  ];
+  steps.forEach((s,i)=>{const allow=myPages().indexOf(s.page)>=0||s.page==='reply';
+    let cls='';if(allow){cls='sp';(s.warn?cls+=' danger':(s.n<=3&&(s.n===3?unReplyCount()===0:s.n<3&&DB.synced))?cls+=' done':'');}else cls='sp';
+    sp.push(`<div class="${cls}" style="${allow?'':'opacity:.45;cursor:not-allowed'}" onclick="${allow?'nav(\''+s.page+'\')':''}">
+      <div class="sp-n">${s.warn?'!' : s.n}</div><div class="sp-tx"><b>${s.t}</b><span>${s.d}</span></div></div>`);
+  });
+  $('stepper').innerHTML=sp.join('');
+}
+function renderSide(){
+  const isBuyer=DB.role==='buyer';
+  let h='<div class="side-sep">主流程</div>';
+  myPages().forEach(k=>{const p=PAGES[k];let badge='';
+    if(k==='reply'&&unReplyCount()>0&&isBuyer){badge='<span class="badge">'+unReplyCount()+'</span>';}
+    h+=`<div class="mi ${VIEW===k?'on':''}" onclick="nav('${k}')"><span class="mk" style="background:${VIEW===k?'var(--primary-light)':'var(--gray-light)'}">${p.ic}</span>${p.label}${badge}</div>`;
+  });
+  if(!isBuyer){h+=`<div class="side-sep">系统衔接</div>
+    <div class="mi" onclick="openLinkInfo()"><span class="mk" style="background:var(--gray-light)">🔗</span>第一步系统状态</div>`;}
+  else{h+=`<div class="side-sep">我的</div>
+    <div class="mi" onclick="openDrawer('mylog')"><span class="mk" style="background:var(--gray-light)">📜</span>我的回复留痕</div>`;}
+  $('side').innerHTML=h;
+}
+function render(){
+  renderStep();renderSide();
+  const tpls={overview:renderOverview,integrate:renderIntegrate,reply:renderReply,kit:renderKit,plan:renderPlan};
+  (tpls[VIEW]||renderOverview)();
+}
+
+/* ===== 顶部工具条 / 页面骨架 ===== */
+function pageHead(title,tag,sub,extra){
+  return `<div class="pg-hd"><div><div class="pg-t">${title}<span class="tag ${tag[0]}">${tag[1]}</span></div>
+    <div class="pg-s">${sub}</div></div><div class="row-flex">${extra||''}</div></div>`;
+}
+/* ================= P1 流程总览 ================= */
+function renderOverview(){
+  const k=KIT();
+  const unR=unReplyCount();
+  const sched=schedulableWOs();
+  const isBuyer=DB.role==='buyer';
+  const buyerLine=LINES.filter(l=>l.src==='买'&&DB.supBuy[l.sup]===DB.buyer);
+  const myUn=isBuyer?buyerLine.filter(l=>l.st===0).length:unR;
+  let h=pageHead('流程总览',['blue','全链路'],'端到端链路：第一步系统完成 11 部门数据整合 → 欠料分发采购 → 界面 Excel 式回复 → 齐套判定 → 排产计划导入 MES 完成组装排产。',
+    `<button class="btn sm" onclick="nav('reply')">✏️ 去回复</button>`);
+  /* KPI */
+  h+=`<div class="kpis">
+    <div class="kpi"><span class="kl">未回复欠料行</span><div class="kv ${unR>0?'':'green'}">${unR}<small> / ${LINES.filter(l=>l.src==='买').length} 行外购</small></div><span class="ks">${isBuyer?('我的待办 '+myUn+' 行'):'今日需采购确认'}</span></div>
+    <div class="kpi ${sched.length?'green':''}"><span class="kl">齐套可排产工单</span><div class="kv">${sched.length}<small> / ${ORDERS.length} 单</small></div><span class="ks">${DB.imported.length>0?'已导入 MES '+DB.imported.length+' 单':'尚未导入 MES'}</span></div>
+    <div class="kpi"><span class="kl">齐套率（口径：${DB.cal==='book'?'账面':'实际'}）</span><div class="kv">${Math.round(ORDERS.filter(o=>k[o.no].kits).length/ORDERS.length*100)}%<small> · 可排 ${sched.length}</small></div><span class="ks">口径可一键切换（实际含代检/线下可取）</span></div>
+    <div class="kpi ${DB.imported.length?'green':''}"><span class="kl">已排产并导入</span><div class="kv">${DB.imported.length}<small> 单</small></div><span class="ks">导入目标：MES 组装排产</span></div>
+  </div>`;
+
+  /* 全链路泳道 */
+  h+=`<div class="loop"><div style="font-size:13px;font-weight:700;margin-bottom:10px">🏭 完整系统链路（本期范围）</div>
+  <div class="row1">
+    <div class="lnode ext"><span class="ln-tag">第一步 · 已交付系统</span><div class="t">11 部门数据整合</div><div class="b">中宇产能表 / 日考核</div><div class="d">QLBG·MES·涂印 · 前制程 8 部门 + 组装 3 车间，自动聚合 11 行</div></div>
+    <div class="larrow">→</div>
+    <div class="lnode"><span class="ln-tag">⑥ 欠料判定与分发</span><div class="t">本期平台入口</div><div class="b">欠料池生成 · 按供应商分派</div><div class="d">外购欠料按料件归属自动分给采购员，自制状态只读带入</div></div>
+    <div class="larrow">→</div>
+    <div class="lnode"><span class="ln-tag">⑦ 采购回复（3-3 核心）</span><div class="t">界面 Excel 式编辑</div><div class="b">采购员在线回复</div><div class="d">取代“物控导出 ERP → 回填中宇产能表”；每格可改、键盘操作、留痕</div></div>
+    <div class="larrow">→</div>
+    <div class="lnode"><span class="ln-tag">⑧ 齐套判定</span><div class="t">规则判定</div><div class="b">承诺交期 ≤ 需求日</div><div class="d">按工单聚合，未齐套工单给出阻塞料件与顺延天数</div></div>
+    <div class="larrow">→</div>
+    <div class="lnode"><span class="ln-tag">⑨ 组装排产</span><div class="t">计划员确认</div><div class="b">排产计划单</div><div class="d">线体 × 上线日 × 日产能校验</div></div>
+    <div class="larrow">→</div>
+    <div class="lnode out"><span class="ln-tag">导入 MES</span><div class="t">组装排产执行</div><div class="b">投产 → 产出</div><div class="d">模拟导入；生产数据回流第一步系统日考核，形成闭环</div></div>
+  </div>
+  <div class="legend">
+    <span><i style="background:#B9CEF4"></i>第一步系统（Front-end-process-planning-workflow）</span>
+    <span><i style="background:var(--primary)"></i>本平台 3-3 核心</span>
+    <span><i style="background:#B3DFC9"></i>MES 执行侧</span>
+    <span>采购员只编辑<b>外购件</b>回复；自制件状态由第一步车间联络员维护</span>
+  </div></div>`;
+
+  /* 今日行动 / 我的待办 */
+  if(!isBuyer){
+    h+=`<div class="card"><div class="ch">📋 今日行动（计划员）</div><div class="cb"><div class="dep-map">
+      ${[
+        {t:'未回复跟催',d:unR+' 行待采购回复',badge:unR?'warn':'green',act:unR?'去催办':'已清空'},
+        {t:'齐套判定运行',d:DB.kitRunAt?('最近运行 '+DB.kitRunAt):'尚未运行',badge:sched.length?'green':'warn',act:'运行判定'},
+        {t:'可排产工单',d:sched.length+' 单待确认上线',badge:sched.length?'warn':'green',act:sched.length?'去排产':'无'},
+        {t:'MES 导入',d:'已导入 '+DB.imported.length+' 单',badge:DB.imported.length?'green':'gray',act:'导入记录'}
+      ].map(a=>`<div class="dep"><b>${a.t}</b><div class="st">${a.d}</div></div>`).join('')}
+    </div></div></div>`;
+  }else{
+    const bl=buyerLine;
+    const done=bl.filter(l=>l.st!==0).length;
+    h+=`<div class="card"><div class="ch">📋 我的回复台（采购员 · ${esc(DB.buyer)}）</div><div class="cb">
+      <div class="row-flex" style="margin-bottom:10px">
+        <span class="pill blue">负责供应商 ${Object.keys(DB.supBuy).filter(s=>DB.supBuy[s]===DB.buyer).length} 家</span>
+        <span class="pill ${myUn?'red':'green'}">待回复 ${myUn} 行</span>
+        <span class="pill green">已完成 ${done} 行</span>
+        <span class="f1"></span><button class="btn sm pri" onclick="nav('reply')">✏️ 进入 Excel 式回复</button>
+      </div>
+      <div class="small muted">提示：仅能看到与编辑归属自己的欠料行；操作像 Excel——单击单元格即可改，回车下移、Tab 右移，支持多选批量填写，每次改动自动留痕。</div>
+    </div></div>`;
+  }
+
+  /* 口径 / 假设说明 */
+  h+=`<div class="card"><div class="ch">🧭 口径与待确认假设<span class="hint">原型默认取值，可在细聊中调整</span></div><div class="cb" style="font-size:12.5px;color:var(--text-2)">
+    <table class="tb"><thead><tr><th style="width:34%">假设点</th><th>本原型默认</th></tr></thead><tbody>
+      <tr><td>① 采购员名册与分派维度</td><td>沿用第一步系统 8 位外采联络员（${BUYERS.join('、')}）；外购料件按<b>供应商→采购员固定映射</b>自动分派，映射可在「数据整合与分发」页调整</td></tr>
+      <tr><td>② 回复范围</td><td>采购员只回复<b>外购欠料行</b>；自制欠料状态由第一步系统车间联络员维护、此处只读带入（每单 self 行）</td></tr>
+      <tr><td>③ 需求日口径</td><td>外购件最晚到料日 = 所属<b>组装工单上线日</b>（缓冲 0，可配置）；承诺交期 ≤ 需求日 → 该行 OK</td></tr>
+      <tr><td>④ 齐套判定粒度</td><td><b>工单级</b>：该工单全部欠料行 OK 即齐套可排产；账面/实际口径一键切换（实际含代检未入库、线下可取）</td></tr>
+      <tr><td>⑤ 排产计划 → MES</td><td>按齐套工单生成「线体 × 上线日」排产建议，日产能沿用日考核目标（SP 5000 / BC 1400 / LP 800），原型以<b>模拟导入 + CSV 导出</b>呈现，接真实 MES API 时替换适配层</td></tr>
+      <tr><td>⑥ 数据来源</td><td>原型内嵌演示数据（结构与真实契约一致）；第一步系统真实产出（中宇产能表订单明细）接入时替换数据层即可</td></tr>
+    </tbody></table>
+  </div></div>`;
+  $('view').innerHTML=h;
+}
+
+/* ================= P2 数据整合与分发 ================= */
+function renderIntegrate(){
+  const unB=()=>{const m={};BUYERS.forEach(b=>m[b]=0);LINES.filter(l=>l.src==='买').forEach(l=>m[DB.supBuy[l.sup]]++);return m;};
+  const per=unB();
+  const k=KIT();
+  let h=pageHead('数据整合与分发',['blue','① 数据源输入'],'第一步：接收第一步系统整合结果（11 部门 / 中宇产能表）→ 归一化欠料池 → 按供应商归属自动分派采购员。',
+    `<button class="btn sm" onclick="runIntegrate()">🔄 重新整合</button>
+     <button class="btn sm ${DB.published?'':'pri'}" onclick="publishDist()" ${DB.published?'':'style=font-weight:600'}>${DB.published?'✅ 已发布':'📤 生成并发布欠料分发'}</button>`);
+  h+=`<div class="kpis">
+    <div class="kpi"><span class="kl">整合来源</span><div class="kv">4<small> 个文件</small></div><span class="ks">QLBG(F10+F30)/MES/涂印/总表</span></div>
+    <div class="kpi"><span class="kl">欠料数据池</span><div class="kv">${LINES.length}<small> 行</small></div><span class="ks">外购 ${LINES.filter(l=>l.src==='买').length} · 自制 ${LINES.filter(l=>l.src==='制').length}</span></div>
+    <div class="kpi"><span class="kl">待分配采购员</span><div class="kv">${Object.values(DB.supBuy).filter(v=>!v||v==='未分派').length}</div><span class="ks">供应商→采购员映射</span></div>
+    <div class="kpi ${DB.published?'green':''}"><span class="kl">分发状态</span><div class="kv" style="font-size:15px">${DB.published?'已发布':'未发布'}</div><span class="ks">${DB.published?'采购员已可在回复中心看到':''}</span></div>
+  </div>`;
+
+  h+=`<div class="grid2">
+  <div class="card"><div class="ch">🗂️ 来源文件（第一步系统 · 实数据）</div><div class="cb" style="font-size:12px">
+    <table class="tb"><thead><tr><th>来源</th><th>关键内容</th><th>状态</th></tr></thead><tbody>
+    <tr><td>QLBG按人员RENA</td><td>全厂欠料 · 11 联络员回复列</td><td><span class="pill green">已解析</span></td></tr>
+    <tr><td>MES.xlsx</td><td>投产/入库 → 组装产出</td><td><span class="pill green">已解析</span></td></tr>
+    <tr><td>齐套涂印V2</td><td>涂装/印刷齐套数</td><td><span class="pill green">已解析</span></td></tr>
+    <tr><td>中宇产能表(总表)</td><td>订单明细 · 料件齐料快照</td><td><span class="pill green">已解析</span></td></tr>
+    </tbody></table>
+    <div class="note" style="margin-top:10px">第一步系统（Front-end-process-planning-workflow）已交付「日考核工具」：MES+涂印+QLBG 三项自动聚合 11 行日考核并写回总表副本。本平台与之衔接：<b>订阅其“订单明细 + 齐料快照”输出</b>，得到欠料数据池，不再由物控在总表手工维护回复区。</div>
+  </div></div>
+  <div class="card"><div class="ch">🏢 11 部门整合快照</div><div class="cb">
+    <div class="dep-map">
+    ${DEPTS.map(d=>{const ok=Math.random()>0.18;return `<div class="dep"><b>${d}</b><div class="st"><span class="${ok?'ok-c':'danger-c'}">${ok?'今日达标':'今日欠产'}</span> · 目标达成状态由第一步日考核实时带入</div></div>`;}).join('')}
+    </div>
+    <div class="small muted" style="margin-top:8px">8 前制程 + 3 组装 = 11 行日考核（第一步已自动算）；此处仅作状态回显。</div>
+  </div></div></div>`;
+
+  /* 供应商→采购员映射 */
+  h+=`<div class="card"><div class="ch">🔗 供应商 → 采购员 分派映射<span class="hint">外购欠料按“料件供应商”归属分派；改下拉后欠料自动重新分派</span></div><div class="cb">
+  <table class="tb"><thead><tr><th>供应商</th><th>跟进采购员</th><th>负责欠料行</th></tr></thead><tbody>
+  ${SUPPLIERS.map(s=>{const cnt=LINES.filter(l=>l.sup===s&&l.src==='买').length;
+    return `<tr><td>${s}</td><td><select style="padding:3px 6px;border:1px solid var(--border);border-radius:5px" onchange="mapBuy('${s}',this.value)">
+      ${BUYERS.map(b=>`<option value="${b}" ${DB.supBuy[s]===b?'selected':''}>${b}</option>`).join('')}
+    </select></td><td><b>${cnt}</b> 行</td></tr>`;}).join('')}
+  </tbody></table></div></div>`;
+
+  /* 分发结果 */
+  h+=`<div class="card"><div class="ch">📤 欠料分发清单（按采购员）</div><div class="cb">
+  <div class="dep-map">
+  ${BUYERS.map(b=>{const rows=LINES.filter(l=>l.src==='买'&&DB.supBuy[l.sup]===b);const unr=rows.filter(l=>l.st===0).length;
+    return `<div class="dep" style="min-width:150px"><b>${b}</b><div class="st">${rows.length} 行欠料 · <span class="${unr?'danger-c':'ok-c'}">${unr} 行未回复</span></div></div>`;}).join('')}
+  </div>
+  ${DB.integLogs.length?`<div class="sec-t"><span class="ln"></span>最近整合日志</div><div style="font-size:11.5px;color:var(--text-2);background:var(--bg);border-radius:6px;padding:8px 12px;line-height:1.8">${DB.integLogs.map(x=>'· '+esc(x)).join('<br>')}</div>`:''}
+  </div></div>`;
+  $('view').innerHTML=h;
+}
+function mapBuy(sup,val){DB.supBuy[sup]=val;save();toast('已重新分派：'+sup+' → '+val);renderIntegrate();renderStep();renderSide();}
+function runIntegrate(){
+  const t=new Date();const ts=pad(t.getHours())+':'+pad(t.getMinutes());
+  DB.integLogs=['['+ts+'] 读取 QLBG / MES / 涂印 / 中宇产能表','['+ts+'] 对齐工单号，合并欠料 A/B 与齐料快照','['+ts+'] 归一化欠料池 '+LINES.length+' 行（外购 '+LINES.filter(l=>l.src==='买').length+' · 自制 '+LINES.filter(l=>l.src==='制').length+'）','['+ts+'] 按供应商映射自动分派采购员'];
+  DB.synced=true;DB.kitRunAt=null;save();renderIntegrate();renderStep();renderSide();toast('重新整合完成：欠料池 '+LINES.length+' 行','ok');
+}
+function publishDist(){
+  DB.published=true;save();toast('欠料已分发至各采购员回复中心','ok');renderIntegrate();renderStep();renderSide();
+}
+
+/* ================= P3 采购回复中心（Excel 式） ================= */
+const COLS=[
+ {k:'gutter',w:44,hd:'',lbl:''},
+ {k:'wo',w:92,hd:'A',lbl:'工单号'},
+ {k:'ord',w:94,hd:'B',lbl:'订单号'},
+ {k:'shop',w:54,hd:'C',lbl:'车间'},
+ {k:'prod',w:132,hd:'D',lbl:'品名 / 机种'},
+ {k:'code',w:86,hd:'E',lbl:'料号'},
+ {k:'name',w:112,hd:'F',lbl:'料件名称'},
+ {k:'spec',w:80,hd:'G',lbl:'规格'},
+ {k:'src',w:58,hd:'H',lbl:'供应类型'},
+ {k:'sup',w:112,hd:'I',lbl:'供应商 / 车间'},
+ {k:'buy',w:72,hd:'J',lbl:'采购员'},
+ {k:'qty',w:72,hd:'K',lbl:'欠料数量'},
+ {k:'need',w:96,hd:'L',lbl:'需求日'},
+ {k:'st',w:116,hd:'M',lbl:'回复状态'},
+ {k:'prom',w:104,hd:'N',lbl:'承诺交期'},
+ {k:'note',w:150,hd:'O',lbl:'备注'},
+ {k:'upd',w:120,hd:'P',lbl:'最近更新'}
+];
+let act={r:-1,c:-1},selRows=new Set();
+let FILTER={st:'all',sup:'all',q:''};
+function replyFiltered(){
+  const isBuyer=DB.role==='buyer';
+  return LINES.filter(l=>{
+    if(isBuyer&&l.src!=='买')return false;
+    if(isBuyer&&DB.supBuy[l.sup]!==DB.buyer)return false;
+    if(FILTER.st!=='all'){if(FILTER.st==='un'){if(l.st!==0)return false;}else if(l.st!==+FILTER.st)return false;}
+    if(FILTER.sup!=='all'&&l.sup!==FILTER.sup)return false;
+    if(FILTER.q){const t=(l.wo+l.code+l.name+l.sup+l.note).toLowerCase();if(t.indexOf(FILTER.q.toLowerCase())<0)return false;}
+    return true;
+  });
+}
+function renderReply(){
+  const rows=replyFiltered();
+  const isBuyer=DB.role==='buyer';
+  selRows=new Set();act={r:-1,c:-1};
+  const mkCols=()=>COLS.map(c=>c.w+'px').join(' ');
+  let h=pageHead('采购回复中心 · Excel 式',['blue','⑦ 3-3 核心'],(isBuyer?'当前为采购员视角：仅显示并允许编辑【本人负责】的外购欠料行；计划员视角可编辑全部外购行、自制行只读。':'计划员视角：可编辑全部外购欠料行；自制行状态由第一步车间联络员维护（只读）。')+' 单击单元格直接编辑，Enter 下移 / Tab 右移 / Esc 取消，支持多选行批量填写，改动自动留痕。',
+    `<button class="btn sm" onclick="toggleOnlyUn()">只看未回复</button>
+     <button class="btn sm" onclick="exportCsv()">⬇ CSV 导出当前视图</button>
+     <button class="btn sm" onclick="openDrawer('alllog')">📜 变更留痕</button>`);
+  h+=`<div class="kpis">
+    <div class="kpi ${rows.filter(l=>l.st===0).length?'red':'green'}"><span class="kl">${isBuyer?'我的未回复':'未回复行'}</span><div class="kv">${rows.filter(l=>l.st===0).length}</div><span class="ks">当前视图 ${rows.length} 行</span></div>
+    <div class="kpi green"><span class="kl">已承诺 ≤ 需求日</span><div class="kv">${rows.filter(l=>(l.st===1||l.st===3)&&l.prom&&l.prom<=lineDemand(l)).length}</div><span class="ks">可支撑齐套</span></div>
+    <div class="kpi red"><span class="kl">承诺晚于需求日</span><div class="kv">${rows.filter(l=>(l.st===1||l.st===3)&&l.prom&&l.prom>lineDemand(l)).length}</div><span class="ks">将拖累对应工单上线</span></div>
+    <div class="kpi"><span class="kl">问题/暂停</span><div class="kv">${rows.filter(l=>l.st===4).length}</div><span class="ks">需计划员介入协调</span></div>
+  </div>`;
+  /* 筛选条 */
+  const sups=SUPPLIERS.filter(s=>LINES.some(l=>l.sup===s&&(!isBuyer||DB.supBuy[s]===DB.buyer)));
+  h+=`<div class="row-flex" style="margin-bottom:8px">
+    <select style="border:1px solid var(--border);border-radius:6px;padding:4px 8px" onchange="FILTER.st=this.value;renderReply()">
+      <option value="all" ${FILTER.st==='all'?'selected':''}>全部状态</option><option value="un" ${FILTER.st==='un'?'selected':''}>未回复</option>
+      <option value="1" ${FILTER.st==='1'?'selected':''}>承诺交期</option><option value="2" ${FILTER.st==='2'?'selected':''}>已到料OK</option><option value="3" ${FILTER.st==='3'?'selected':''}>部分到货</option><option value="4" ${FILTER.st==='4'?'selected':''}>问题/暂停</option></select>
+    <select style="border:1px solid var(--border);border-radius:6px;padding:4px 8px" onchange="FILTER.sup=this.value;renderReply()">
+      <option value="all">全部供应商</option>${sups.map(s=>`<option value="${s}" ${FILTER.sup===s?'selected':''}>${s}</option>`).join('')}</select>
+    <input placeholder="🔍 搜索 工单/料号/名称/供应商" style="border:1px solid var(--border);border-radius:6px;padding:4px 10px;width:230px" value="${esc(FILTER.q)}" oninput="FILTER.q=this.value;debounceReply()">
+    <span class="f1"></span>
+    <span class="pill blue" id="selInfo">选中 0 行</span>
+    <select id="batchSt" style="border:1px solid var(--border);border-radius:6px;padding:4px 8px"><option value="">批量设状态…</option><option value="1">承诺交期</option><option value="2">已到料OK</option><option value="4">问题/暂停</option></select>
+    <input type="date" id="batchDate" title="批量承诺交期" style="border:1px solid var(--border);border-radius:6px;padding:3px 6px">
+    <button class="btn sm pri" onclick="applyBatch()">批量应用</button>
+  </div>`;
+  /* Excel 网格 */
+  h+=`<div class="xls-wrap">
+    <div class="xls-bar"><span class="cellbox" id="fxRef">A1</span><div class="fxbar" id="fxVal">&nbsp;</div>
+      <span class="autosave" id="saveHint"></span></div>
+    <div class="xls-view" id="xlsView">
+      <div class="xgrid" id="xgrid" style="--cols:${mkCols()}">
+        <div class="hd1">${COLS.map((c,i)=>`<div class="cell hd" style="${i===0?'grid-column:1':''}">${i===0?'':c.lbl}</div>`).join('')}</div>
+        <div class="hd2" style="grid-template-columns:${mkCols()}">${COLS.map((c,i)=>`<div class="cell hd" style="${i===0?'grid-column:1':''}">${i===0?'':c.hd}</div>`).join('')}</div>
+        ${rows.map((l,ri)=>gridRow(l,ri,isBuyer)).join('')}
+      </div>
+    </div>
+    <div class="xls-stat"><span>共 <b>${rows.length}</b> 行 · <b>${LINES.length}</b> 行欠料池</span><span>数据源：第一步整合</span><span class="autosave" id="statMsg">就绪</span></div>
+  </div>`;
+  h+=`<div class="note" style="margin-top:10px">💡 操作提示：单击 <b>回复状态</b> 单元格弹出下拉、<b>承诺交期</b> 弹日期、<b>备注</b> 直接输入；按住 <b>Ctrl/Shift</b> 点行号多选后可用右上“批量应用”；每次改动写入<b>变更留痕</b>（含修改人/时间/前后值），点击右上“📜 变更留痕”可查。</div>`;
+  $('view').innerHTML=h;
+  bindGrid(rows,isBuyer);
+}
+function cellCls(l,ed,isBuyer){
+  if(!ed)return 'cell ro';
+  return 'cell';
+}
+function gridRow(l,ri,isBuyer){
+  const canBuyer=DB.role==='planner'||DB.supBuy[l.sup]===DB.buyer;
+  const editable=(l.src==='买'&&canBuyer);
+  const st=ST_LABEL[l.st]||'未回复';
+  const late=(l.st===1||l.st===3)&&l.prom&&l.prom>lineDemand(l);
+  const isAlt=l.alt&&DB.cal==='book';
+  const oname=l.src==='制'?'':(DB.supBuy[l.sup]||'未分派');
+  const buyCell=l.src==='制'?('<span class="pill cyan">'+(l.sup)+'</span>'):('<span class="pill blue">'+oname+'</span>');
+  return `<div class="gr" data-ri="${ri}" data-id="${l.id}">
+    <div class="cell gutter" data-g="1" style="grid-column:1">${ri+1}</div>
+    <div class="cell" style="grid-column:2"><span class="txt">${esc(l.wo)}</span></div>
+    <div class="cell" style="grid-column:3"><span class="txt" style="color:var(--text-3)">${esc(l.ord)}</span></div>
+    <div class="cell" style="grid-column:4"><span class="pill ${l.shop==='SP'?'green':l.shop==='BC'?'warn':'purple'}">${SHOPS[l.shop].name}</span></div>
+    <div class="cell" style="grid-column:5"><span class="txt">${esc(l.prod)}</span></div>
+    <div class="cell" style="grid-column:6"><b>${esc(l.code)}</b></div>
+    <div class="cell" style="grid-column:7"><span class="txt">${esc(l.name)}</span></div>
+    <div class="cell" style="grid-column:8"><span class="txt muted">${esc(l.spec||'—')}</span></div>
+    <div class="cell" style="grid-column:9"><span class="pill ${l.src==='买'?'blue':'cyan'}">${l.src==='买'?'外购':'自制'}</span></div>
+    <div class="cell" style="grid-column:10"><span class="txt">${esc(l.sup)}</span></div>
+    <div class="cell" style="grid-column:11">${buyCell}</div>
+    <div class="cell num" style="grid-column:12"><b>${l.qty.toLocaleString()}</b></div>
+    <div class="cell" style="grid-column:13"><span class="txt ${l.on<today?'danger-c':''}">${l.on}</span>${l.alt?'<span class="pill warn" title="代检未入库/线下可取">实际</span>':''}</div>
+    <div class="cell" data-col="st" data-id="${l.id}" style="grid-column:14">${editable?`<span class="pill ${ST_PILL[l.st]}">${st}</span><span style="color:var(--text-3);margin-left:auto">▼</span>`:`<span class="pill ${ST_PILL[l.st]}">${st}</span>`}</div>
+    <div class="cell" data-col="prom" data-id="${l.id}" style="grid-column:15">${l.prom?(late?`<span class="pill red" title="晚于需求 ${lineDemand(l)}">${l.prom}</span>`:`<span class="txt">${l.prom}</span>`):'<span class="muted">—</span>'}</div>
+    <div class="cell" data-col="note" data-id="${l.id}" style="grid-column:16"><span class="txt ${l.note?'':'muted'}">${esc(l.note||'—')}</span></div>
+    <div class="cell" style="grid-column:17"><span class="txt muted" style="font-size:11px">${l.upd?esc(l.upd):'—'}</span></div>
+  </div>`;
+}
+function bindGrid(rows,isBuyer){
+  const g=$('xgrid');if(!g)return;
+  const recs={};
+  rows.forEach((l,ri)=>{recs[l.id]={l,ri};});
+  g.querySelectorAll('.gr').forEach(gr=>{
+    const id=gr.dataset.id;
+    const l=recs[id].l;
+    const canBuyer=DB.role==='planner'||DB.supBuy[l.sup]===DB.buyer;
+    const editable=(l.src==='买'&&canBuyer);
+    /* 行号多选 */
+    gr.querySelector('.gutter').onclick=e=>{
+      const ri=+gr.dataset.ri;
+      if(e.shiftKey){/* range 略 */}else if(e.ctrlKey||e.metaKey){selRows.has(ri)?selRows.delete(ri):selRows.add(ri);}
+      else{selRows=new Set([ri]);act={r:ri,c:-1};}
+      paintSel();e.stopPropagation();
+    };
+    gr.onclick=e=>{/* 点击行任意处：单选行 */
+      if(!(e.target.closest('.gutter'))){selRows=new Set([+gr.dataset.ri]);paintSel();}
+    };
+    /* 单元格编辑 */
+    if(editable){
+      gr.querySelectorAll('[data-col]').forEach(cell=>{
+        cell.onclick=ev=>{ev.stopPropagation();beginEdit(l,cell.dataset.col,recs[id].ri,cell,rows);};
+      });
+    }
+  });
+  paintSel();
+  updFx();
+}
+function paintSel(){
+  document.querySelectorAll('.gr').forEach(gr=>{
+    const ri=+gr.dataset.ri;
+    gr.querySelector('.gutter').classList.toggle('sel',selRows.has(ri));
+  });
+  const n=selRows.size;
+  const el=$('selInfo');if(el)el.textContent='选中 '+n+' 行';
+  const sm=$('statMsg');if(sm){sm.textContent=n?'选中 '+n+' 行 · '+DB.role==='buyer'?'':'':'就绪';}
+}
+function updFx(){
+  const el=$('fxRef'),fv=$('fxVal');
+  if(el&&fv){
+    if(act.r>=0&&act.c>=0){const c=COLS[act.c];el.textContent=(c?c.hd:'')+(act.r+1);fv.innerHTML='&nbsp;';}
+    else{el.textContent='';fv.innerHTML='&nbsp;';}
+  }
+}
+let saveTimer=null;
+function debounceReply(){clearTimeout(saveTimer);saveTimer=setTimeout(renderReply,350);}
+function setSaveHint(t){const el=$('saveHint');if(el)el.textContent=t;}
+function doSave(label){
+  DB.lastSavedAt=label;save();setSaveHint('已保存 '+label+' 自动存档');
+}
+function beginEdit(l,col,ri,cell,rows){
+  /* 定位单元格 */
+  const id=l.id;
+  const commit=val=>{
+    if(col==='st'){const old=l.st;
+      l.st=+val;
+      if(l.st===0)l.prom=null;
+      if((l.st===1||l.st===3)&&!l.prom&&l.st===1){} 
+      pushHist(l,'回复状态',ST_LABEL[old],ST_LABEL[l.st]);}
+    else if(col==='prom'){const old=l.prom;l.prom=val||null;
+      pushHist(l,'承诺交期',old||'(空)',val||'(空)');}
+    else if(col==='note'){const old=l.note;l.note=val||'';
+      pushHist(l,'备注',old||'(空)',l.note||'(空)');}
+    l.upd=(DB.role==='buyer'?DB.buyer:'计划员')+' · '+hhmm();
+    doSave(hhmm()+':'+hhmm());
+    renderReply();
+    const back=rows.findIndex(x=>x.id===id);
+    if(back>=0){act={r:back,c:col==='st'?13:(col==='prom'?14:15)};}
+    updateHint();
+    return true;
+  };
+  cell.classList.add('ed');
+  let inp;
+  if(col==='st'){
+    inp=document.createElement('select');
+    inp.innerHTML='<option value="0">未回复</option><option value="1">承诺交期</option><option value="2">已到料 OK</option><option value="3">部分到货</option><option value="4">问题/暂停</option>';
+    inp.value=String(l.st);
+    inp.onchange=()=>{if(inp.dataset.done)return;inp.dataset.done='1';commit(inp.value);};
+    inp.onblur=()=>{if(!inp.dataset.done){inp.dataset.done='1';commit(inp.value);}};
+    inp.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();inp.dataset.done='1';cell.classList.remove('ed');renderReply();}};
+  }else if(col==='prom'){
+    inp=document.createElement('input');inp.type='date';inp.value=l.prom||'';
+    inp.onchange=()=>commit(inp.value);
+    inp.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();cell.classList.remove('ed');renderReply();}};
+  }else{
+    inp=document.createElement('input');inp.value=l.note||'';
+    inp.onkeydown=e=>{
+      if(e.key==='Enter'){inp.blur();}
+      else if(e.key==='Escape'){e.stopPropagation();cell.classList.remove('ed');renderReply();}
+    };
+    inp.onblur=()=>commit(inp.value);
+  }
+  cell.innerHTML='';cell.appendChild(inp);
+  inp.focus();
+  if(inp.select)inp.select();
+}
+function pushHist(l,field,from,to){
+  const by=DB.role==='buyer'?DB.buyer:'计划员';
+  l.hist=l.hist||[];
+  l.hist.push({field,from,to,by,at:hhmm()+' 09-03'});
+  DB.lastSavedAt='留痕';
+}
+function hhmm(){const t=new Date();return pad(t.getHours())+':'+pad(t.getMinutes())+':'+pad(t.getSeconds());}
+function updateHint(){}
+function applyBatch(){
+  const rows=replyFiltered();
+  const targets=rows.filter((l,ri)=>selRows.has(ri)&&l.src==='买');
+  if(!targets.length){toast('请先选择欠料行（点行号多选）','err');return;}
+  const stSel=$('batchSt'),dSel=$('batchDate');
+  const sv=stSel?stSel.value:'';
+  const dv=dSel?dSel.value:'';
+  if(sv==='1'&&!dv){toast('批量设“承诺交期”请同时填写批量日期','err');return;}
+  let cnt=0;
+  targets.forEach(l=>{
+    if(sv!==''){if(l.st!==+sv){pushHist(l,'回复状态',ST_LABEL[l.st],ST_LABEL[+sv]);l.st=+sv;if(l.st===0)l.prom=null;}cnt++;}
+    if(dv&&(l.st===1||l.st===3)){if(l.prom!==dv){pushHist(l,'承诺交期',l.prom||'(空)',dv);l.prom=dv;}cnt++;}
+    l.upd=(DB.role==='buyer'?DB.buyer:'计划员')+' · '+hhmm();
+  });
+  if(cnt){doSave('批量');toast('已批量更新 '+targets.length+' 行','ok');renderReply();}
+  else toast('无有效批量操作','err');
+}
+function toggleOnlyUn(){
+  const cur=$('batchSt');
+  if(FILTER.st==='un')FILTER.st='all';else FILTER.st='un';
+  renderReply();
+}
+function exportCsv(){
+  const rows=replyFiltered();
+  const heads=COLS.slice(1).map(c=>c.lbl);
+  const lines=rows.map(l=>[l.wo,l.ord,SHOPS[l.shop].name,l.prod,l.code,l.name,l.spec,l.src==='买'?'外购':'自制',l.sup,DB.role==='buyer'?DB.buyer:(DB.supBuy[l.sup]||''),l.qty,l.on,ST_LABEL[l.st],l.prom||'',l.note||''].join(','));
+  const csv='\ufeff'+heads.join(',')+'\n'+lines.join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='欠料回复_'+today+'.csv';a.click();
+  toast('已导出 CSV（'+rows.length+' 行）','ok');
+}
+
+/* ================= P4 齐套判定看板 ================= */
+function renderKit(){
+  const k=KIT();
+  const isBuyer=DB.role==='buyer';
+  const sched=schedulableWOs();
+  const blocked=ORDERS.filter(o=>!k[o.no].kits&&!DB.plans.find(p=>p.wo===o.no));
+  const myLines=isBuyer?LINES.filter(l=>l.src==='买'&&DB.supBuy[l.sup]===DB.buyer):LINES;
+  let h=pageHead('齐套判定看板',['green','⑧ 齐套判定'],'按工单聚合判定：所有欠料行「承诺交期 ≤ 需求日」即齐套（账面口径）；实际口径另计代检未入库/线下可取。判定结果驱动 ⑨ 排产计划。',
+    `<select style="border:1px solid var(--border);border-radius:6px;padding:4px 8px" onchange="setCal(this.value)">
+       <option value="book" ${DB.cal==='book'?'selected':''}>账面口径</option>
+       <option value="real" ${DB.cal==='real'?'selected':''}>实际口径（含代检/线下）</option></select>
+     <button class="btn sm grn" onclick="runKit()">▶ 运行齐套判定</button>`);
+  h+=`<div class="kpis">
+    <div class="kpi ${sched.length?'green':'red'}"><span class="kl">齐套可排产工单</span><div class="kv">${sched.length}<small> / ${ORDERS.length}</small></div><span class="ks">判定齐套 ${ORDERS.filter(o=>k[o.no].kits).length}/${ORDERS.length} · 可排 ${sched.length}</span></div>
+    <div class="kpi red"><span class="kl">未齐套工单</span><div class="kv">${blocked.length}</div><span class="ks">点击行查看阻塞料件</span></div>
+    <div class="kpi"><span class="kl">待排产总套数</span><div class="kv">${sched.reduce((s,o)=>s+o.qty,0).toLocaleString()}</div><span class="ks">${SHOPS[sched[0]?sched[0].shop:'SP'].name} 等 ${new Set(sched.map(o=>o.shop)).size} 条线</span></div>
+    <div class="kpi"><span class="kl">判定运行</span><div class="kv" style="font-size:14px">${DB.kitRunAt||'未运行'}</div><span class="ks">口径切换自动重算</span></div>
+  </div>`;
+  h+=`<div class="note ${DB.kitRunAt?'':'warn'}" style="margin-bottom:12px">${DB.kitRunAt?'判定已运行：齐套判定在每次回复/口径变化后即时生效，无需手工触发（演示按钮保留）。':'尚未运行判定：回复中心有回复保存后会自动重算；或点击右上“▶ 运行齐套判定”。'}</div>`;
+
+  /* 可排产表 */
+  h+=`<div class="card"><div class="ch">✅ 齐套可排产工单（${sched.length}）<span class="hint">齐套即进入 ⑨ 排产建议池</span></div><div class="cb tbl-scroll">
+  <table class="tb"><thead><tr><th>工单号</th><th>订单</th><th>车间</th><th>品名</th><th>套数</th><th>需求/原上线</th><th>客户交期</th><th>最早可上线</th><th>判定</th></tr></thead><tbody>
+  ${sched.length?sched.map(o=>`<tr><td><b>${o.no}</b></td><td class="muted">${o.ord}</td><td><span class="pill ${o.shop==='SP'?'green':o.shop==='BC'?'warn':'purple'}">${SHOPS[o.shop].name}</span></td><td>${o.prod}</td><td><b>${o.qty.toLocaleString()}</b></td><td>${o.on}</td><td>${o.cd}</td><td>${k[o.no].feas}</td><td><span class="pill green">齐套</span></td></tr>`).join(''):`<tr><td colspan="9" style="text-align:center;color:var(--text-3);padding:22px">暂无齐套工单 —— 待采购回复补齐后自动出现</td></tr>`}
+  </tbody></table></div></div>`;
+
+  /* 阻塞明细 */
+  h+=`<div class="card"><div class="ch">⛔ 未齐套工单 · 阻塞原因（${blocked.length}）<span class="hint">回复更新后自动解除</span></div><div class="cb tbl-scroll">
+  <table class="tb"><thead><tr><th>工单</th><th>车间</th><th>品名</th><th>原上线</th><th>阻塞料件</th><th>状态</th><th>影响</th></tr></thead><tbody>
+  ${blocked.length?blocked.map(o=>{const kk=k[o.no];
+    return `<tr><td><b>${o.no}</b></td><td>${SHOPS[o.shop].name}</td><td>${o.prod}</td><td>${o.on}</td><td style="max-width:260px">${kk.reasons.map(r=>esc(r.l.code+' '+r.l.name)).join('、')}</td>
+    <td>${kk.reasons.map(r=>`<span class="pill ${r.l.st===0?'red':r.l.st===4?'purple':'warn'}">${r.txt}</span>`).join(' ')}</td>
+    <td>${kk.reasons.map(r=>{if(r.l.prom&&r.l.prom>r.l.on)return '<span class="danger-c">顺延 '+(diffDay(r.l.on,r.l.prom))+' 天</span>';if(r.l.st===0)return '<span class="warn-c">待回复</span>';if(r.l.st===1&&!r.l.prom)return '<span class="warn-c">待补交期</span>';return '<span class="warn-c">待处理</span>';}).join(' ')}</td></tr>`;}).join(''):`<tr><td colspan="7" style="text-align:center;color:var(--text-3);padding:22px">全部工单已齐套 🎉</td></tr>`}
+  </tbody></table></div></div>`;
+  /* 口径说明 */
+  h+=`<div class="card"><div class="ch">📐 口径差异说明</div><div class="cb">
+    <div class="row-flex">
+      <span class="pill ${DB.cal==='book'?'':'gray'}">账面口径</span><span class="small">仅认可“已到料 / 承诺 ≤ 需求日”</span>
+      <span class="pill ${DB.cal==='real'?'':'gray'}">实际口径</span><span class="small">额外计入 代检未入库 / 线下可取 料件（共 ${LINES.filter(l=>l.alt).length} 行标注“实际”）</span>
+      <button class="btn sm" onclick="setCal(DB.cal==='book'?'real':'book')">${DB.cal==='book'?'切换到实际口径':'切换到账面口径'}</button>
+    </div>
+    <div style="margin-top:8px;font-size:11.5px;color:var(--text-3)">例：WO-260901 轴承 6204（1800 个）已发货在途、仓库代检——账面口径待承诺、实际口径直接计入。切换上方口径可观察该工单状态变化。</div>
+  </div></div>`;
+  $('view').innerHTML=h;
+}
+function diffDay(a,b){const A=new Date(a),B=new Date(b);return Math.round((B-A)/86400000);}
+function setCal(v){DB.cal=v;DB.kitRunAt=hhmm()+'';save();render();}
+function runKit(){DB.kitRunAt=hhmm();save();render();toast('齐套判定已运行','ok');}
+
+/* ================= P5 排产计划 · MES 导入 ================= */
+function renderPlan(){
+  const sched=schedulableWOs();
+  const k=KIT();
+  const hasPlan=DB.plans.length>0;
+  const loads={};
+  DB.plans.forEach(p=>{const key=p.shop+'|'+p.date;loads[key]=(loads[key]||0)+p.qty;});
+  let h=pageHead('排产计划 · MES 导入',['green','⑨ → MES'],'⑨：把齐套工单编排为「车间线体 × 上线日」排产计划（自动沿用齐套最早可上线日），按日产能校验负荷，确认后模拟导入 MES 完成组装排产。',
+    `<button class="btn sm ${sched.length?'pri':''}" onclick="genPlan()" ${sched.length?'':'disabled'}>⚙ 从齐套工单生成排产计划</button>
+     <button class="btn sm grn" onclick="importMes()" ${DB.plans.length?'':'disabled'}>🚀 导入 MES</button>
+     <button class="btn sm" onclick="exportPlanCsv()">⬇ 排产 CSV</button>`);
+  h+=`<div class="kpis">
+    <div class="kpi"><span class="kl">齐套待排（建议池）</span><div class="kv">${sched.length}</div><span class="ks">来自 ⑧ 齐套判定</span></div>
+    <div class="kpi ${DB.plans.length?'green':''}"><span class="kl">已生成排产计划</span><div class="kv">${DB.plans.length}<small> 单</small></div><span class="ks">${DB.plans.reduce((s,p)=>s+p.qty,0).toLocaleString()} 套</span></div>
+    <div class="kpi ${DB.imported.length?'green':''}"><span class="kl">已导入 MES</span><div class="kv">${DB.imported.length}<small> 单</small></div><span class="ks">组装排产生效</span></div>
+    <div class="kpi"><span class="kl">线体日产能参考</span><div class="kv" style="font-size:13px">SP 5000 / BC 1400 / LP 800</div><span class="ks">与日考核目标一致</span></div>
+  </div>`;
+  if(!DB.plans.length){
+    h+=`<div class="card"><div class="cb" style="text-align:center;padding:34px;color:var(--text-3)">
+      ${sched.length?`<div style="font-size:13.5px;color:var(--text-2);margin-bottom:6px">有 <b style="color:var(--success)">${sched.length}</b> 个齐套工单可排产</div><div class="small">点击右上「⚙ 从齐套工单生成排产计划」一键生成建议计划</div>`:'<div>暂无齐套工单 —— 先在采购回复中心补齐回复，再运行齐套判定</div>'}
+    </div></div>`;
+  }else{
+    h+=`<div class="card"><div class="ch">📅 排产计划（可编辑：线体 / 上线日）<span class="hint">负荷超过当日产能标红</span></div><div class="cb tbl-scroll">
+    <table class="tb"><thead><tr><th>工单</th><th>车间线体</th><th>套数</th><th>齐套最早可上线</th><th>排产上线日</th><th>当日负荷</th><th>客户交期</th><th>状态</th></tr></thead><tbody>
+    ${DB.plans.map((p,i)=>{
+      const o=O(p.wo);const key=p.shop+'|'+p.date;const load=loads[key];const over=load>SHOPS[p.shop].cap;
+      const imported=DB.imported.indexOf(p.wo)>=0;
+      return `<tr><td><b>${p.wo}</b></td>
+      <td><select style="padding:3px 6px;border:1px solid var(--border);border-radius:5px" ${imported?'disabled':''} onchange="planEdit(${i},'shop',this.value)">${Object.keys(SHOPS).map(s=>`<option value="${s}" ${p.shop===s?'selected':''}>${SHOPS[s].name}</option>`).join('')}</select></td>
+      <td><b>${p.qty.toLocaleString()}</b></td><td class="muted">${p.feas}</td>
+      <td><input type="date" value="${p.date}" style="padding:2px 6px;border:1px solid var(--border);border-radius:5px" ${imported?'disabled':''} onchange="planEdit(${i},'date',this.value)"></td>
+      <td><span class="${over?'danger-c':''}">${load.toLocaleString()}${over?' / '+SHOPS[p.shop].cap:''}</span>${over?' <span class="pill red">超载</span>':''}</td>
+      <td class="muted">${o.cd}</td><td>${imported?'<span class="pill green">已导入 MES</span>':'<span class="pill warn">待导入</span>'}</td></tr>`;}).join('')}
+    </tbody></table></div></div>`;
+  }
+  if(DB.imported.length){
+    h+=`<div class="card"><div class="ch">✅ MES 导入结果（组装排产已生效）</div><div class="cb">
+    <table class="tb"><thead><tr><th>工单</th><th>线体</th><th>上线日</th><th>套数</th><th>导入时间</th></tr></thead><tbody>
+    ${DB.imported.map(wo=>{const p=DB.plans.find(x=>x.wo===wo);return `<tr><td><b>${wo}</b></td><td>${SHOPS[p.shop].name}</td><td>${p.date}</td><td>${p.qty.toLocaleString()}</td><td class="muted">${DB.importLog[DB.imported.indexOf(wo)]||'—'}</td></tr>`;}).join('')}
+    </tbody></table>
+    <div class="note" style="margin-top:10px">闭环说明：MES 投产后，产出数据回流第一步系统「日考核」自动聚合（SP/BC/LP 当日产出），形成 11 部门 → 欠料 → 回复 → 齐套 → 排产 → 产出的完整闭环。</div>
+    </div></div>`;
+  }
+  $('view').innerHTML=h;
+}
+function planEdit(i,f,v){DB.plans[i][f]=f==='shop'?v:(f==='date'?v:v);DB.plans[i].updated=true;save();renderPlan();toast('排产计划已更新','ok');}
+function genPlan(){
+  const sched=schedulableWOs();
+  if(!sched.length){toast('暂无可排产工单','err');return;}
+  sched.forEach(o=>{
+    if(DB.plans.find(p=>p.wo===o.no))return;
+    const k=KIT();
+    DB.plans.push({wo:o.no,shop:o.shop,date:k[o.no].feas,qty:o.qty,feas:k[o.no].feas,updated:false});
+  });
+  save();renderPlan();toast('已生成 '+sched.length+' 条排产计划（可编辑线体与日期）','ok');
+}
+function importMes(){
+  if(!DB.plans.length){toast('请先生成排产计划','err');return;}
+  const pend=DB.plans.filter(p=>DB.imported.indexOf(p.wo)<0);
+  if(!pend.length){toast('已全部导入','err');return;}
+  /* 超载检查 */
+  const loads={};pend.forEach(p=>{const key=p.shop+'|'+p.date;loads[key]=(loads[key]||0)+p.qty;});
+  const over=pend.filter(p=>loads[p.shop+'|'+p.date]>SHOPS[p.shop].cap);
+  showModal('🚀 导入 MES（组装排产）',
+    over.length?`<div class="note red">以下计划当日负荷超过线体产能，确认继续？（<b>${over.map(p=>p.wo+'('+SHOPS[p.shop].name+' '+p.date+' '+loads[p.shop+'|'+p.date]+'/'+SHOPS[p.shop].cap+')').join('、')}</b>）</div>`:'',
+    `<div style="margin-bottom:8px">待导入 <b>${pend.length}</b> 单（${pend.reduce((s,p)=>s+p.qty,0).toLocaleString()} 套）至 MES「组装排产」</div>
+     <div class="prog"><i id="progBar"></i></div>
+     <div id="impLog" style="font-size:11.5px;color:var(--text-2);line-height:1.9;max-height:200px;overflow:auto;font-family:monospace"></div>`,
+    `<button class="btn" onclick="closeModal()">关闭</button>`);
+  let i=0;const bar=$('progBar'),lg=$('impLog');
+  const iv=setInterval(()=>{
+    i++;
+    if(i<=pend.length){
+      bar.style.width=(i/pend.length*100)+'%';
+      const p=pend[i-1];const t=new Date();const ts=pad(t.getHours())+':'+pad(t.getMinutes())+':'+pad(t.getSeconds());
+      const conflicts=DB.imported.filter(w=>{const pp=DB.plans.find(x=>x.wo===w);return pp.shop===p.shop&&pp.date===p.date;}).length;
+      lg.innerHTML+='['+ts+'] '+p.wo+' → '+SHOPS[p.shop].name+' / '+p.date+' · 校验通过 ✓ 导入成功<br>';
+    }else{
+      clearInterval(iv);bar.style.width='100%';
+      pend.forEach(p=>{DB.imported.push(p.wo);DB.importLog.push(hhmm());});
+      DB.imported=DB.imported.filter((w,idx)=>DB.imported.indexOf(w)===idx);
+      save();renderPlan();renderStep();renderSide();
+      lg.innerHTML+='<br>✅ 完成：'+pend.length+' 单已进入 MES 组装排产，SP/BC/LP 线体排程已生效';
+      toast('已导入 MES '+pend.length+' 单','ok');
+    }
+  },380);
+}
+function exportPlanCsv(){
+  if(!DB.plans.length){toast('暂无排产计划','err');return;}
+  const heads=['工单号','线体','套数','上线日','客户交期','状态'];
+  const rows=DB.plans.map(p=>{const o=O(p.wo);return [p.wo,SHOPS[p.shop].name,p.qty,p.date,o.cd,DB.imported.indexOf(p.wo)>=0?'已导入':'待导入'].join(',');});
+  const csv='\ufeff'+heads.join(',')+'\n'+rows.join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='组装排产计划_'+today+'.csv';a.click();
+  toast('已导出排产计划 CSV','ok');
+}
+
+/* ================= 抽屉 / 弹窗 / 杂项 ================= */
+function openDrawer(kind){
+  const box=$('histList');
+  const isBuyer=DB.role==='buyer';
+  let items=[];
+  if(kind==='alllog'){
+    LINES.forEach(l=>(l.hist||[]).forEach(x=>{items.push(Object.assign({wo:l.wo,code:l.code,name:l.name},x));}));
+    box.innerHTML=`<div class="small muted" style="margin-bottom:8px">${isBuyer?'我的回复留痕':'全部变更留痕'}（${items.length} 条 · 每次编辑自动记录）</div>`+
+      (items.length?items.reverse().map(x=>`<div class="hist-it"><span class="hist-dot"></span><div><b>${esc(x.wo)}</b> ${esc(x.code)} · ${esc(x.field)}：<b>${esc(x.from)}</b> → <b>${esc(x.to)}</b><div class="hm">${esc(x.by)} · ${esc(x.at)}</div></div></div>`).join(''):'<div class="muted" style="padding:20px;text-align:center">暂无留痕记录 —— 去回复中心编辑试试</div>');
+  }else if(kind==='mylog'){
+    LINES.filter(l=>l.src==='买'&&DB.supBuy[l.sup]===DB.buyer).forEach(l=>(l.hist||[]).forEach(x=>{items.push(Object.assign({wo:l.wo,code:l.code,name:l.name},x));}));
+    box.innerHTML=`<div class="small muted" style="margin-bottom:8px">我的回复留痕（${items.length} 条）</div>`+
+      (items.length?items.reverse().map(x=>`<div class="hist-it"><span class="hist-dot"></span><div><b>${esc(x.wo)}</b> ${esc(x.code)} · ${esc(x.field)}：<b>${esc(x.from)}</b> → <b>${esc(x.to)}</b><div class="hm">${esc(x.by)} · ${esc(x.at)}</div></div></div>`).join(''):'<div class="muted" style="padding:20px;text-align:center">暂无留痕</div>');
+  }
+  $('drawer').classList.add('open');$('mask').classList.add('open');
+}
+function closeDrawer(){$('drawer').classList.remove('open');$('mask').classList.remove('open');}
+function showModal(title,pre,body,foot){
+  $('modalTitle').innerHTML=title+'<span class="x" onclick="closeModal()">✕</span>';
+  $('modalBody').innerHTML=(pre||'')+body;
+  $('modalFoot').innerHTML=foot;
+  $('modal').classList.add('open');$('mask').classList.add('open');
+}
+function closeModal(){$('modal').classList.remove('open');$('mask').classList.remove('open');}
+function openLinkInfo(){
+  showModal('🔗 第一步系统衔接（Front-end-process-planning-workflow）','',
+    `<div style="font-size:12.5px;line-height:1.9">
+    <b>角色</b>：整个链路的第一阶段（数据源输入），已交付「日考核自动聚合工具」<br>
+    <b>输入</b>：QLBG按人员RENA（ERP 欠料，F10+F30 双计划码）、MES.xlsx（投产/入库）、齐套涂印V2、中宇产能表（总表）<br>
+    <b>输出</b>：中宇产能表副本 —— 日考核 11 行（8 前制程 + SP/BC/LP 组装）自动实算并写回、订单明细、料件齐料快照<br>
+    <b>衔接点</b>：本平台把“订单明细 + 齐料快照 + 11 联络员回复区”作为订阅数据源；<b>回复录入从总表手工维护迁移到本平台在线 Excel 式界面</b>，采购员直接编辑，不再经物控导出 ERP 回填。<br>
+    <div class="note">里程碑：物控计划录入员每日两次搬运（导出 ERP → 回填中宇产能表）→ 由本平台取代回复环节；日考核计算已由第一步工具自动化。</div></div>`,
+    `<button class="btn pri" onclick="closeModal()">知道了</button>`);
+}
+$('mask').onclick=()=>{closeDrawer();closeModal();};
+
+/* 键盘全局：方向键在网格间移动（简化：聚焦时由单元格接管） */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeDrawer();closeModal();}
+});
+
+/* ================= 初始化 ================= */
+(function init(){
+  const bs=$('buyerSel');
+  bs.innerHTML=BUYERS.map(b=>`<option value="${b}">${b}</option>`).join('');
+  bs.value=DB.buyer;
+  if(DB.role==='buyer')bs.style.display='inline-block';
+  $('roleSel').value=DB.role;
+  render();
+})();
+</script>
+</body>
+</html>

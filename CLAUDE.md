@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> **本仓库是「欠料全集」伞形仓库**（原名 `Front-end-process-planning-workflow`）。除本文件描述的**前制程业务 + 日考核工具 `kaohe-tool/`** 外，还并置存放**双智能体欠料与排产协同系统**：`t2/`（T2 编排引擎，8790）、`agents/` + `skills/`（欠料/排产智能体定义）、`demo/`（全链原型）、根目录 `设计方案_*` / `纪要_*` / `报告_*`。总览与两套内容的关系见根 `README.md`；动 `t2/` 之前先看 `t2/` 与 `docs/落地计划_一周竖切.md`。
+>
+> 本文件以下内容**只覆盖 `kaohe-tool/` 与 前制程业务**这一部分，与合并前一致，未被改写。
+
 ## What this directory is
 
 A working set of Excel/Word files for **前制程（前段制程）排产与齐套跟踪** at 中宇/赛肯户外 — tracking whether component materials (涂装/印刷/注塑/五金/精机/外采) are complete (齐套) in time for downstream assembly (SP/BC/LP 组装) lines.

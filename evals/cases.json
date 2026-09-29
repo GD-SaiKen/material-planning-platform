@@ -1,0 +1,37 @@
+{
+  "version": "2026-09-10",
+  "source": "demo/.v2data.js 9/1 snapshot",
+  "cases": [
+    {
+      "id": "semantic-wednesday",
+      "skill": "shortage-ops",
+      "input": "供应商回复：下周三到货",
+      "referenceDate": "2026-09-03",
+      "expected": { "mappedDate": "2026-09-10", "confidence": "常规" }
+    },
+    {
+      "id": "semantic-unknown",
+      "skill": "shortage-ops",
+      "input": "尽快安排",
+      "expected": { "status": "待人工确认" }
+    },
+    {
+      "id": "kit-wo-done",
+      "skill": "shortage-ops",
+      "wo": "2301-202606120011-4-1",
+      "expected": { "zone": "done" }
+    },
+    {
+      "id": "sched-three-tiers",
+      "skill": "scheduling-ops",
+      "input": "可排 3 单，待料 5 单",
+      "expected": { "tiers": ["保守", "平衡", "激进"] }
+    },
+    {
+      "id": "signoff-cross-week",
+      "skill": "scheduling-ops",
+      "input": "建议将 W 工单从本周顺延至下周",
+      "expected": { "requiresSignature": true }
+    }
+  ]
+}

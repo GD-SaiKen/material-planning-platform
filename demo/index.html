@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生产计划与物料齐套管理 · 会议纪要 Demo</title>
+<style>
+  :root{
+    --primary:#2563eb;
+    --primary-soft:#eff6ff;
+    --danger:#dc2626;
+    --danger-soft:#fef2f2;
+    --warn:#d97706;
+    --warn-soft:#fffbeb;
+    --ok:#059669;
+    --ok-soft:#ecfdf5;
+    --text:#1e293b;
+    --text-2:#64748b;
+    --line:#e2e8f0;
+    --bg:#f1f5f9;
+    --card:#ffffff;
+    --radius:12px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:"PingFang SC","Microsoft YaHei",-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.65;}
+
+  /* ---------- 顶部横幅 ---------- */
+  .hero{
+    background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 60%,#3b82f6 100%);
+    color:#fff;padding:48px 32px 40px;
+  }
+  .hero-inner{max-width:1080px;margin:0 auto;}
+  .hero .tag{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);
+    padding:3px 12px;border-radius:999px;font-size:13px;margin-bottom:14px;letter-spacing:1px;}
+  .hero h1{font-size:30px;font-weight:700;margin-bottom:10px;}
+  .hero .meta{font-size:14px;opacity:.85;display:flex;gap:24px;flex-wrap:wrap;}
+  .hero .meta span::before{content:"·";margin-right:8px;opacity:.6;}
+  .hero .meta span:first-child::before{content:"";margin:0;}
+  .hero .lede{margin-top:18px;font-size:15px;max-width:820px;opacity:.92;}
+  .hero .lede b{color:#fde68a;}
+
+  /* ---------- KPI ---------- */
+  .kpi-row{max-width:1080px;margin:-24px auto 0;padding:0 32px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+  .kpi{background:var(--card);border-radius:var(--radius);padding:18px 20px;box-shadow:0 4px 16px rgba(15,23,42,.08);border-top:3px solid var(--primary);}
+  .kpi .label{font-size:13px;color:var(--text-2);}
+  .kpi .value{font-size:26px;font-weight:700;margin-top:4px;}
+  .kpi .sub{font-size:12px;margin-top:4px;}
+  .kpi.red{border-top-color:var(--danger);}
+  .kpi.red .value{color:var(--danger);}
+  .kpi.amber{border-top-color:var(--warn);}
+  .kpi.amber .value{color:var(--warn);}
+  .kpi.green{border-top-color:var(--ok);}
+  .kpi.green .value{color:var(--ok);}
+
+  /* ---------- 主体布局 ---------- */
+  .layout{max-width:1080px;margin:32px auto 64px;padding:0 32px;display:grid;grid-template-columns:200px 1fr;gap:28px;}
+  nav.toc{position:sticky;top:20px;align-self:start;background:var(--card);border-radius:var(--radius);padding:14px 10px;box-shadow:0 2px 8px rgba(15,23,42,.05);}
+  nav.toc a{display:block;padding:8px 12px;border-radius:8px;font-size:13.5px;color:var(--text-2);text-decoration:none;margin-bottom:2px;}
+  nav.toc a:hover{background:var(--primary-soft);color:var(--primary);}
+  nav.toc a.active{background:var(--primary);color:#fff;font-weight:600;}
+  main{min-width:0;}
+
+  section{background:var(--card);border-radius:var(--radius);padding:28px 30px;margin-bottom:24px;box-shadow:0 2px 8px rgba(15,23,42,.05);scroll-margin-top:20px;}
+  section h2{font-size:20px;margin-bottom:6px;display:flex;align-items:center;gap:10px;}
+  section h2 .num{background:var(--primary);color:#fff;font-size:13px;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex:none;}
+  section .desc{font-size:13.5px;color:var(--text-2);margin-bottom:18px;}
+  section h3{font-size:15px;margin:18px 0 10px;color:var(--primary);}
+
+  /* ---------- 流程图 ---------- */
+  .flow{display:flex;flex-wrap:wrap;gap:0;align-items:stretch;}
+  .flow-step{flex:1;min-width:130px;position:relative;background:var(--primary-soft);border:1px solid #bfdbfe;border-radius:10px;padding:14px 12px 12px;text-align:center;}
+  .flow-step .icon{font-size:22px;}
+  .flow-step .name{font-size:13.5px;font-weight:700;margin-top:4px;}
+  .flow-step .note{font-size:11.5px;color:var(--text-2);margin-top:4px;}
+  .flow-arrow{display:flex;align-items:center;padding:0 4px;color:#94a3b8;font-size:18px;flex:none;}
+  .flow-step.manual{background:var(--warn-soft);border-color:#fde68a;}
+  .flow-step.risk{background:var(--danger-soft);border-color:#fecaca;}
+  .flow-badge{display:inline-block;margin-top:6px;font-size:10.5px;padding:1px 8px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--text-2);}
+  .flow-step.manual .flow-badge{color:var(--warn);border-color:#fcd34d;}
+  .flow-step.risk .flow-badge{color:var(--danger);border-color:#fca5a5;}
+
+  /* ---------- 表格 ---------- */
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th{background:#f8fafc;text-align:left;padding:9px 12px;border-bottom:2px solid var(--line);font-weight:600;color:var(--text-2);font-size:12.5px;white-space:nowrap;}
+  td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tr:hover td{background:#f8fafc;}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;}
+  .pill.blue{background:var(--primary-soft);color:var(--primary);}
+  .pill.red{background:var(--danger-soft);color:var(--danger);}
+  .pill.amber{background:var(--warn-soft);color:var(--warn);}
+  .pill.green{background:var(--ok-soft);color:var(--ok);}
+  .pill.gray{background:#f1f5f9;color:var(--text-2);}
+
+  /* ---------- 齐套率条形图 ---------- */
+  .bars{display:grid;grid-template-columns:110px 1fr 52px;gap:8px 12px;align-items:center;font-size:13px;}
+  .bars .track{background:#f1f5f9;border-radius:6px;height:22px;position:relative;overflow:hidden;}
+  .bars .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#3b82f6,#2563eb);display:flex;align-items:center;}
+  .bars .target-line{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--danger);left:90%;}
+  .bars .fill.low{background:linear-gradient(90deg,#f87171,#dc2626);}
+  .bars .fill.mid{background:linear-gradient(90deg,#fbbf24,#d97706);}
+  .legend{display:flex;gap:18px;font-size:12px;color:var(--text-2);margin-top:12px;align-items:center;flex-wrap:wrap;}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;}
+
+  /* ---------- 时间轴（采购回复跳票）---------- */
+  .timeline{position:relative;padding-left:26px;}
+  .timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line);}
+  .tl-item{position:relative;margin-bottom:16px;}
+  .tl-item::before{content:"";position:absolute;left:-24px;top:6px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--primary);}
+  .tl-item.changed::before{border-color:var(--warn);}
+  .tl-item.latest::before{border-color:var(--danger);}
+  .tl-item .tl-head{font-size:13px;color:var(--text-2);}
+  .tl-item .tl-head b{color:var(--text);font-size:14px;}
+  .tl-card{margin-top:6px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13.5px;}
+  .tl-item.latest .tl-card{background:var(--danger-soft);border-color:#fecaca;}
+  .tl-item.changed .tl-card{background:var(--warn-soft);border-color:#fde68a;}
+  .pain{margin-top:14px;background:var(--danger-soft);border-left:4px solid var(--danger);border-radius:0 8px 8px 0;padding:12px 16px;font-size:13.5px;}
+  .pain b{color:var(--danger);}
+
+  /* ---------- 对比卡片 ---------- */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .card{border:1px solid var(--line);border-radius:10px;padding:16px 18px;}
+  .card h4{font-size:14.5px;margin-bottom:8px;}
+  .card ul{list-style:none;}
+  .card li{font-size:13px;padding:4px 0 4px 20px;position:relative;color:#334155;}
+  .card li::before{content:"•";position:absolute;left:6px;color:var(--primary);}
+  .card.red{background:var(--danger-soft);border-color:#fecaca;}
+  .card.red li::before{color:var(--danger);}
+  .card.blue{background:var(--primary-soft);border-color:#bfdbfe;}
+  .card.amber{background:var(--warn-soft);border-color:#fde68a;}
+  .card.amber li::before{color:var(--warn);}
+  .card.green{background:var(--ok-soft);border-color:#a7f3d0;}
+  .card.green li::before{color:var(--ok);}
+
+  /* ---------- 决策 ---------- */
+  .decision{display:flex;gap:16px;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px;}
+  .decision .d-idx{flex:none;width:38px;height:38px;border-radius:10px;background:var(--primary);color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;}
+  .decision h4{font-size:15px;margin-bottom:4px;}
+  .decision p{font-size:13.5px;color:#475569;}
+  .decision .owner{margin-top:8px;font-size:12px;color:var(--text-2);}
+  .decision .owner .pill{margin-right:6px;}
+
+  /* ---------- 待办 ---------- */
+  .todo-filter{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  .todo-filter button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 14px;font-size:12.5px;cursor:pointer;color:var(--text-2);}
+  .todo-filter button.on{background:var(--primary);color:#fff;border-color:var(--primary);}
+  .todo-list{list-style:none;}
+  .todo-list li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13.5px;border-radius:8px;}
+  .todo-list li:hover{background:#f8fafc;}
+  .todo-list input{margin-top:4px;accent-color:var(--primary);flex:none;}
+  .todo-list li.done span{text-decoration:line-through;color:#94a3b8;}
+  .progress-wrap{margin:4px 0 16px;}
+  .progress-label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-2);margin-bottom:6px;}
+  .progress-bar{height:10px;background:#f1f5f9;border-radius:999px;overflow:hidden;}
+  .progress-bar .inner{height:100%;width:0;background:linear-gradient(90deg,#34d399,#059669);border-radius:999px;transition:width .4s;}
+
+  /* ---------- 引用 ---------- */
+  blockquote{border-left:4px solid var(--primary);background:var(--primary-soft);border-radius:0 10px 10px 0;padding:14px 18px;font-size:14px;color:#334155;margin-bottom:10px;font-style:normal;}
+
+  footer{text-align:center;font-size:12.5px;color:var(--text-2);padding:0 32px 40px;}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;}
+    nav.toc{position:static;display:flex;flex-wrap:wrap;gap:4px;}
+    nav.toc a{margin:0;}
+    .kpi-row{grid-template-columns:1fr 1fr;}
+    .grid2{grid-template-columns:1fr;}
+    .flow{flex-direction:column;}
+    .flow-arrow{transform:rotate(90deg);justify-content:center;padding:6px 0;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= 横幅 ================= -->
+<div class="hero">
+  <div class="hero-inner">
+    <span class="tag">会议纪要 · 数字化演示</span>
+    <h1>生产计划与物料齐套管理</h1>
+    <div class="meta">
+      <span>2026-09-03 09:38</span>
+      <span>参与人：卢利华</span>
+      <span>来源：ERP 跑需 / 欠料分析 / 组装排产 全流程复盘</span>
+    </div>
+    <p class="lede">
+      本次复盘聚焦 <b>订单处理逻辑混乱</b>、<b>手工干预环节过多</b>、<b>跨系统数据不同同步</b> 三大问题，
+      完整还原从 ERP 跑需、欠料分析到组装排产的全流程，识别出多个可自动化关键节点，
+      明确以<b>系统升级减少人工操作、提升齐套率</b>为目标。
+    </p>
+  </div>
+</div>
+
+<!-- ================= KPI ================= -->
+<div class="kpi-row">
+  <div class="kpi red">
+    <div class="label">齐套率目标</div>
+    <div class="value">90%</div>
+    <div class="sub">实际普遍 50%–80%，部分车间难以达标</div>
+  </div>
+  <div class="kpi amber">
+    <div class="label">每日跑需耗时</div>
+    <div class="value">30 分钟</div>
+    <div class="sub">17:30 禁用 ERP 后人工执行（历史曾达 2 小时）</div>
+  </div>
+  <div class="kpi red">
+    <div class="label">系统 vs 实际可用量</div>
+    <div class="value">800 套</div>
+    <div class="sub">实际可达上万套 —— 代检未入库、线下取料致差异</div>
+  </div>
+  <div class="kpi amber">
+    <div class="label">ECN 非结构化记录</div>
+    <div class="value">数万条</div>
+    <div class="sub">散落于邮件 / OA / 口头通知，难以追溯</div>
+  </div>
+</div>
+
+<div class="layout">
+<!-- ================= 目录 ================= -->
+<nav class="toc" id="toc">
+  <a href="#s1" class="active">① 全流程还原</a>
+  <a href="#s2">② 订单与工单机制</a>
+  <a href="#s3">③ 跑需与锁定冻结</a>
+  <a href="#s4">④ 欠料与齐套分析</a>
+  <a href="#s5">⑤ 采购回复变更</a>
+  <a href="#s6">⑥ 涂装印刷协同</a>
+  <a href="#s7">⑦ ECN 料号变更</a>
+  <a href="#s8">⑧ 关键决策</a>
+  <a href="#s9">⑨ 待办清单</a>
+</nav>
+
+<main>
+
+<!-- ================= S1 全流程 ================= -->
+<section id="s1">
+  <h2><span class="num">1</span>端到端流程还原</h2>
+  <p class="desc">从订单接收到成品入库的主链路，其中橙色为重度人工干预节点，红色为当前高风险节点。</p>
+  <div class="flow">
+    <div class="flow-step">
+      <div class="icon">📋</div>
+      <div class="name">销售/自建订单</div>
+      <div class="note">正式 + 自建两类</div>
+      <span class="flow-badge">系统规则</span>
+    </div>
+    <div class="flow-arrow">➜</div>
+    <div class="flow-step manual">
+      <div class="icon">🔒</div>
+      <div class="name">自建订单关单</div>
+      <div class="note">计划员手动关闭，防双倍需求</div>
+      <span class="flow-badge">人工 · 漏关即阻塞</span>
+    </div>
+    <div class="flow-arrow">➜</div>
+    <div class="flow-step manual">
+      <div class="icon">🖥️</div>
+      <div class="name">17:30 每日跑需</div>
+      <div class="note">五步指令逐一点击</div>
+      <span class="flow-badge">人工 · 守候 30 分钟</span>
+    </div>
+    <div class="flow-arrow">➜</div>
+    <div class="flow-step manual">
+      <div class="icon">🔓</div>
+      <div class="name">去锁定/去冻结</div>
+      <div class="note">全系统级手动取消勾选</div>
+      <span class="flow-badge">人工 · 漏做卡发料</span>
+    </div>
+    <div class="flow-arrow">➜</div>
+    <div class="flow-step risk">
+      <div class="icon">📉</div>
+      <div class="name">欠料分析</div>
+      <div class="note">欠土装 / 欠外采靠人为判定</div>
+      <span class="flow-badge">高风险 · 人为判定</span>
+    </div>
+    <div class="flow-arrow">➜</div>
+    <div class="flow-step risk">
+      <div class="icon">📧</div>
+      <div class="name">采购回复提料时间</div>
+      <div class="note">分散在个人 Excel，无版本留痕</div>
+      <span class="flow-badge">高风险 · 跳票无痕</span>
+    </div>
+    <div class="flow-arrow">➜</div>
+    <div class="flow-step">
+      <div class="icon">🏭</div>
+      <div class="name">组装排产 / 备料</div>
+      <div class="note">依赖最新回复安排</div>
+      <span class="flow-badge">下游联动</span>
+    </div>
+  </div>
+  <div class="pain" style="margin-top:18px">
+    <b>核心结论：</b>"只要是人工干预的，都是我们的机会。" —— 所有重复性高、规则清晰的人工节点均为自动化改造的优先候选。
+  </div>
+</section>
+
+<!-- ================= S2 订单与工单 ================= -->
+<section id="s2">
+  <h2><span class="num">2</span>订单来源与工单生成机制</h2>
+  <p class="desc">销售订单按客户类别（结算方式）区分，每张销售订单对应唯一工单。</p>
+
+  <h3>客户类别与订单编号</h3>
+  <table>
+    <thead><tr><th>编号</th><th>类别</th><th>用途说明</th><th>状态</th></tr></thead>
+    <tbody>
+      <tr><td><b>2300</b></td><td>未交订单</td><td>客户正式来源订单</td><td><span class="pill blue">正常流转</span></td></tr>
+      <tr><td><b>2301</b></td><td>内销订单</td><td>按内销结算方式处理</td><td><span class="pill blue">正常流转</span></td></tr>
+      <tr><td><b>2303</b></td><td>自有品牌外销</td><td>如亚马逊渠道</td><td><span class="pill blue">正常流转</span></td></tr>
+      <tr><td><b>2304</b></td><td>自建订单</td><td>内部安全库存订单，用于提前备库 / 合并小批量出货</td><td><span class="pill amber">建工单后须立即关闭</span></td></tr>
+      <tr><td>—</td><td>扣减订单</td><td>实际出货时从库存扣除（"充值-消费"模式），无工单号</td><td><span class="pill gray">仅关联消耗</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>工单生成与关单规则</h3>
+  <div class="grid2">
+    <div class="card blue">
+      <h4>⚙️ 生成规则</h4>
+      <ul>
+        <li>每张销售订单对应<b>唯一工单</b>，自制成品不合并，零件可合并</li>
+        <li>工单类型：成品 / 包材 / 组合品三类，一单可拆多工单</li>
+        <li>扣减订单无工单号，仅通过关联自建订单进行库存消耗</li>
+      </ul>
+    </div>
+    <div class="card red">
+      <h4>⚠️ 关单阻塞风险</h4>
+      <ul>
+        <li>自建订单必须在生成工单后<b>立即关闭</b>，否则需求重复计算</li>
+        <li>设计资料未齐、BOM 未定 → 无法建工单 → 销售订单无法关闭</li>
+        <li>关单由计划员手动完成，系统默认不自动关单</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= S3 跑需 ================= -->
+<section id="s3">
+  <h2><span class="num">3</span>需求运算与锁定冻结</h2>
+  <p class="desc">每日跑需是计划工作的核心引擎，但当前仍高度依赖人工守候与干预。</p>
+
+  <h3>每日跑需时间线</h3>
+  <table>
+    <thead><tr><th>时间</th><th>动作</th><th>执行方式</th><th>风险</th></tr></thead>
+    <tbody>
+      <tr><td>17:30 前</td><td>确认自建订单已全部关闭，未结束订单不纳入运算</td><td><span class="pill amber">人工检查</span></td><td>漏关 → 双倍物料需求</td></tr>
+      <tr><td>17:30</td><td>ERP 禁止所有用户操作，启动需求预算（约 30 分钟）</td><td><span class="pill amber">人工执行</span></td><td>占用白天资源</td></tr>
+      <tr><td>跑需中</td><td>五步操作逐一点击执行指令</td><td><span class="pill amber">人工点击</span></td><td>点错/漏点</td></tr>
+      <tr><td>跑需后</td><td>调用李佳国开发的自定义报表输出结果</td><td><span class="pill blue">系统报表</span></td><td>—</td></tr>
+      <tr><td>跑需后</td><td>手动取消"锁定订单"与"冻结订单"勾选（全系统级，非按订单）</td><td><span class="pill red">人工去锁</span></td><td>漏做 → 发料受阻</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card amber">
+      <h4>📊 报表依赖</h4>
+      <ul>
+        <li>数据源：云通 ERP + 嘉禾团队定制自定义报表</li>
+        <li>关键报表：组装欠料明细、外采物料汇总、涂装印刷进度表</li>
+        <li>报表每日覆盖原文件，<b>历史数据不可追溯</b>（除非手动留存）</li>
+      </ul>
+    </div>
+    <div class="card green">
+      <h4>🚀 改进方向</h4>
+      <ul>
+        <li>跑需流程<b>定时化、后台化</b>：夜间自动执行，消除人工守候</li>
+        <li>ERP 增加<b>"默认不锁定"</b>配置项，减少人工步骤</li>
+        <li>结果自动推送，替代人工导出覆盖</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= S4 欠料与齐套 ================= -->
+<section id="s4">
+  <h2><span class="num">4</span>欠料分析与齐套管理现状</h2>
+  <p class="desc">各车间齐套率实测示意（目标线 90%），红色条为未达 60%、橙色为 60%–80%。</p>
+
+  <div class="bars">
+    <div>组装一车间</div><div class="track"><div class="fill" style="width:78%"></div><div class="target-line"></div></div><div><b>78%</b></div>
+    <div>组装二车间</div><div class="track"><div class="fill mid" style="width:72%"></div><div class="target-line"></div></div><div><b>72%</b></div>
+    <div>组装三车间</div><div class="track"><div class="fill mid" style="width:65%"></div><div class="target-line"></div></div><div><b>65%</b></div>
+    <div>小件车间</div><div class="track"><div class="fill low" style="width:55%"></div><div class="target-line"></div></div><div><b>55%</b></div>
+    <div>包材车间</div><div class="track"><div class="fill" style="width:82%"></div><div class="target-line"></div></div><div><b>82%</b></div>
+  </div>
+  <div class="legend">
+    <span><i style="background:#2563eb"></i>80% 以上</span>
+    <span><i style="background:#d97706"></i>60%–80%</span>
+    <span><i style="background:#dc2626"></i>60% 以下</span>
+    <span><i style="background:#dc2626;width:3px;height:14px"></i>目标线 90%</span>
+    <span style="margin-left:auto">＊数值为按纪要描述区间的示意</span>
+  </div>
+
+  <h3>数据失真的三个来源</h3>
+  <div class="grid2">
+    <div class="card red">
+      <h4>🔍 齐套判定失真</h4>
+      <ul>
+        <li>系统显示起泡数量仅 <b>800 套</b>，实际可用量可达<b>上万套</b></li>
+        <li>差异源于代检未入库、线下取料等情况</li>
+        <li>ERP 数据滞后：供应商送货后需等待数小时完成账务录入</li>
+      </ul>
+    </div>
+    <div class="card amber">
+      <h4>✍️ 人为干预环节</h4>
+      <ul>
+        <li>欠料表"欠土装 / 欠外采"属<b>人为判定</b></li>
+        <li>外采物料交付时间由各采购员个人 Excel 回复，信息分散</li>
+        <li>计划员每日收集整合统一模板，跳票、改期<b>无记录</b></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= S5 采购回复变更 ================= -->
+<section id="s5">
+  <h2><span class="num">5</span>采购回复变更轨迹（问题示例）</h2>
+  <p class="desc">纪要中真实案例：某外购物料的提料承诺在 12 天内三次跳票，且无版本留痕。</p>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-head"><b>第 1 次回复</b> · 9月3日</div>
+      <div class="tl-card">承诺提料时间：<b>9月3日（当日提料）</b></div>
+    </div>
+    <div class="tl-item changed">
+      <div class="tl-head"><b>第 2 次回复</b> · 变更 · 无修改记录</div>
+      <div class="tl-card">改为 <b>9月5日</b> —— 组装计划被迫顺延备料</div>
+    </div>
+    <div class="tl-item latest">
+      <div class="tl-head"><b>第 3 次回复</b> · 再次变更 · 仍无留痕</div>
+      <div class="tl-card">改为 <b>9月15日</b> —— 延期 12 天，现场异常，责任无法追溯</div>
+    </div>
+  </div>
+
+  <div class="pain">
+    <b>信息传递痛点：</b>采购员不愿使用线上签到报告（认为 Excel 更方便筛选）；回复频繁变更但无版本留痕；
+    组装计划依赖最新回复安排备料，采购临时更改极易造成现场异常。
+  </div>
+
+  <div class="card green" style="margin-top:14px">
+    <h4>✅ 会议共识的解法：统一回复平台</h4>
+    <ul>
+      <li>所有欠料回复<b>强制在线完成</b>，替代分散的个人 Excel</li>
+      <li>自动记录每次修改的<b>时间戳与内容变化</b>，跳票可追溯</li>
+      <li>界面支持便捷筛选与个性化视图，兼顾采购使用习惯</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= S6 涂装印刷 ================= -->
+<section id="s6">
+  <h2><span class="num">6</span>涂装印刷与加工协同</h2>
+  <p class="desc">成品工单中 13 个需涂装/印刷零件由系统自动识别分离，生成专项跟踪表。</p>
+
+  <h3>涂装印刷零件跟踪表（示意）</h3>
+  <table>
+    <thead><tr><th>零件号</th><th>颜色号</th><th>工序</th><th>状态</th><th>数据来源</th></tr></thead>
+    <tbody>
+      <tr><td>ZC-1052</td><td>S01</td><td>涂装</td><td><span class="pill green">已入库</span></td><td>中间仓入库为准</td></tr>
+      <tr><td>ZC-1058</td><td>S01</td><td>印刷</td><td><span class="pill amber">加工中</span></td><td>仓库每日手工录入</td></tr>
+      <tr><td>ZC-1063</td><td>—</td><td>涂装</td><td><span class="pill red">做了未检</span></td><td>车间报表（失真源）</td></tr>
+      <tr><td>WT-2201</td><td>R02</td><td>印刷</td><td><span class="pill gray">待投料</span></td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card red">
+      <h4>⚠️ 原流程失真问题</h4>
+      <ul>
+        <li>原始做法依赖车间生产报表："做了未检"、"收尾不完整"频发</li>
+        <li>ERP 转移功能<b>空转</b>——只要发料即视为转移，无论是否真实完成</li>
+        <li>信息失真直接导致组装领料不齐</li>
+      </ul>
+    </div>
+    <div class="card blue">
+      <h4>🛠️ 现行对策</h4>
+      <ul>
+        <li>增设<b>中间仓</b>，以仓库入库为准，避免信息失真</li>
+        <li>额外开发自定义报表监督<b>真实</b>加工进度</li>
+        <li>颜色信息写入 ERP 插件字段（如 S01），作为生产 BOM 一部分自动抓取</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pain">
+    <b>颜色管理挑战：</b>物料带色号理论上应生成新料号，但工艺复杂会导致"料号爆炸"未实施；目前以插件字段记录颜色维持主料号不变。
+  </div>
+</section>
+
+<!-- ================= S7 ECN ================= -->
+<section id="s7">
+  <h2><span class="num">7</span>料号变更与 ECN 执行</h2>
+  <p class="desc">工程变更分为两种模式，执行难点集中在实物/系统同步与触发条件记忆。</p>
+
+  <div class="grid2">
+    <div class="card red">
+      <h4>⚡ 立即切换</h4>
+      <ul>
+        <li>旧料号停用，所有进料、生产均使用新料号</li>
+        <li>需同时处理<b>已备料、在途料、系统库存</b>多状态，工作量大、易遗漏</li>
+        <li>仓管员若未同步修改纸质备料单，仍按旧料号发料 → 线上线下不符</li>
+      </ul>
+    </div>
+    <div class="card amber">
+      <h4>🔀 条件使用</h4>
+      <ul>
+        <li>新旧料号共存，按订单或客户指定使用</li>
+        <li>触发条件（如"某订单来料后启用"）<b>依赖人工记忆</b>，极易遗忘</li>
+        <li>自然切换需仓库同步调整实物标签与系统数据</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pain">
+    <b>信息管理缺陷：</b>ECN 通知多经邮件发送，缺乏统一入口，信息碎片化；未结构化的 OA 流程与邮件记录总数达"几万条"，难以追溯。
+  </div>
+
+  <div class="card green" style="margin-top:14px">
+    <h4>✅ 共识解法：系统级触发规则</h4>
+    <ul>
+      <li>所有工程变更通过<b>统一系统入口</b>下发，与订单、工单、库存自动关联</li>
+      <li>条件使用设定系统级规则（如"当 XX 订单投产时启用 YY 料号"），由系统自动提醒</li>
+      <li>从根本杜绝漏改、错改风险</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= S8 决策 ================= -->
+<section id="s8">
+  <h2><span class="num">8</span>关键决策与共识</h2>
+  <p class="desc">会议达成四项决议，按优先级排列。</p>
+
+  <div class="decision">
+    <div class="d-idx">1</div>
+    <div>
+      <h4>推动跑需流程自动化改造</h4>
+      <p>人工守候半小时的操作改为<b>夜间定时后台运行</b>，彻底消除人工点击、去锁、去冻等冗余动作。当前流程高度规则化，具备完全自动化基础，"即使加个案开发也值得"。</p>
+      <div class="owner"><span class="pill blue">目标</span>消除人为操作延迟 / 失误带来的数据偏差</div>
+    </div>
+  </div>
+  <div class="decision">
+    <div class="d-idx">2</div>
+    <div>
+      <h4>统一采购回复入口并保留变更轨迹</h4>
+      <p>建立统一数字化平台，强制所有欠料回复在线完成，自动记录每次修改的时间戳与内容变化。解决"跳票无痕"、组装计划无法追溯责任的问题。</p>
+      <div class="owner"><span class="pill blue">约束</span>界面需支持便捷筛选与个性化视图</div>
+    </div>
+  </div>
+  <div class="decision">
+    <div class="d-idx">3</div>
+    <div>
+      <h4>重构 ECN 与料号变更管理体系</h4>
+      <p>所有工程变更通过统一系统入口下发，与订单、工单、库存自动关联；条件使用场景设定系统级触发规则，由系统自动提醒而非依赖人工记忆。</p>
+      <div class="owner"><span class="pill blue">目标</span>杜绝漏改、错改</div>
+    </div>
+  </div>
+  <div class="decision">
+    <div class="d-idx">4</div>
+    <div>
+      <h4>验证 "In box" 聚合工具可行性</h4>
+      <p>小刘开发的数据聚合工具（聚合欠料表、图印欠料表、旗号图印表、中医产品表四张源表）思路获认可。由<b>黄丽红牵头联合 IT</b> 评估实际效果，验证通过则作为短期提效手段先行推广。</p>
+      <div class="owner"><span class="pill amber">牵头</span>黄丽红 + IT ｜ <span class="pill gray">现状</span>测试阶段，未正式启用</div>
+    </div>
+  </div>
+
+  <h3>核心发言引用（KP）</h3>
+  <blockquote>"我们把你们工作流程了解清楚了以后，我们看有没有办法。哎，自动化一点的去做这件事。因为你的条件相对的都是清晰的嘛，规则可以设定好清晰的。"</blockquote>
+  <blockquote>"只要是人工干预的，都是我们的一些机会。"</blockquote>
+  <blockquote>"这个完全会这次升级的时候，即使加一个个案开发也值得。"</blockquote>
+</section>
+
+<!-- ================= S9 待办 ================= -->
+<section id="s9">
+  <h2><span class="num">9</span>待办清单（17 项）</h2>
+  <p class="desc">点击复选框可勾选完成，进度实时更新（仅本地演示）。</p>
+
+  <div class="progress-wrap">
+    <div class="progress-label"><span>完成进度</span><span id="prog-text">0 / 17</span></div>
+    <div class="progress-bar"><div class="inner" id="prog-inner"></div></div>
+  </div>
+
+  <div class="todo-filter" id="todo-filter">
+    <button class="on" data-f="all">全部</button>
+    <button data-f="daily">每日例行</button>
+    <button data-f="sys">系统 / 报表</button>
+    <button data-f="flow">流程 / 协同</button>
+  </div>
+
+  <ul class="todo-list" id="todo-list">
+    <li data-cat="daily"><input type="checkbox"><span>每天 17:30 在 ERP 系统禁止数据更新后，手动执行需求运算流程，生成物料需求预算和欠料报告</span></li>
+    <li data-cat="daily"><input type="checkbox"><span>在需求运算完成后，取消 ERP 系统中"锁定订单"和"冻结库存"两个勾选项，避免后续发料受阻</span></li>
+    <li data-cat="daily"><input type="checkbox"><span>仓库人员每日录入涂装印刷件的实际入库数据至自定义报表，确保齐套信息准确</span></li>
+    <li data-cat="flow"><input type="checkbox"><span>采购员在收到欠料查询后，及时回复各物料最迟可提货时间，并在情况变化时主动更新</span></li>
+    <li data-cat="flow"><input type="checkbox"><span>组装计划员根据采购员回复的提料时间安排备料、投产及跟进入库</span></li>
+    <li data-cat="flow"><input type="checkbox"><span>小刘操作并投影产能表的使用过程，说明其与系统工单的关系及数据来源</span></li>
+    <li data-cat="sys"><input type="checkbox"><span>李家国提供自定义报表的访问权限或网页链接，以便团队查看组装欠料明细</span></li>
+    <li data-cat="flow"><input type="checkbox"><span>黄丽红演示当前工作流程，包括数据收集瓶颈与困难，并明确计划工作的目标</span></li>
+    <li data-cat="sys"><input type="checkbox"><span>将欠料表、图印欠料表、旗号图印文件和中医产品表四个文件放入 "in box" 文件夹，通过自动聚合工具更新订单明细和考核表数据</span></li>
+    <li data-cat="sys"><input type="checkbox"><span>完善自定义报表功能，使其支持按采购员拆分外采件回复的欠料信息</span></li>
+    <li data-cat="sys"><input type="checkbox"><span>建立统一的数据平台，整合多张 Excel 表格中的欠料回复信息，实现一次录入、多维度加工与回溯</span></li>
+    <li data-cat="flow"><input type="checkbox"><span>针对代检、在途、品管异常等非系统实时覆盖的情况，人为判断并补充实际物料状态信息</span></li>
+    <li data-cat="flow"><input type="checkbox"><span>在 ERP 中执行自然切换 ECN 时，同步更新所有相关进料号、发票单据及系统记录为新料号</span></li>
+    <li data-cat="flow"><input type="checkbox"><span>立即切换 ECN 生效后，通知仓管员修改纸质备料单上的料号信息，确保线上线下一致</span></li>
+    <li data-cat="sys"><input type="checkbox"><span>对条件使用的 ECN 建立信息化跟踪机制，自动匹配未来订单与可用旧料，防止遗漏消耗</span></li>
+    <li data-cat="sys"><input type="checkbox"><span>规范 ECN 指令传递流程，杜绝通过邮件等非正式方式下发变更要求，统一走 OA 流程记录</span></li>
+    <li data-cat="sys"><input type="checkbox"><span>下周二（8号）前完成新系统条件使用模块测试，并确认是否支持自动化处理部分场景</span></li>
+  </ul>
+</section>
+
+</main>
+</div>
+
+<footer>生产计划与物料齐套管理 · 会议纪要数字化演示 ｜ 基于 2026-09-03 纪要生成 ｜ 数据为纪要内容整理，部分指标为区间示意</footer>
+
+<script>
+/* ---------- 待办进度 ---------- */
+const list = document.getElementById('todo-list');
+const boxes = list.querySelectorAll('input[type=checkbox]');
+const progText = document.getElementById('prog-text');
+const progInner = document.getElementById('prog-inner');
+function refresh(){
+  const done = [...boxes].filter(b=>b.checked).length;
+  progText.textContent = done + ' / ' + boxes.length;
+  progInner.style.width = (done/boxes.length*100) + '%';
+  boxes.forEach(b=>b.closest('li').classList.toggle('done', b.checked));
+}
+boxes.forEach(b=>b.addEventListener('change', refresh));
+refresh();
+
+/* ---------- 待办筛选 ---------- */
+document.getElementById('todo-filter').addEventListener('click', e=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  document.querySelectorAll('#todo-filter button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  const f = btn.dataset.f;
+  list.querySelectorAll('li').forEach(li=>{
+    li.style.display = (f==='all' || li.dataset.cat===f) ? '' : 'none';
+  });
+});
+
+/* ---------- 目录滚动高亮 ---------- */
+const tocLinks = document.querySelectorAll('#toc a');
+const sections = [...document.querySelectorAll('main section')];
+window.addEventListener('scroll', ()=>{
+  let cur = sections[0];
+  sections.forEach(s=>{ if(window.scrollY + 120 >= s.offsetTop) cur = s; });
+  tocLinks.forEach(a=>a.classList.toggle('active', a.getAttribute('href') === '#'+cur.id));
+}, {passive:true});
+</script>
+</body>
+</html>

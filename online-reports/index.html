@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能体项目报告 · 在线阅读</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#1f2430; --muted:#6b7280;
+    --purple:#534AB7; --purple-bg:#EEEDFE; --teal:#0F6E56; --teal-bg:#E1F5EE;
+    --border:#e5e7eb; --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 16px}
+  .wrap{width:100%;max-width:880px}
+  header{margin-bottom:28px}
+  .kicker{display:inline-block;font-size:13px;color:var(--purple);background:var(--purple-bg);padding:4px 12px;border-radius:999px;margin-bottom:12px;letter-spacing:.05em}
+  h1{font-size:26px;font-weight:600;line-height:1.35}
+  .sub{margin-top:8px;color:var(--muted);font-size:14px;line-height:1.7}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:680px){.grid{grid-template-columns:1fr}}
+  a.card{display:block;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:26px 24px;text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease}
+  a.card:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(31,36,48,.08)}
+  .tag{font-size:12px;padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:14px}
+  .tag.a{color:var(--purple);background:var(--purple-bg)}
+  .tag.b{color:var(--teal);background:var(--teal-bg)}
+  .card h2{font-size:19px;font-weight:600;line-height:1.4;margin-bottom:10px}
+  .card p{font-size:13.5px;color:var(--muted);line-height:1.75}
+  .card ul{margin-top:14px;list-style:none}
+  .card li{font-size:13px;color:var(--ink);line-height:1.9;padding-left:18px;position:relative}
+  .card li::before{content:"";position:absolute;left:2px;top:.75em;width:6px;height:6px;border-radius:50%;background:var(--purple)}
+  .card.b li::before{background:var(--teal)}
+  .go{margin-top:18px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+  .card .go{color:var(--purple)} .card.b .go{color:var(--teal)}
+  footer{margin-top:26px;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="kicker">生产排产与物料齐套管理 · 智能体规划</span>
+    <h1>两份项目报告 · 在线阅读</h1>
+    <p class="sub">基于 09-03 系列会议纪要与《基于角色的智能数据协同与排产管理系统》设计方案的规划产物，可分享给同事直接浏览。</p>
+  </header>
+  <div class="grid">
+    <a class="card" href="./report-comparison.html">
+      <span class="tag a">报告一 · 决策对比</span>
+      <h2>软件先行 vs 智能体先行<br>落地路线对比</h2>
+      <p>两条路线全维度对比，回答"应该怎么走"：</p>
+      <ul>
+        <li>11 项维度对比 + 加权评分卡（A 7.28 / B 8.00）</li>
+        <li>双路线 12 个月时间线（L1–L5 / S1–S5）</li>
+        <li>推荐混合路线：B 作骨架 + A 作目标</li>
+        <li>三层架构：人工兜底 → 专家层 → 引擎层</li>
+      </ul>
+      <span class="go">打开报告 →</span>
+    </a>
+    <a class="card b" href="./report-agent-panorama.html">
+      <span class="tag b">报告二 · 终点全景</span>
+      <h2>智能体考证上岗<br>L5 全流程工作报告</h2>
+      <p>8 个职能专家 + 总控全权接管后的一天，回答"走到终点长什么样"：</p>
+      <ul>
+        <li>主链 7 步接力：数据接入 → 写回 MES</li>
+        <li>九张岗位工作单（指标 / 动作 / 交出物）</li>
+        <li>06:30–17:30 协同时间线，人工介入 ≤3 处</li>
+        <li>一件欠料的旅程 + 护栏 8 条</li>
+      </ul>
+      <span class="go">打开报告 →</span>
+    </a>
+  </div>
+  <footer>生成于 2026-09-08 · 关联文件：4 份会议纪要 + 角色化设计方案 + 3 张真实业务 Excel</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,2768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物控数据协同 · 汇总 → 回复 → 齐套 → 排产（前端操作原型 v5 · white-blue · 角色权限 + 视角切换 + 单元格全可编辑）</title>
+<style>
+:root{
+--primary:#3B6FE0;--primary-dark:#2E5BC4;--primary-light:#EAF1FD;
+--success:#22A06B;--success-light:#E7F6EF;--warning:#D9822B;--warning-light:#FCF1E3;
+--danger:#C23B33;--danger-light:#FCEBEB;--purple:#6B4FC4;--purple-light:#F0EBFC;
+--cyan:#256F6F;--cyan-light:#E6F4F4;--gray:#566070;--gray-light:#F1F3F6;
+--text:#1F2733;--text-2:#566070;--text-3:#5D6B7D;--border:#E3E8F0;--bg:#F7F8FA;
+--band:#EDF1F6;--card:#FFFFFF;--radius:4px;
+--shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
+--shadow-lg:0 12px 32px rgba(16,24,40,.16);
+--font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+/* legacy aliases kept for render code */
+--bd:#C9CCD1;--bd2:#E3E8F0;--tx:#1F2733;--tx2:#566070;--w:#fff;--acc:#3B6FE0;--acc2:#2E5BC4;
+--ok:#E7F6EF;--okt:#1B7F52;--warn:#FCF1E3;--warnt:#8F5A10;--bad:#FCEBEB;--badt:#C23B33;
+--sel:#EAF1FD;--blue:#E6F1FB;--gray0:#F1F3F6;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:var(--font);font-size:14px;line-height:1.6;color:var(--text);background:var(--bg);font-variant-numeric:tabular-nums}
+button{font-family:inherit}
+select,input,textarea{font-family:inherit;font-size:13px;color:var(--text)}
+a{color:var(--primary);text-decoration:none;cursor:pointer}
+
+/* ===== 登录遮罩 ===== */
+#login-mask{position:fixed;inset:0;background:linear-gradient(135deg,#e8edf5,#dce3ef 30%,#eaf1f8 60%,#f0f4fa);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:500;gap:20px;padding:40px 24px;overflow-y:auto}
+#login-mask.hidden{display:none}
+.login-card{background:#fff;border-radius:4px;box-shadow:0 24px 80px rgba(16,24,40,.18);width:100%;max-width:1000px;overflow:hidden;display:grid;grid-template-columns:minmax(320px,370px) 1fr;min-height:520px}
+.login-brand{background:linear-gradient(160deg,#2E5BC4,#1F3A6E);color:#fff;padding:34px 30px;display:flex;flex-direction:column;gap:14px}
+.login-brand-logo{display:flex;align-items:center;gap:12px}
+.login-logo-icon{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.login-logo-text{display:flex;flex-direction:column;line-height:1.25}
+.login-logo-text strong{font-size:17px;letter-spacing:.5px}
+.login-logo-text span{font-size:11px;color:rgba(255,255,255,.6);letter-spacing:.08em}
+.login-brand-slogan{font-size:18px;font-weight:600;letter-spacing:.02em;margin-top:auto;line-height:1.55}
+.login-brand-meta{font-size:12.5px;color:rgba(255,255,255,.72);line-height:1.8}
+.login-brand-watermark{font-size:11px;color:rgba(255,255,255,.45);letter-spacing:.14em;user-select:none;margin-top:8px}
+.login-body{padding:26px 30px 28px;display:flex;flex-direction:column;min-width:0}
+.login-title{font-size:20px;font-weight:700}
+.login-sub{font-size:13px;color:var(--text-3);margin-top:4px;margin-bottom:16px}
+.login-user-list{display:flex;flex-direction:column;gap:14px;overflow-y:auto;flex:1;min-height:0;padding-right:4px}
+.login-group-title{font-size:12px;font-weight:700;color:var(--text-3);letter-spacing:.06em;margin:2px 0 8px;display:flex;align-items:center;gap:6px}
+.login-group-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:2px}
+.login-user-item{position:relative;display:flex;align-items:center;gap:12px;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s;background:#fff;text-align:left}
+.login-user-item:hover{border-color:var(--primary);box-shadow:0 4px 16px rgba(59,111,224,.12);transform:translateY(-1px)}
+.login-user-item .lui-avatar{width:38px;height:38px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex:none}
+.login-user-item .lui-avatar.gray{background:var(--gray-light);color:var(--gray)}
+.login-user-item .lui-info{flex:1;min-width:0}
+.login-user-item .lui-name{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.login-user-item .lui-role{font-size:11.5px;color:var(--text-3);margin-top:1px}
+.login-user-item .lui-arrow{color:var(--text-3);flex:none}
+.login-user-item .lui-recent{position:absolute;top:-7px;right:10px;font-size:10.5px;font-weight:700;color:var(--primary);background:var(--primary-light);border-radius:8px;padding:1px 7px;border:1px solid #CBDCF6}
+.login-watermark{font-size:11px;color:var(--text-3);opacity:.55;letter-spacing:.16em;user-select:none;pointer-events:none}
+
+/* ===== 应用外壳：白侧栏 + 顶栏 ===== */
+#app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:232px;flex:none;background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column}
+.logo{display:flex;align-items:center;gap:10px;padding:16px 16px 14px;border-bottom:1px solid var(--border)}
+.logo-icon{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#4E8AF4,#2E5BC4);display:flex;align-items:center;justify-content:center;flex:none}
+.logo-text{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.logo-text strong{color:var(--text);font-size:14.5px;letter-spacing:.2px;white-space:nowrap}
+.logo-text span{font-size:10.5px;color:var(--text-3);white-space:nowrap}
+.menu{flex:1;overflow-y:auto;padding:8px 10px 14px}
+.menu-group{font-size:11px;font-weight:700;color:var(--text-3);padding:12px 10px 6px;letter-spacing:.06em;display:flex;align-items:center;gap:6px}
+.menu-section{border-top:1px solid var(--border);margin-top:6px;padding-top:4px}
+.menu-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;margin-bottom:2px;cursor:pointer;color:var(--text-2);font-size:13.5px;transition:background .15s,color .15s;border:1px solid transparent}
+.menu-item:hover{background:#F1F5FB;color:var(--text)}
+.menu-item.active{background:var(--primary-light);color:var(--primary);font-weight:600}
+.menu-item .mi-icon{width:20px;text-align:center;display:flex;align-items:center;color:inherit}
+.menu-item .mi-txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-item .mi-badge{background:var(--danger-light);color:var(--danger);font-size:11px;min-width:18px;height:18px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;font-weight:700}
+.menu-item .mi-badge.ok{background:var(--success-light);color:#1B7F52}
+.sidebar-foot{padding:12px 14px;border-top:1px solid var(--border);font-size:11px;color:var(--text-3);line-height:1.5}
+.sidebar-user{display:flex;align-items:center;gap:9px;padding:6px 6px;border-radius:8px;cursor:pointer;font-size:12px}
+.sidebar-user:hover{background:#F1F5FB}
+.sidebar-user .su-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#4E8AF4,#2E5BC4);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.sidebar-user .su-info{flex:1;min-width:0;line-height:1.3}
+.sidebar-user .su-name{color:var(--text);font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-user .su-role{color:var(--text-3);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-user .su-hint{color:var(--text-3);font-size:10px;margin-top:2px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{min-height:56px;flex:none;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:10px;flex-wrap:wrap}
+.topbar-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.crumb{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+.crumb .sep{color:var(--text-3);font-size:12px}
+.crumb .cur{color:var(--text);font-weight:600}
+.menu-btn{display:none;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:1px solid var(--border);border-radius:9px;background:var(--card);cursor:pointer;padding:0}
+.menu-btn span{display:block;width:16px;height:1.6px;background:var(--text-2);margin:2.6px 0;border-radius:2px}
+.topbar-right{display:flex;align-items:center;gap:10px;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--border);border-radius:20px;background:var(--bg);color:var(--text-2);font-size:12px;white-space:nowrap;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip b{color:var(--text);font-weight:600}
+.chip .ql-ico{color:var(--text-3)}
+.topbar .user{display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;padding:2px 2px 2px 6px;border-radius:8px}
+.topbar .user:hover{background:#F1F5FB}
+.user .avatar{width:30px;height:30px;border-radius:50%;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:1px solid #D4E2F8}
+.user .u-info{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.user .u-name{font-weight:600;color:var(--text);font-size:12.5px}
+.user .u-role{font-size:11px;color:var(--text-3)}
+.sidebar-backdrop{display:none}
+
+/* ===== 视图与卡片 ===== */
+.view{flex:1;overflow-y:auto;padding:18px 22px 40px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.card>h2{display:flex;align-items:center;gap:8px;padding:13px 18px;border-bottom:1px solid var(--border);background:#FBFCFE;font-size:15px;font-weight:600;color:var(--text);flex-wrap:wrap}
+.card>h2 .hint{font-weight:400;font-size:12px;color:var(--text-3);margin-left:auto}
+.card>h2 .ql-ico{color:var(--primary)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 18px 0}
+.card .toolbar~*{margin-top:12px}
+.card>table.tbl{margin-top:0}
+.card>.hhint{margin:0 18px 14px}
+.card>table.tbl th:first-child,.card>table.tbl td:first-child{padding-left:18px}
+.card>table.tbl th:last-child,.card>table.tbl td:last-child{padding-right:18px}
+
+/* ===== 按钮 ===== */
+.btn,.toolbar button,.mini{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;color:var(--text);border-radius:var(--radius);padding:6px 13px;font-size:13px;cursor:pointer;transition:border-color .15s,color .15s,background .15s;white-space:nowrap}
+.btn:hover,.toolbar button:hover,.mini:hover{border-color:var(--primary);color:var(--primary)}
+.btn:disabled,.toolbar button:disabled,.mini:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary,.toolbar button.pri{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.btn-primary:hover,.toolbar button.pri:hover{background:var(--primary-dark);border-color:var(--primary-dark);color:#fff}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--text-2)}
+.btn-ghost:hover{background:var(--gray-light);color:var(--text)}
+.mini{padding:3px 10px;font-size:12.5px}
+.mini.ok{color:#1B7F52;border-color:#A9D9BF}
+.mini.ok:hover{background:var(--success-light);color:#1B7F52;border-color:#7FC4A0}
+.mini.danger{color:var(--danger);border-color:#EFC3BE}
+.mini.danger:hover{background:var(--danger-light);color:var(--danger);border-color:#E3A6A0}
+.btn-sm{padding:4px 10px;font-size:12.5px}
+
+/* ===== 标签 / 状态徽 ===== */
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:1px 9px;border-radius:20px;white-space:nowrap;line-height:1.7}
+.pill .ql-ico{width:12px;height:12px}
+.pill.ok{background:var(--success-light);color:#1B7F52}
+.pill.warn{background:var(--warning-light);color:#8F5A10}
+.pill.bad{background:var(--danger-light);color:var(--danger)}
+.pill.blue{background:var(--primary-light);color:var(--primary-dark)}
+.pill.gray{background:var(--gray-light);color:var(--gray)}
+.pill.purple{background:var(--purple-light);color:var(--purple)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 9px;border-radius:20px;white-space:nowrap;line-height:1.6}
+.tag .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tag-gray{background:var(--gray-light);color:var(--gray)}
+.tag-blue{background:var(--primary-light);color:var(--primary-dark)}
+.tag-green{background:var(--success-light);color:#1B7F52}
+.tag-orange{background:var(--warning-light);color:#8F5A10}
+.tag-red{background:var(--danger-light);color:var(--danger)}
+.tag-purple{background:var(--purple-light);color:var(--purple)}
+.tag-cyan{background:var(--cyan-light);color:var(--cyan)}
+.tag-plain{background:#fff;border:1px solid var(--border);color:var(--text-2)}
+
+/* ===== 表格 ===== */
+table.tbl{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff}
+table.tbl th,table.tbl td{border-bottom:1px solid var(--border);padding:7px 10px;white-space:nowrap;text-align:left;vertical-align:middle}
+table.tbl th{background:var(--band);font-weight:600;color:var(--text-2);font-size:12px}
+table.tbl tr:last-child td{border-bottom:none}
+table.tbl td.num,table.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.tbl tbody tr:hover{background:#F7FAFE}
+
+/* ===== 网格台账（欠料/齐套矩阵） ===== */
+.xwrap{overflow:auto;border:1px solid var(--border);border-radius:8px;background:#fff;margin:12px 18px 4px}
+.grid{display:grid;min-width:max-content}
+.ghead{display:contents}
+.ghead .gc{background:var(--band);font-weight:600;color:var(--text-2);border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:6px 8px;position:sticky;top:0;z-index:2;font-size:12px}
+.ghead .gc.alpha{color:var(--primary-dark);text-align:center}
+.grow{display:contents}
+.grow .gc{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.grow .gc.r{text-align:right;font-variant-numeric:tabular-nums}
+.grow.sel .gc{background:var(--sel)}
+.grow.ro .gc{background:#FAFBFC}
+.grow.me .gc{background:#F3F7FE}
+.grow.row-danger .gc:first-child{box-shadow:inset 3px 0 0 var(--danger)}
+.gc.editable{background:#F5F9FE;cursor:cell}
+.gc.editable:hover{box-shadow:inset 0 0 0 1px var(--primary)}
+.gc.editable.off{cursor:default;background:#FAFBFC}
+.gc.rx{border-left:2px solid #D8DEE7}
+.gempty{grid-column:1/-1;padding:16px;color:var(--text-3);font-size:13px;text-align:center}
+
+/* ===== 表单 / 提示 ===== */
+.toolbar select,.toolbar input[type=text],.toolbar input[type=date],.gc select,.gc input[type=date]{border:1px solid var(--border);border-radius:var(--radius);padding:5px 8px;font-size:12.5px;background:#fff;color:var(--text);outline:none}
+.toolbar select:focus,.toolbar input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(59,111,224,.12)}
+.gc select{width:100%}
+.note{display:flex;align-items:flex-start;gap:8px;background:var(--gray-light);border:1px solid var(--border);color:var(--text-2);padding:8px 12px;border-radius:6px;font-size:12.5px;margin:12px 18px 0;line-height:1.55}
+.note .ql-ico{flex:none;margin-top:2px}
+.note.danger{background:var(--danger-light);border-color:#F2C6C2;color:var(--danger)}
+.note.warn{background:var(--warning-light);border-color:#F0DCBB;color:#8F5A10}
+.note.ok{background:var(--success-light);border-color:#C7E6D4;color:#1B7F52}
+.hhint{font-size:12px;color:var(--text-3);border-top:1px dashed var(--border);padding-top:8px;line-height:1.6;clear:both}
+.log{font-family:Consolas,"SF Mono",Menlo,monospace;font-size:12px;background:#F8FAFD;color:var(--text-2);padding:10px 12px;border:1px solid var(--border);border-radius:8px;height:150px;overflow:auto;white-space:pre-wrap;line-height:1.6;margin:12px 18px 16px}
+.log .lgln{display:flex;gap:5px;align-items:flex-start;padding:1px 0}
+.log .lgln .ql-ico{width:13px;height:13px;flex:none;color:var(--success);margin-top:3px}
+.gridmask{position:relative}
+.cstat{font-size:12px}
+
+/* ===== Toast ===== */
+#toast-root{position:fixed;top:16px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:900;align-items:center}
+.toast{background:#1F2733;color:#fff;font-size:13px;padding:9px 16px;border-radius:8px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:8px;animation:pop .18s ease;max-width:min(560px,90vw)}
+.toast .ql-ico{width:15px;height:15px;flex:none}
+.toast.success{background:var(--success)}
+.toast.danger{background:var(--danger)}
+.toast.warn{background:var(--warning)}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+
+/* ===== 图标 ===== */
+.ql-ico{width:1.15em;height:1.15em;display:inline-block;vertical-align:-0.18em;flex:none;overflow:visible;stroke:currentColor;fill:none}
+.brand-ico{width:20px;height:20px;color:#fff}
+.menu-item .ql-ico{width:17px;height:17px}
+.chip .ql-ico,.crumb .ql-ico,.note .ql-ico,.login-group-title .ql-ico{width:13px;height:13px}
+.b-ic .ql-ico,.btn .ql-ico,.mini .ql-ico{width:14px;height:14px;margin-right:2px}
+
+/* ===== 响应式（≤760px 白蓝移动端约定） ===== */
+@media (max-width:760px){
+  .view{padding:14px 12px 26px}
+  .login-card{grid-template-columns:1fr;min-height:0}
+  .login-brand{padding:20px 22px 16px}
+  .login-group-grid{grid-template-columns:1fr}
+  .login-body{padding:20px 18px 24px}
+  .topbar{padding:8px 12px;gap:8px}
+  .topbar-right{gap:6px}
+  .chip{height:34px;padding:0 8px}
+  .menu-btn{display:flex}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:310;transform:translateX(-100%);transition:transform .25s ease;box-shadow:0 18px 50px rgba(16,24,40,.28)}
+  .sidebar.open{transform:none}
+  .sidebar-backdrop{display:block;position:fixed;inset:0;background:rgba(20,28,40,.42);z-index:300;opacity:0;pointer-events:none;transition:opacity .25s ease}
+  .sidebar-backdrop.show{opacity:1;pointer-events:auto}
+  .toolbar button,.mini,.btn{min-height:40px}
+  .card>h2{padding:11px 14px}
+  .card>table.tbl th:first-child,.card>table.tbl td:first-child{padding-left:10px}
+  .card>table.tbl th:last-child,.card>table.tbl td:last-child{padding-right:10px}
+  .note{margin:10px 12px 0}
+  .xwrap{margin:10px 12px 2px}
+  .log{margin:10px 12px 12px}
+  .hhint{margin:0 12px 10px !important}
+}
+/* ===== v5 角色权限 / 单元格全可编辑 ===== */
+.toolbar .tb-ico{display:inline-flex;align-items:center;gap:5px;color:var(--text-3)}
+/* v5 视角切换 Tab（采购员专属） */
+.scope-tab{padding:4px 12px;border:none;background:#fff;color:var(--text-2);cursor:pointer;font-size:12.5px;border-right:1px solid var(--border);transition:background .15s,color .15s}
+.scope-tab:last-child{border-right:none}
+.scope-tab:hover{color:var(--primary);background:var(--primary-light)}
+.scope-tab.active{background:var(--primary);color:#fff;font-weight:600}
+.card>h2 .scope-tabs{margin-left:8px;flex:none}
+@media (max-width:760px){
+  .card>h2 .scope-tabs{width:100%;margin-left:0;margin-top:4px}
+}
+.toolbar input[type=text].tb-search{width:190px;padding-left:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23566070' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:7px center;background-size:14px}
+.toolbar .cnt-pill{font-size:12px;color:var(--text-3)}
+.toolbar .chip-btn{display:inline-flex;align-items:center;gap:5px;border:1px dashed var(--border);background:#fff;color:var(--text-2);border-radius:16px;padding:2px 10px;font-size:12px;cursor:pointer}
+.toolbar .chip-btn:hover{border-color:var(--danger);color:var(--danger)}
+.sortable-head{cursor:pointer;-webkit-user-select:none;user-select:none}
+.sortable-head:hover{color:var(--primary)}
+.sortable-head .sort-ic{display:inline-flex;vertical-align:-2px;margin-left:3px;color:var(--text-3);opacity:.7}
+.sortable-head.s-active{color:var(--primary)}
+.sortable-head.s-active .sort-ic{color:var(--primary);opacity:1}
+.grow.expand-open .gc{background:#F2F7FF}
+.gdetail{grid-column:1/-1;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:#FBFCFE;padding:4px 14px 10px;font-size:12.5px}
+.gdetail-t{font-size:11.5px;color:var(--text-3);font-weight:700;padding:6px 0 4px;display:flex;align-items:center;gap:5px}
+.gd-zone{display:grid;grid-template-columns:96px 1fr 128px 60px;gap:6px;align-items:center;padding:3px 0;border-top:1px dashed var(--border);min-width:560px}
+.gd-zone .gd-b{font-weight:600;color:var(--text)}
+.gd-zone .gd-m{white-space:pre-wrap;color:var(--warnt);line-height:1.4;overflow-wrap:anywhere}
+.gd-zone .gd-m.ok{color:var(--text-3)}
+.inline-val{border:1px solid var(--primary);border-radius:3px;padding:1px 5px;font-size:12.5px;width:100%;min-width:70px;outline:none;box-shadow:0 0 0 3px rgba(59,111,224,.14);background:#fff;color:var(--text);box-sizing:border-box}
+.gc.editing{background:#fff;padding:1px 3px}
+.act-ghost{display:inline-flex;align-items:center;gap:3px;border:none;background:transparent;color:var(--primary);font-size:12.5px;padding:2px 5px;border-radius:4px;cursor:pointer}
+.act-ghost:hover{background:var(--primary-light)}
+.act-ghost.danger{color:var(--danger)}
+.act-ghost.danger:hover{background:var(--danger-light)}
+.act-ghost:disabled{opacity:.45;cursor:not-allowed}
+.row-detail td{background:#FBFCFE;padding:8px 14px !important;border-bottom:1px solid var(--border)}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 16px;font-size:12.5px;line-height:1.7;min-width:0}
+.detail-grid .dg-k{color:var(--text-3);font-size:11.5px}
+.detail-grid .dg-v{color:var(--text)}
+.detail-list{font-size:12px;color:var(--text-2);line-height:1.8;margin-top:6px;border-top:1px dashed var(--border);padding-top:6px;white-space:normal;overflow-wrap:anywhere}
+.tbl-empty td{text-align:center;color:var(--text-3);padding:18px 10px !important;font-size:12.5px}
+.plans-date-val{display:inline-flex;align-items:center;gap:5px}
+.plans-date-val .ql-ico{width:12px;height:12px;color:var(--primary)}
+@media (max-width:760px){
+  .toolbar input[type=text].tb-search{width:150px}
+  .gdetail{padding:4px 10px 8px}
+  .act-ghost{min-height:30px}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="lucide-house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="lucide-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+<symbol id="lucide-cloud-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></symbol>
+<symbol id="lucide-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+<symbol id="lucide-message-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+<symbol id="lucide-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="lucide-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
+<symbol id="lucide-file-output" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M4 7V4a2 2 0 0 1 2-2 2 2 0 0 0-2 2"/><path d="M4.063 20.999a2 2 0 0 0 2 1L18 22a2 2 0 0 0 2-2V7l-5-5H6"/><path d="m5 11-3 3"/><path d="m5 17-3-3h10"/></symbol>
+<symbol id="lucide-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol>
+<symbol id="lucide-shield-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="lucide-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="lucide-lock-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
+<symbol id="lucide-triangle-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+<symbol id="lucide-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="lucide-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="lucide-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+<symbol id="lucide-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+<symbol id="lucide-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+<symbol id="lucide-rotate-cw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+<symbol id="lucide-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+<symbol id="lucide-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+<symbol id="lucide-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+<symbol id="lucide-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="lucide-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/> <path d="m21 21-4.3-4.3"/></symbol><symbol id="lucide-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/> <path d="m15 5 4 4"/></symbol><symbol id="lucide-trash-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/> <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/> <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/> <line x1="10" x2="10" y1="11" y2="17"/> <line x1="14" x2="14" y1="11" y2="17"/></symbol><symbol id="lucide-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol><symbol id="lucide-chevron-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></symbol><symbol id="lucide-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/> <circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+
+<div id="login-mask" class="hidden">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-brand-logo">
+        <div class="login-logo-icon"><svg class="ql-ico brand-ico" aria-hidden="true"><use href="#lucide-layers"></use></svg></div>
+        <div class="login-logo-text"><strong>物控数据协同</strong><span>PRODUCTION PLANNING · PROTOTYPE v5</span></div>
+      </div>
+      <div class="login-brand-slogan">汇总 → 回复 → 齐套 → 排产</div>
+      <div class="login-brand-meta">生产计划与物料齐套管理系统原型。<br>按角色进入专属视图，权限随身份联动；演示数据为 9/1 快照。</div>
+      <div class="login-brand-watermark">原型演示 · 数据为样例</div>
+    </div>
+    <div class="login-body">
+      <div class="login-title">请确认您的身份</div>
+      <div class="login-sub">按角色分组 · 一屏选完，进入对应功能视图</div>
+      <div class="login-user-list" id="loginList"></div>
+    </div>
+  </div>
+  <div class="login-watermark">原型演示 · 数据为样例</div>
+</div>
+
+<div id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">
+      <div class="logo-icon"><svg class="ql-ico brand-ico" aria-hidden="true"><use href="#lucide-layers"></use></svg></div>
+      <div class="logo-text"><strong>物控数据协同</strong><span>生产计划 · 物料齐套</span></div>
+    </div>
+    <nav class="menu" id="menu"></nav>
+    <div class="sidebar-foot">
+      <div class="sidebar-user" id="sideUser" title="点击切换身份"></div>
+    </div>
+  </aside>
+  <section class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn" type="button" title="打开导航" onclick="openSidebar()"><span></span><span></span><span></span></button>
+        <div class="crumb" id="crumb"></div>
+      </div>
+      <div class="topbar-right">
+        <span class="chip" title="数据快照日期 / 齐套需求截止"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-calendar"></use></svg>快照 <b id="mGen"></b><span class="sep" style="color:var(--text-3)">·</span>截止 <b id="mCut"></b></span>
+        <button class="chip" id="calBtn" title="实际口径：库存+待检可抵；账面目径：库存+在途+待检可抵"></button>
+        <button class="chip" id="resetBtn" title="恢复 9/1 快照并清空修改与留痕"></button>
+        <div class="user" id="curUser" title="点击切换身份"></div>
+      </div>
+    </header>
+    <main id="view" class="view"></main>
+  </section>
+</div>
+<div id="sidebarBackdrop" class="sidebar-backdrop" onclick="closeSidebar()"></div>
+<div id="toast-root"></div>
+<script id="v2data">window.__V2DATA__ = {
+"gen": "2026-09-01",
+"cutoff": "2026-09-16",
+"today_demo": "2026-09-03",
+"rule": [
+"回复格式只能是日期或大写OK，OK以入库为准",
+"未复：回复OK但实际仍欠料或未回复 → 回复异常",
+"逾期：承诺日期已过当天仍未回厂 → 回复异常",
+"齐套率=齐套订单笔数/计划订单笔数，每日10:00前更新"
+],
+"kpi": [
+{
+"name": "李燕芳1",
+"ord_qty": 118386,
+"ord_cnt": 242,
+"short_ord": 52,
+"noreply_ord": 0,
+"late_ord": 0,
+"short_mat": 50,
+"noreply_mat": 0,
+"late_mat": 0,
+"plan_cnt": 189,
+"kit_cnt": 164,
+"kit_rate": 0.8677248677248677
+},
+{
+"name": "朱金花2",
+"ord_qty": 118386,
+"ord_cnt": 242,
+"short_ord": 74,
+"noreply_ord": 0,
+"late_ord": 0,
+"short_mat": 81,
+"noreply_mat": 0,
+"late_mat": 0,
+"plan_cnt": 189,
+"kit_cnt": 148,
+"kit_rate": 0.783068783068783
+},
+{
+"name": "梅伟兵3",
+"ord_qty": 118386,
+"ord_cnt": 242,
+"short_ord": 8,
+"noreply_ord": 0,
+"late_ord": 0,
+"short_mat": 4,
+"noreply_mat": 0,
+"late_mat": 0,
+"plan_cnt": 189,
+"kit_cnt": 188,
+"kit_rate": 0.9947089947089947
+},
+{
+"name": "李贤丽4",
+"ord_qty": 118386,
+"ord_cnt": 242,
+"short_ord": 71,
+"noreply_ord": 0,
+"late_ord": 0,
+"short_mat": 52,
+"noreply_mat": 0,
+"late_mat": 16,
+"plan_cnt": 189,
+"kit_cnt": 158,
+"kit_rate": 0.8359788359788359
+},
+{
+"name": "吕昭阳5",
+"ord_qty": 118386,
+"ord_cnt": 242,
+"short_ord": 53,
+"noreply_ord": 0,
+"late_ord": 0,
+"short_mat": 56,
+"noreply_mat": 0,
+"late_mat": 0,
+"plan_cnt": 189,
+"kit_cnt": 177,
+"kit_rate": 0.9365079365079365
+},
+{
+"name": "屈志华6",
+"ord_qty": 118386,
+"ord_cnt": 242,
+"short_ord": 52,
+"noreply_ord": 0,
+"late_ord": 0,
+"short_mat": 64,
+"noreply_mat": 0,
+"late_mat": 0,
+"plan_cnt": 189,
+"kit_cnt": 156,
+"kit_rate": 0.8253968253968254
+},
+{
+"name": "刘传秀7",
+"ord_qty": 118386,
+"ord_cnt": 242,
+"short_ord": 32,
+"noreply_ord": 0,
+"late_ord": 0,
+"short_mat": 53,
+"noreply_mat": 0,
+"late_mat": 1,
+"plan_cnt": 189,
+"kit_cnt": 172,
+"kit_rate": 0.91005291005291
+},
+{
+"name": "于少霞8",
+"ord_qty": 118386,
+"ord_cnt": 242,
+"short_ord": 0,
+"noreply_ord": 0,
+"late_ord": 0,
+"short_mat": 0,
+"noreply_mat": 0,
+"late_mat": 0,
+"plan_cnt": 189,
+"kit_cnt": 189,
+"kit_rate": 1
+},
+{
+"name": "采购部",
+"ord_qty": 118386,
+"ord_cnt": 242,
+"short_ord": 137,
+"noreply_ord": 0,
+"late_ord": 0,
+"short_mat": 360,
+"noreply_mat": 0,
+"late_mat": 17,
+"plan_cnt": 189,
+"kit_cnt": 103,
+"kit_rate": 0.544973544973545
+},
+{
+"name": "说明：",
+"ord_qty": null,
+"ord_cnt": null,
+"short_ord": null,
+"noreply_ord": null,
+"late_ord": null,
+"short_mat": null,
+"noreply_mat": null,
+"late_mat": null,
+"plan_cnt": null,
+"kit_cnt": null,
+"kit_rate": null
+},
+{
+"name": "1、未复笔数：回复OK但实际欠料或未回复，显示“回复异常”",
+"ord_qty": null,
+"ord_cnt": null,
+"short_ord": null,
+"noreply_ord": null,
+"late_ord": null,
+"short_mat": null,
+"noreply_mat": null,
+"late_mat": null,
+"plan_cnt": null,
+"kit_cnt": null,
+"kit_rate": null
+},
+{
+"name": "2、逾期笔数：回复日期超过当天未回厂，显示“回复异常”",
+"ord_qty": null,
+"ord_cnt": null,
+"short_ord": null,
+"noreply_ord": null,
+"late_ord": null,
+"short_mat": null,
+"noreply_mat": null,
+"late_mat": null,
+"plan_cnt": null,
+"kit_cnt": null,
+"kit_rate": null
+},
+{
+"name": "3、回复格式：只能是日期或大写OK，回复OK以入库为准",
+"ord_qty": null,
+"ord_cnt": null,
+"short_ord": null,
+"noreply_ord": null,
+"late_ord": null,
+"short_mat": null,
+"noreply_mat": null,
+"late_mat": null,
+"plan_cnt": null,
+"kit_cnt": null,
+"kit_rate": null
+},
+{
+"name": "4、更新数据：访问 http://192.168.0.10:8080/webroot/decision/login ，导入XLS刷新数据",
+"ord_qty": null,
+"ord_cnt": null,
+"short_ord": null,
+"noreply_ord": null,
+"late_ord": null,
+"short_mat": null,
+"noreply_mat": null,
+"late_mat": null,
+"plan_cnt": null,
+"kit_cnt": null,
+"kit_rate": null
+}
+],
+"kit": [
+{
+"wo": "2301-202606120011-4-1",
+"need": "2026-09-01",
+"cust": "伊利诺伊",
+"model": "CDDF606",
+"qty": 540,
+"z": [
+{
+"b": "李燕芳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "朱金花",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "吕昭阳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "屈志华",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "刘传秀",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "OK",
+"W": "OK",
+"X": "OK",
+"Y": "OK"
+},
+{
+"wo": "2304-202607090001-2-3",
+"need": "2026-09-03",
+"cust": "巴黎套装",
+"model": "R4RXMF301",
+"qty": 1000,
+"z": [
+{
+"b": "李燕芳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "朱金花",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "905004-201D62检100000",
+"r": "2026-09-08"
+},
+{
+"b": "吕昭阳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "屈志华",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "刘传秀",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-08",
+"W": "OK",
+"X": "2026-09-08",
+"Y": "OK"
+},
+{
+"wo": "2301-202607200001-1-1",
+"need": "2026-09-04",
+"cust": "PF亿美",
+"model": "CRDF055",
+"qty": 627,
+"z": [
+{
+"b": "李燕芳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "朱金花",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "510115-102\n905110-003D62\n905349-001",
+"r": "2026-09-10"
+},
+{
+"b": "吕昭阳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "屈志华",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "刘传秀",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-10",
+"W": "OK",
+"X": "2026-09-10",
+"Y": "OK"
+},
+{
+"wo": "2301-202605180003-9-1",
+"need": "2026-09-01",
+"cust": "PF美国",
+"model": "C3-655",
+"qty": 330,
+"z": [
+{
+"b": "李燕芳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "朱金花",
+"m": "600057-001D07",
+"r": "2026-09-08"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "吕昭阳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "屈志华",
+"m": "124032-002G197\n200410-003G197\n200411-003G197检762\n816005-002G109\n816006-001D07检1047\nB13188-001G197",
+"r": "欠毛坯"
+},
+{
+"b": "刘传秀",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-08",
+"W": "2026-09-08",
+"X": "OK",
+"Y": "OK"
+},
+{
+"wo": "2301-202606230008-10-1",
+"need": "2026-09-04",
+"cust": "PF美国",
+"model": "C3-656",
+"qty": 300,
+"z": [
+{
+"b": "李燕芳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "朱金花",
+"m": "600339-001D07\n801049-001RH",
+"r": "2026-09-10"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "吕昭阳",
+"m": "204018-001D07",
+"r": "2026-09-04"
+},
+{
+"b": "屈志华",
+"m": "124032-002G198\n200410-004G198\n200418-002G198PR\n727081-001D07检4942\n816005-002G199\n816006-001D07检1047\nB13188-001G198",
+"r": "欠毛坯"
+},
+{
+"b": "刘传秀",
+"m": "121048-101\n722041-001G198\n722042-001G198",
+"r": "2026-09-10"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-10",
+"W": "2026-09-10",
+"X": "OK",
+"Y": "OK"
+},
+{
+"wo": "2301-202606120011-1-1",
+"need": "2026-09-03",
+"cust": "伊利诺伊",
+"model": "DNWF207",
+"qty": 2700,
+"z": [
+{
+"b": "李燕芳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "朱金花",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "吕昭阳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "屈志华",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "刘传秀",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "OK",
+"W": "OK",
+"X": "OK",
+"Y": "OK"
+},
+{
+"wo": "2301-202607090004-9-1",
+"need": "2026-09-10",
+"cust": "香港",
+"model": "CDCF508M",
+"qty": 300,
+"z": [
+{
+"b": "李燕芳",
+"m": "400802-002G105G106检610",
+"r": "2026-09-03"
+},
+{
+"b": "朱金花",
+"m": "315019-202D25",
+"r": "2026-09-10"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "101143-001D25检802\n905111-001D62",
+"r": "2026-09-03"
+},
+{
+"b": "吕昭阳",
+"m": "504070-001",
+"r": "2026-09-10"
+},
+{
+"b": "屈志华",
+"m": "110029-002",
+"r": "2026-09-09"
+},
+{
+"b": "刘传秀",
+"m": "314049-001G59检376",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-10",
+"W": "2026-09-10",
+"X": "2026-09-09",
+"Y": "2026-09-03"
+},
+{
+"wo": "2304-202607240001-10-1",
+"need": "2026-09-10",
+"cust": "PF中宇",
+"model": "CRDF054",
+"qty": 1500,
+"z": [
+{
+"b": "李燕芳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "朱金花",
+"m": "718442-001检3907",
+"r": "OK"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "510115-102\n905030-001\n905110-003D62\n905173-001\n905349-001",
+"r": "2026-09-10"
+},
+{
+"b": "吕昭阳",
+"m": "317030-001\n409004-001\n725007-001",
+"r": "2026-09-10"
+},
+{
+"b": "屈志华",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "刘传秀",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-10",
+"W": "2026-09-10",
+"X": "2026-09-10",
+"Y": "OK"
+},
+{
+"wo": "2304-202606300001-4-4",
+"need": "2026-09-14",
+"cust": "巴黎套装",
+"model": "R4RMF401",
+"qty": 1084,
+"z": [
+{
+"b": "李燕芳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "朱金花",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "吕昭阳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "屈志华",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "刘传秀",
+"m": "719002-002检13900",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "OK",
+"W": "OK",
+"X": "OK",
+"Y": "OK"
+},
+{
+"wo": "2301-202607140001-3-1",
+"need": "2026-09-16",
+"cust": "艾赛克斯",
+"model": "CDDF507M",
+"qty": 600,
+"z": [
+{
+"b": "李燕芳",
+"m": "400820-008G157H1G08",
+"r": "2026-09-14"
+},
+{
+"b": "朱金花",
+"m": "315019-202D25",
+"r": "2026-09-16"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "905081-001D62",
+"r": "2026-09-03"
+},
+{
+"b": "吕昭阳",
+"m": "409003-101\n625016-001\n725007-001",
+"r": "2026-09-15"
+},
+{
+"b": "屈志华",
+"m": "110029-002",
+"r": "2026-09-14"
+},
+{
+"b": "刘传秀",
+"m": "402029-101\n719020-101检2100",
+"r": "2026-09-15"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-16",
+"W": "2026-09-16",
+"X": "2026-09-14",
+"Y": "2026-09-14"
+},
+{
+"wo": "2301-202607090004-7-1",
+"need": "2026-09-14",
+"cust": "香港",
+"model": "CDCF3011M",
+"qty": 200,
+"z": [
+{
+"b": "李燕芳",
+"m": "400719-254G59H1",
+"r": "2026-09-21"
+},
+{
+"b": "朱金花",
+"m": "506038-001",
+"r": "2026-09-12"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "103380-001D25",
+"r": "2026-09-15"
+},
+{
+"b": "吕昭阳",
+"m": "317030-001\n628153-001S02\n903028-003",
+"r": "2026-09-15"
+},
+{
+"b": "屈志华",
+"m": "617077-001G59",
+"r": "2026-09-07"
+},
+{
+"b": "刘传秀",
+"m": "601047-001检9280入9280",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-21",
+"W": "2026-09-15",
+"X": "2026-09-15",
+"Y": "2026-09-21"
+},
+{
+"wo": "2301-202608050005-3-1",
+"need": "2026-09-16",
+"cust": "PF环球",
+"model": "CRDF307",
+"qty": 300,
+"z": [
+{
+"b": "李燕芳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "朱金花",
+"m": "718439-001检10067",
+"r": "OK"
+},
+{
+"b": "梅伟兵",
+"m": "G30017-001\nG30111-001",
+"r": "2026-09-21"
+},
+{
+"b": "李贤丽",
+"m": "510109-302\n905030-001\n905058-001D62\n905084-201\n905109-001\n905110-003D62\n905194-001",
+"r": "2026-09-16"
+},
+{
+"b": "吕昭阳",
+"m": "317030-001\n903028-003",
+"r": "2026-09-15"
+},
+{
+"b": "屈志华",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "刘传秀",
+"m": "314123-001G109检2500",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-21",
+"W": "2026-09-21",
+"X": "2026-09-16",
+"Y": "OK"
+},
+{
+"wo": "2301-202607150004-2-3",
+"need": "2026-09-10",
+"cust": "密苏里亿美",
+"model": "APSF306",
+"qty": 300,
+"z": [
+{
+"b": "李燕芳",
+"m": "400B31-001G202H1G87",
+"r": "2026-09-18"
+},
+{
+"b": "朱金花",
+"m": "305379-001\n313619-001G87\n402023-002G87检3800\n505225-001检2900\n718493-001",
+"r": "2026-09-16"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "100448-001T1296\n200458-001T1296\n905109-001",
+"r": "2026-09-15"
+},
+{
+"b": "吕昭阳",
+"m": "317030-001\n628153-001S02\n725007-001",
+"r": "2026-09-10"
+},
+{
+"b": "屈志华",
+"m": "110029-003",
+"r": "2026-09-09"
+},
+{
+"b": "刘传秀",
+"m": "314123-001G87",
+"r": "2026-09-12"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-18",
+"W": "2026-09-16",
+"X": "2026-09-15",
+"Y": "2026-09-18"
+},
+{
+"wo": "2301-202606290002-23-1",
+"need": "2026-09-15",
+"cust": "PF波兰",
+"model": "EGF658",
+"qty": 304,
+"z": [
+{
+"b": "李燕芳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "朱金花",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "103216-001D07检470\n304069-001D07S\n306043-001D07S\n617020-001D07检608",
+"r": "2026-09-15"
+},
+{
+"b": "吕昭阳",
+"m": "506009-001",
+"r": "2026-09-15"
+},
+{
+"b": "屈志华",
+"m": "727002-201D07",
+"r": "2026-09-14"
+},
+{
+"b": "刘传秀",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-15",
+"W": "2026-09-15",
+"X": "2026-09-15",
+"Y": "OK"
+},
+{
+"wo": "2301-202607290006-1-1",
+"need": "2026-09-11",
+"cust": "PF波兰",
+"model": "CRDF407",
+"qty": 120,
+"z": [
+{
+"b": "李燕芳",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "朱金花",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "梅伟兵",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "李贤丽",
+"m": "510109-302\n905030-001\n905109-001\n905110-003D62\n905194-001",
+"r": "2026-09-03"
+},
+{
+"b": "吕昭阳",
+"m": "317030-001",
+"r": "2026-09-10"
+},
+{
+"b": "屈志华",
+"m": "OK",
+"r": "OK"
+},
+{
+"b": "刘传秀",
+"m": "314123-001G109检2500",
+"r": "OK"
+},
+{
+"b": "于少霞",
+"m": "OK",
+"r": "OK"
+}
+],
+"V": "2026-09-10",
+"W": "2026-09-10",
+"X": "2026-09-03",
+"Y": "OK"
+}
+],
+"short": [
+{
+"mat": "101218-003G59G81",
+"name": "左右装饰片",
+"stock": 266,
+"way": 0,
+"qc": 0,
+"def": -118,
+"vendor": "明技",
+"det": "明技1700",
+"model": "SLAIVSWF559",
+"cust": "PF美国",
+"on": "2026-09-08",
+"plan": "P12",
+"buyer": "朱金花",
+"reply": "2026-09-12",
+"note": ""
+},
+{
+"mat": "101383-001G193G32",
+"name": "主体盖装饰盖",
+"stock": 0,
+"way": 0,
+"qc": 593,
+"def": -538,
+"vendor": "康业",
+"det": "康业595",
+"model": "TSSSWF406",
+"cust": "哥本哈根",
+"on": "2026-08-27",
+"plan": "P12",
+"buyer": "朱金花",
+"reply": "OK",
+"note": ""
+},
+{
+"mat": "123017-001G59",
+"name": "摇臂螺母",
+"stock": 0,
+"way": 0,
+"qc": 1000,
+"def": -810,
+"vendor": "明技",
+"det": "明技1000",
+"model": "CLE0811",
+"cust": "威海创新",
+"on": "2026-07-27",
+"plan": "P12",
+"buyer": "朱金花",
+"reply": "OK",
+"note": ""
+},
+{
+"mat": "305379-001",
+"name": "拨动杆",
+"stock": 0,
+"way": 0,
+"qc": 0,
+"def": -305,
+"vendor": "精工",
+"det": "精工6200",
+"model": "APSF306",
+"cust": "密苏里亿美",
+"on": "2026-09-10",
+"plan": "P16",
+"buyer": "朱金花",
+"reply": "2026-09-12",
+"note": ""
+},
+{
+"mat": "313635-001G63",
+"name": "抛线",
+"stock": 0,
+"way": 0,
+"qc": 0,
+"def": -288,
+"vendor": "精工",
+"det": "精工800",
+"model": "PRVF605M",
+"cust": "PF波兰",
+"on": "2026-09-15",
+"plan": "P16",
+"buyer": "朱金花",
+"reply": "2026-09-15",
+"note": ""
+},
+{
+"mat": "315001-101D07",
+"name": "抛线轮",
+"stock": 48072,
+"way": 0,
+"qc": 0,
+"def": -4004,
+"vendor": "亮峰",
+"det": "亮峰225717",
+"model": "R4RXMF301",
+"cust": "巴黎套装",
+"on": "2026-09-15",
+"plan": "P13",
+"buyer": "朱金花",
+"reply": "2026-09-07",
+"note": ""
+},
+{
+"mat": "100448-001T1296",
+"name": "主体",
+"stock": 0,
+"way": 0,
+"qc": 0,
+"def": -305,
+"vendor": "中鼎",
+"det": null,
+"model": "APSF306",
+"cust": "密苏里亿美",
+"on": "2026-09-10",
+"plan": "T30",
+"buyer": "李贤丽",
+"reply": "2026-09-15",
+"note": "欠毛坯"
+},
+{
+"mat": "101143-001D25",
+"name": "主体盖侧片",
+"stock": 77,
+"way": 0,
+"qc": 802,
+"def": -523,
+"vendor": "良源",
+"det": "良源802",
+"model": "CDCF508M",
+"cust": "香港",
+"on": "2026-09-10",
+"plan": "D80",
+"buyer": "李贤丽",
+"reply": "2026-09-08",
+"note": "全检中"
+},
+{
+"mat": "103216-001D07",
+"name": "主体装饰盖",
+"stock": 345,
+"way": 0,
+"qc": 470,
+"def": -263,
+"vendor": "良源",
+"det": "良源480",
+"model": "EGF658",
+"cust": "PF波兰",
+"on": "2026-09-15",
+"plan": "D80",
+"buyer": "李贤丽",
+"reply": "2026-09-08",
+"note": "全检中"
+},
+{
+"mat": "103217-101D07",
+"name": "主体装饰盖",
+"stock": 38,
+"way": 0,
+"qc": 0,
+"def": -170,
+"vendor": "良源",
+"det": null,
+"model": "EGF758",
+"cust": "PF波兰",
+"on": "2026-09-14",
+"plan": "D80",
+"buyer": "李贤丽",
+"reply": "2026-09-15",
+"note": ""
+},
+{
+"mat": "200416-001T1296",
+"name": "主侧盖",
+"stock": 16,
+"way": 0,
+"qc": 0,
+"def": -290,
+"vendor": "中鼎",
+"det": null,
+"model": "ALP206",
+"cust": "密苏里亿美",
+"on": "2026-09-10",
+"plan": "T30",
+"buyer": "李贤丽",
+"reply": "2026-09-15",
+"note": "欠毛坯"
+},
+{
+"mat": "400545-058G59H1G119",
+"name": "铝线轮",
+"stock": 31,
+"way": 0,
+"qc": 369,
+"def": -682,
+"vendor": "富尔达",
+"det": "富尔达1160",
+"model": "CRCF306",
+"cust": "PF环球",
+"on": "2026-09-08",
+"plan": "P20",
+"buyer": "李燕芳",
+"reply": "2026-09-06",
+"note": ""
+},
+{
+"mat": "400589-001G109",
+"name": "铝线轮",
+"stock": 1249,
+"way": 0,
+"qc": 0,
+"def": -31,
+"vendor": "涵宸",
+"det": "涵宸67",
+"model": "C3-702",
+"cust": "PF美国",
+"on": "2026-09-07",
+"plan": "P20",
+"buyer": "李燕芳",
+"reply": "2026-09-03",
+"note": ""
+},
+{
+"mat": "400723-033G105H1G87",
+"name": "铝线轮",
+"stock": 7,
+"way": 0,
+"qc": 0,
+"def": -1598,
+"vendor": "涵宸",
+"det": "涵宸1620",
+"model": "CDCF407M",
+"cust": "巴黎深圳",
+"on": "2026-08-26",
+"plan": "P20",
+"buyer": "李燕芳",
+"reply": "2026-09-04",
+"note": ""
+},
+{
+"mat": "400739-002G81H1G59",
+"name": "铝线轮",
+"stock": 232,
+"way": 0,
+"qc": 0,
+"def": -70,
+"vendor": "宏琪",
+"det": "宏琪260",
+"model": "SSVILLSWFR456",
+"cust": "PF佳顿",
+"on": "2026-09-11",
+"plan": "P20",
+"buyer": "李燕芳",
+"reply": "2026-09-08",
+"note": ""
+},
+{
+"mat": "110028-002",
+"name": "单向培林",
+"stock": 8970,
+"way": 0,
+"qc": 0,
+"def": -730,
+"vendor": "啸天",
+"det": "啸天11034",
+"model": "CDASWF1011M",
+"cust": "香港",
+"on": "2026-09-15",
+"plan": "P15",
+"buyer": "屈志华",
+"reply": "2026-09-14",
+"note": ""
+},
+{
+"mat": "110029-002",
+"name": "单向培林",
+"stock": 5078,
+"way": 4000,
+"qc": 0,
+"def": -3312,
+"vendor": "啸天",
+"det": "啸天3800百万12000",
+"model": "DNGIIF4010",
+"cust": "艾赛克斯",
+"on": "2026-09-10",
+"plan": "P15",
+"buyer": "屈志华",
+"reply": "2026-09-09",
+"note": ""
+},
+{
+"mat": "110042-002",
+"name": "单向培林",
+"stock": 0,
+"way": 0,
+"qc": 0,
+"def": -200,
+"vendor": "啸天",
+"det": "啸天600",
+"model": "DNGIIF1010",
+"cust": "艾赛克斯",
+"on": "2026-09-16",
+"plan": "P15",
+"buyer": "屈志华",
+"reply": "2026-09-14",
+"note": ""
+},
+{
+"mat": "122003-101D62",
+"name": "脚座",
+"stock": 925,
+"way": 0,
+"qc": 0,
+"def": -55,
+"vendor": "物浮",
+"det": "物浮104",
+"model": "AMB703",
+"cust": "PF美国",
+"on": "2026-08-25",
+"plan": "D70",
+"buyer": "屈志华",
+"reply": "2026-09-08",
+"note": ""
+},
+{
+"mat": "124002-001D62",
+"name": "右侧板",
+"stock": 202,
+"way": 0,
+"qc": 152,
+"def": -98,
+"vendor": "物浮",
+"det": "物浮286",
+"model": "C3-702",
+"cust": "PF美国",
+"on": "2026-09-07",
+"plan": "D70",
+"buyer": "屈志华",
+"reply": "2026-09-08",
+"note": ""
+},
+{
+"mat": "101387-001S68",
+"name": "左装饰片",
+"stock": 0,
+"way": 0,
+"qc": 0,
+"def": -404,
+"vendor": "奥丰",
+"det": "奥丰5000",
+"model": "ALP206",
+"cust": "密苏里亿美",
+"on": "2026-09-10",
+"plan": "P14",
+"buyer": "吕昭阳",
+"reply": "2026-09-15",
+"note": ""
+},
+{
+"mat": "101387-002S68",
+"name": "右装饰片",
+"stock": 0,
+"way": 0,
+"qc": 0,
+"def": -404,
+"vendor": "奥丰",
+"det": "奥丰5000",
+"model": "ALP206",
+"cust": "密苏里亿美",
+"on": "2026-09-10",
+"plan": "P14",
+"buyer": "吕昭阳",
+"reply": "2026-09-15",
+"note": ""
+},
+{
+"mat": "122002-001D07",
+"name": "带槽支撑轴",
+"stock": 131,
+"way": 0,
+"qc": 2000,
+"def": -798,
+"vendor": "国鸿",
+"det": "国鸿2000",
+"model": "C3-702",
+"cust": "PF美国",
+"on": "2026-08-18",
+"plan": "P12",
+"buyer": "吕昭阳",
+"reply": "OK",
+"note": ""
+},
+{
+"mat": "313533-001G59",
+"name": "一体式抛线",
+"stock": 442,
+"way": 0,
+"qc": 0,
+"def": -158,
+"vendor": "申久",
+"det": "申久1800",
+"model": "CDCF4011M",
+"cust": "香港",
+"on": "2026-09-15",
+"plan": "P22",
+"buyer": "吕昭阳",
+"reply": "2026-09-20",
+"note": ""
+},
+{
+"mat": "105097-101G08",
+"name": "培林固定板",
+"stock": 139,
+"way": 0,
+"qc": 0,
+"def": -17,
+"vendor": "华一",
+"det": "华一738",
+"model": "SLAIVSWF2510",
+"cust": "PF美国",
+"on": "2026-09-08",
+"plan": "P25",
+"buyer": "刘传秀",
+"reply": "2026-09-10",
+"note": ""
+},
+{
+"mat": "105101-001",
+"name": "主体头培林固定板",
+"stock": 1260,
+"way": 0,
+"qc": 550,
+"def": -344,
+"vendor": "舒晖",
+"det": "舒晖550",
+"model": "XTMSWF557",
+"cust": "巴黎深圳",
+"on": "2026-09-01",
+"plan": "P40",
+"buyer": "刘传秀",
+"reply": "OK",
+"note": ""
+},
+{
+"mat": "109806-002",
+"name": "培林铝套",
+"stock": 1649,
+"way": 0,
+"qc": 0,
+"def": -3447,
+"vendor": "华一",
+"det": "华一6290",
+"model": "CDCF4011M",
+"cust": "香港",
+"on": "2026-08-31",
+"plan": "P25",
+"buyer": "刘传秀",
+"reply": "2026-09-05",
+"note": ""
+},
+{
+"mat": "122056-001G77",
+"name": "脚座",
+"stock": 1279,
+"way": 0,
+"qc": 307,
+"def": -1451,
+"vendor": "荣讯",
+"det": "荣讯2728",
+"model": "C3-654",
+"cust": "PF美国",
+"on": "2026-08-21",
+"plan": "P40",
+"buyer": "刘传秀",
+"reply": "2026-09-10",
+"note": ""
+},
+{
+"mat": "G30007-001",
+"name": "鱼线",
+"stock": 270.72,
+"way": 0,
+"qc": 0,
+"def": -117.29,
+"vendor": "大新",
+"det": "大新1557",
+"model": "R4RXMF301",
+"cust": "巴黎套装",
+"on": "2026-09-15",
+"plan": "P24",
+"buyer": "梅伟兵",
+"reply": "2026-09-04",
+"note": ""
+},
+{
+"mat": "G30017-001",
+"name": "鱼线",
+"stock": 1.86,
+"way": 0,
+"qc": 0,
+"def": -2.5,
+"vendor": "富司达",
+"det": null,
+"model": "CRDF307",
+"cust": "PF环球",
+"on": "2026-09-16",
+"plan": "P24",
+"buyer": "梅伟兵",
+"reply": "2026-09-21",
+"note": ""
+}
+]
+}</script>
+<script>
+'use strict';
+/* ================= 基础 ================= */
+var D = window.__V2DATA__;
+var LS = 'qitaoV2.v1';
+var BUYER = ['李燕芳','朱金花','梅伟兵','李贤丽','吕昭阳','屈志华','刘传秀','于少霞'];
+var MC = '物控计划员'; var ADMIN = '管理员';
+var TODAY = D.today_demo;
+function $(s,p){return (p||document).querySelector(s)}
+function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+function icon(n,c){return '<svg class="ql-ico'+(c?' '+c:'')+'" aria-hidden="true"><use href="#lucide-'+n+'"></use></svg>'}
+function eli(t,c,html){var e=el(t,c);if(html!=null)e.innerHTML=html;return e}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
+function day(s){var a=String(s).split('-');return new Date(+a[0],+a[1]-1,+a[2])}
+function diffDay(a,b){return Math.round((day(a)-day(b))/86400000)}
+function maxDate(list){var m=null;list.forEach(function(x){if(/^\d{4}-\d{2}-\d{2}$/.test(x)&&(!m||x>m))m=x});return m}
+/* 日期偏移：备料日 = 齐料日(齐套日) - 1 */
+function addDays(s,n){var d=day(s);d.setDate(d.getDate()+n);var p=function(x){return (x<10?'0':'')+x};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function isDate(s){return /^\d{4}-\d{2}-\d{2}$/.test(String(s))}
+function isOK(s){return String(s).trim().toUpperCase()==='OK'}
+function toast(t,bad){
+  var root=$('#toast-root');if(!root)return;
+  var d=el('div','toast'+(bad===1?' danger':bad===2?' warn':''));
+  d.innerHTML=(bad===1?icon('triangle-alert'):bad===2?icon('info'):icon('check'));
+  var sp=el('span','',t);d.appendChild(sp);
+  root.appendChild(d);
+  clearTimeout(toast._t);toast._t=setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},2800)}
+function isBuyer(w){return BUYER.indexOf(w)>=0}
+/* 可编辑判断：物控/管理员可编辑全部；采购员在「我的」scope 下仅自己行可编辑，在「全部」scope 下全部行可编辑（v5：所有单元格均可修改） */
+function canEditRow(r){if(S.who===ADMIN||S.who===MC)return true;return isBuyer(S.who)&&(fShort.scope==='all'||r.buyer===S.who)}
+function canEditZone(b){if(S.who===ADMIN||S.who===MC)return true;return isBuyer(S.who)&&(fKit.scope==='all'||b===S.who)}
+/* ================= 状态 ================= */
+function normShort(){return D.short.map(function(r){return JSON.parse(JSON.stringify(r))})}
+function normKit(){return D.kit.map(function(r){return JSON.parse(JSON.stringify(r))})}
+function load(){
+  var s=null;try{s=JSON.parse(localStorage.getItem(LS))}catch(e){}
+  if(!s||!s.kit){s={who:ADMIN,short:normShort(),kit:normKit(),hist:[],plans:[],logs:[],cal:'real',ran:false}}
+  if(s.anoms==null)s.anoms=[];if(s.exok==null)s.exok=true;if(s.ran==null)s.ran=false;if(s.prep==null)s.prep={};
+  return s}
+var S=load();
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function reset(){
+  S={who:S.who,short:normShort(),kit:normKit(),hist:[],plans:[],logs:[],cal:'real',ran:false,anoms:[],exok:true,prep:{}};
+  fShort={q:'',buyer:'all',state:'all',scope:isBuyer(S.who)?'mine':'all',sort:{k:'',d:1}};shortSel={};
+  fKit={q:'',state:'all',scope:isBuyer(S.who)?'mine':'all',sort:{k:'',d:1}};kitOpen={};
+  fPlan={q:'',sort:{k:'',d:1}};fDay={cat:'all',sort:{k:'',d:1}};
+  save();renderAll();toast('已恢复 9/1 快照，清空全部修改与留痕')}
+function hist(key,field,oldV,newV){S.hist.unshift({t:new Date().toLocaleString('zh-CN',{hour12:false}),key:key,f:field,o:String(oldV),n:String(newV),w:S.who});if(S.hist.length>400)S.hist.length=400}
+/* 欠料行状态: reply 空/日期/OK/文本 + 质量校验 */
+function shortState(r){
+  var cal=S.cal,avail=(cal==='real')?((r.stock||0)+(r.qc||0)):((r.stock||0)+(r.way||0)+(r.qc||0));
+  var need=Math.abs(r.def||0);
+  var rep=r.reply?String(r.reply).trim():'';
+  if(rep==='')return {k:'norep',txt:'未回复',bad:1};
+  if(isOK(rep)){
+    if(need>0&&avail<need)return {k:'odd',txt:'回复OK但账实不足',bad:1};
+    return {k:'done',txt:'已回复OK',ok:1}
+  }
+  if(isDate(rep)){var l=diffDay(rep,TODAY);
+    if(l<0)return {k:'late',txt:'逾期'+(-l)+'天',bad:1};
+    if(l===0)return {k:'due',txt:'今日到期',warn:1};
+    return {k:'prom',txt:'承诺中(剩'+l+'天)'}}
+  return {k:'fmt',txt:'格式异常:'+rep,bad:1}
+}
+/* ================= 齐套单聚合 ================= */
+/* zone: {b,m:'OK'|料号文本, r:''|OK|日期|文本}. 返回每单 {v, st, has} */
+function kitCalc(k){
+  var dates=[],texts=[],unrep=0,has=0;
+  k.z.forEach(function(z){
+    if(z.m==='OK')return;
+    has++;
+    var r=String(z.r==null?'':z.r).trim();
+    if(r===''){unrep++;return}
+    if(isOK(r))return;
+    if(isDate(r)){dates.push(r);return}
+    texts.push(r)
+  });
+  var v,st;
+  if(unrep>0){v='待回复';st={k:'norep',txt:'待回复',bad:1}}
+  else if(texts.length){v=texts[0];st={k:'fmt',txt:'回复异常·'+texts[0],bad:1}}
+  else if(dates.length){v=maxDate(dates);
+    var l=diffDay(v,k.need);
+    if(l>0)st={k:'wait',txt:'待料 推迟'+l+'天',warn:1};else st={k:'can',txt:'可排',ok:1}}
+  else {v='OK';st={k:'done',txt:'已齐套',ok:1}}
+  return {v:v,st:st,has:has}
+}
+function kitStatus(k){return kitCalc(k).st}
+/* ================= 备料计划（介于 ② 欠料回复 → ③ 齐套判定：齐料日前一天执行） ================= */
+/* 齐料日 = 齐套日（分区承诺最晚到料日）; 备料日 = 齐料日 - 1; 已齐套(OK)无需备料 */
+function prepInfo(k){var c=kitCalc(k);
+  if(isDate(c.v))return {kind:'date',qd:c.v,bd:addDays(c.v,-1)};
+  if(c.v==='OK')return {kind:'ok'};
+  return {kind:'none'}}
+function prepDoneOf(wo){return !!(S.prep&&S.prep[wo])}
+/* 排产候选 = 已齐套(无需备料) + 「可排」且已标记备料完成 */
+function planCandidates(){return S.kit.filter(function(k){var st=kitStatus(k);if(!st.ok)return false;return st.k==='done'||prepDoneOf(k.wo)})}
+/* 仍待备料的「可排」单数量（④ 页提示用） */
+function prepTodo(){var n=0;S.kit.forEach(function(k){var st=kitStatus(k),pi=prepInfo(k);if(st.ok&&st.k==='can'&&pi.kind==='date'&&!prepDoneOf(k.wo))n++});return n}
+function markPrep(k,rer){
+  if(!(S.who===ADMIN||S.who===MC))return;
+  if(!S.prep)S.prep={};
+  var old=prepDoneOf(k.wo),now;
+  if(old){delete S.prep[k.wo];now='待执行'}
+  else{S.prep[k.wo]=1;now='备料完成'}
+  hist('备料执行 '+k.wo+(k.model?' / '+k.model:''),'备料状态',old?'备料完成':'待执行',now);
+  save();if(rer)rer();
+  toast(old?'已撤销 '+k.wo+' 备料完成标记（回到待执行）':(k.wo||'')+' 备料完成（备料日 '+(prepInfo(k).bd||'—')+'），可进入 ④ 排产候选')}
+/* ============ 异常自动扫描（M2 门控：逐条确认/驳回后解锁 ③④） ============ */
+/* 扫描源：①欠料台账回复异常 ②齐套分区自由文本 ③超期未复 ④回复OK但账实不足 */
+function availOf(r){var cal=S.cal;return (cal==='real')?((r.stock||0)+(r.qc||0)):((r.stock||0)+(r.way||0)+(r.qc||0))}
+function scanAnomalies(){
+  var out=[];
+  S.short.forEach(function(r){
+    var st=shortState(r);
+    if(st.k==='fmt'){out.push({cat:'回复格式非法',ref:r.mat+' / '+(r.name||''),who:r.buyer,detail:'交期回复「'+r.reply+'」应为 YYYY-MM-DD 或大写 OK'})}
+    else if(st.k==='odd'){out.push({cat:'回复OK但账实不足',ref:r.mat+' / '+(r.name||''),who:r.buyer,detail:'回复 OK 但可用 '+availOf(r)+' < 欠料 '+Math.abs(r.def||0)})}
+    else if(st.k==='norep'){if(r.on&&r.on<=TODAY){out.push({cat:'超期未复',ref:r.mat+' / '+(r.name||''),who:r.buyer,detail:'上线日 '+r.on+' 已到/已过，仍未回复'})}}
+    else if(st.k==='late'){out.push({cat:'逾期未到料',ref:r.mat+' / '+(r.name||''),who:r.buyer,detail:'承诺 '+r.reply+' 已逾期仍未到料'})}
+  });
+  S.kit.forEach(function(k){var st=kitStatus(k);
+    if(st.k==='fmt'){var zt=[];k.z.forEach(function(z){var zr=String(z.r||'').trim();if(zr&&!isOK(zr)&&!isDate(zr))zt.push(z.b+':'+zr)});
+      out.push({cat:'齐套分区自由文本',ref:k.wo+' / '+(k.model||''),who:'',detail:zt.join('；')})}
+    else if(st.k==='norep'){var un=[];k.z.forEach(function(z){if(z.m!=='OK'&&!String(z.r||'').trim())un.push(z.b)});
+      if(k.need&&k.need<=TODAY&&un.length)out.push({cat:'超期未复(齐套)',ref:k.wo+' / '+(k.model||''),who:un.join('、'),detail:'需求日 '+k.need+' 已到/已过，分区未回复'})}
+  });
+  return out}
+function scanAndGate(){
+  var list=scanAnomalies();
+  S.anoms=list.map(function(a,i){return {id:'A'+(i+1),cat:a.cat,ref:a.ref,who:a.who,detail:a.detail,st:'todo'}});
+  S.exok=S.anoms.length===0;save();
+  return S.anoms.length}
+function gateDone(){return S.exok===true}
+function gateTodo(){var n=0;(S.anoms||[]).forEach(function(a){if(a.st==='todo')n++});return n}
+function decideAnom(a,ok){
+  var old=a.st;
+  a.st=ok?'ok':'rej';
+  hist('异常核查 '+(a.cat||''),'处理',old==='todo'?'待处理':old,ok?'已确认':'已驳回');
+  if(gateTodo()===0){S.exok=true;toast('异常已全部处理，解锁 ③ 齐套判定与 ④ 排产交接')}
+  save();renderAll()}
+/* ================= 渲染（white-blue 外壳） ================= */
+var TABS=[['data','① 数据汇总','database','ERP/MES/SRM/涂印 上传 → 自动汇总 + 异常门控'],
+          ['short','② 欠料回复','send','欠料台账 · 交期回复维护'],
+          ['kit','③ 齐套判定','target','备料计划(齐料日前一天) → 作业单×采购分区 齐套矩阵'],
+          ['plan','④ 排产交接','file-output','标准排产交接文件 MES（阶段 A）']];
+var cur='data';
+function stageLabel(k){for(var i=0;i<TABS.length;i++)if(TABS[i][0]===k)return TABS[i][1];return k}
+function renderAll(){renderMenu();renderUser();renderMeta();renderCal();renderView();renderClock()}
+function renderMenu(){
+  var n=$('#menu');if(!n)return;n.innerHTML='';
+  var g=el('div','menu-group');g.innerHTML=icon('layers')+'<span>业务工作台</span>';n.appendChild(g);
+  var okRole=S.who===ADMIN||S.who===MC;
+  var buyer=isBuyer(S.who);
+  // 角色 → 可见模块：采购员只见 ② 欠料回复 + ③ 齐套判定；物控/管理员见全部
+  var visible=buyer?{short:true,kit:true}:null;
+  TABS.forEach(function(t){
+    if(visible&&!visible[t[0]])return;
+    var it=el('div','menu-item'+(cur===t[0]?' active':''));it.dataset.k=t[0];it.title=t[3];
+    var ic=el('span','mi-icon');ic.innerHTML=icon(t[2]);it.appendChild(ic);
+    it.appendChild(el('span','mi-txt',t[1]));
+    if(t[0]==='data'&&S.ran&&!S.exok&&okRole&&gateTodo()>0)it.appendChild(el('span','mi-badge',String(gateTodo())));
+    if(t[0]==='plan'&&!S.exok&&okRole){var lb=el('span','mi-badge');lb.innerHTML=icon('lock');lb.style.background='var(--warning-light)';lb.style.color='#8F5A10';it.appendChild(lb)}
+    it.onclick=function(){goto(t[0])};
+    n.appendChild(it)});
+  var f=el('div','menu-group menu-section');f.innerHTML=icon('info')+'<span>演示说明</span>';n.appendChild(f);
+  var tip=el('div','menu-item');tip.style.cursor='default';tip.style.opacity='.8';tip.title='原型以 9/1 快照演示，数据为样例';
+  var ic2=el('span','mi-icon');ic2.innerHTML=icon('clock');tip.appendChild(ic2);
+  tip.appendChild(el('span','mi-txt','数据为样例 · 9/1 快照'));
+  n.appendChild(tip)}
+function goto(k){cur=k;closeSidebar();renderAll()}
+function renderUser(){
+  var nm=S.who,r=S.who===ADMIN?'管理员':S.who===MC?'物控计划员':'采购员';
+  var ch=nm.charAt(0);
+  var su=$('#sideUser');if(su)su.innerHTML='<span class="su-avatar">'+ch+'</span><span class="su-info"><span class="su-name">'+nm+'</span><span class="su-role">'+r+'</span><span class="su-hint">点击切换身份</span></span>';
+  var cu=$('#curUser');if(cu)cu.innerHTML='<span class="avatar">'+ch+'</span><span class="u-info"><span class="u-name">'+nm+'</span><span class="u-role">'+r+'</span></span>'+icon('arrow-right');
+  var cr=$('#crumb');if(cr){var lab=stageLabel(cur);cr.innerHTML=icon('house')+'<span>生产计划</span><span class="sep">/</span><span class="cur">'+lab+'</span>'}}
+function renderMeta(){$('#mGen').textContent=D.gen;$('#mCut').textContent=D.cutoff}
+function renderCal(){var b=$('#calBtn');if(!b)return;b.textContent='口径：'+(S.cal==='real'?'实际':'账面');
+  b.onclick=function(){S.cal=S.cal==='real'?'book':'real';save();renderAll()}}
+function renderClock(){
+  var c=$('#clockEl');
+  if(!c){c=el('button','chip');c.type='button';c.id='clockEl';c.title='模拟时钟 · 演示日期 '+TODAY;
+    c.innerHTML=icon('clock')+'<b id="clockTxt"></b>';
+    var ref=$('#calBtn');if(ref)ref.parentNode.insertBefore(c,ref)}
+  if(renderClock._t)return;renderClock._t=1;
+  function tick(){var n=new Date(),p=function(x){return(x<10?'0':'')+x};var e=$('#clockTxt');if(e)e.textContent=p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds())}
+  tick();setInterval(tick,1000)}
+function renderView(){var v=$('#view');v.innerHTML='';
+  // 角色 → 视图可见性兜底：采购员若误停留到 data/plan，强制回退到 ② 欠料回复
+  if(isBuyer(S.who)&&cur!=='short'&&cur!=='kit')cur='short';
+  if(cur==='data')renderData(v);else if(cur==='short')renderShort(v);else if(cur==='kit')renderKit(v);else renderPlan(v)}
+function hintRow(txt){var d=el('div','hhint',txt);return d}
+/* ================= v5 表格交互通用助手（继承自 v3.3） ================= */
+/* 各表筛选/排序/展开状态（恢复快照时一并清空） */
+var shortSel={};          /* ② 行选：key = S.short 索引 */
+var kitOpen={};           /* ③ 展开明细：wo -> true */
+var fKit={q:'',state:'all',scope:'mine',sort:{k:'',d:1}};
+var fPlan={q:'',sort:{k:'',d:1}};
+var fDay={cat:'all',sort:{k:'',d:1}};
+/* 排序状态机：同列再点反向 */
+function setSort(st,k){if(st.sort.k===k){st.sort.d=-st.sort.d}else{st.sort.k=k;st.sort.d=1}}
+function sortIc(st){return '<span class="sort-ic">'+icon(st.sort.d>0?'chevron-up':'chevron-down')+'</span>'}
+/* 网格表头（.grid .ghead 内可排序列） */
+function sortableGC(txt,st,k,rer,w,extraCls){
+  var d=el('div','gc '+(extraCls||'')+' sortable-head'+(st.sort.k===k?' s-active':''));
+  d.innerHTML='<span>'+txt+'</span>'+sortIc(st);
+  if(w)d.style.minWidth=w+'px';
+  d.onclick=function(){setSort(st,k);rer()};
+  return d}
+/* HTML 表头（table.tbl 内可排序列） */
+function sortableTH(txt,st,k,rer){
+  var th=el('th','sortable-head'+(st.sort.k===k?' s-active':''));
+  th.innerHTML='<span>'+txt+'</span>'+sortIc(st);
+  th.onclick=function(){setSort(st,k);rer()};
+  return th}
+/* 行排序：数值列按数值，其余按字典序 */
+function sortRows(list,st,valFn){
+  if(!st.sort.k)return list;
+  var d=st.sort.d,key=st.sort.k;
+  return list.slice().sort(function(a,b){
+    var x=valFn(a,key),y=valFn(b,key);
+    if(x==null)x='';if(y==null)y='';
+    var nx=typeof x==='number'?x:parseFloat(String(x).replace(/[,\s]/g,''));
+    var ny=typeof y==='number'?y:parseFloat(String(y).replace(/[,\s]/g,''));
+    if(x!==''&&y!==''&&!isNaN(nx)&&!isNaN(ny)&&/^-?\d/.test(String(x).trim()))return (nx-ny)*d;
+    x=String(x);y=String(y);
+    return x<y?-d:x>y?d:0})}
+/* 就地编辑：单元格换成输入框；Enter/失焦=提交(commit)，Esc=放弃(cancel) */
+function startInline(cell,val,commit,cancel){
+  cell.classList.add('editing');cell.innerHTML='';
+  var inp=el('input');inp.type='text';inp.className='inline-val';inp.value=val==null?'':String(val);inp.setAttribute('spellcheck','false');
+  cell.appendChild(inp);
+  var done=false;
+  function fin(ok){
+    if(done)return;done=true;cell.classList.remove('editing');
+    var nv=inp.value.trim();
+    if(ok)commit(nv);else if(cancel)cancel(nv)}
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();fin(true)}
+    else if(e.key==='Escape'){e.preventDefault();fin(false)}});
+  inp.addEventListener('blur',function(){fin(true)});
+  try{inp.focus();inp.select()}catch(e){}
+}
+/* 输入筛选：重绘后把焦点/光标放回输入框（修复逐键失焦） */
+function searchRerender(inputId,rer){
+  rer();
+  var nw=document.getElementById(inputId);
+  if(nw){try{nw.focus();var L=String(nw.value).length;nw.setSelectionRange(L,L)}catch(e){}}
+}
+/* 迷你文字动作按钮（明细/移除/导出等） */
+function actBtn(txt,n,fn,danger,title){
+  var b=el('button','act-ghost'+(danger?' danger':''));b.innerHTML=icon(n)+'<span>'+txt+'</span>';
+  if(title)b.title=title;
+  b.type='button';b.onclick=fn;return b}
+/* table.tbl 空态整行 */
+function emptyRow(tbl,cols,txt){var tr=el('tr','tbl-empty');var td=el('td','',txt);td.colSpan=cols;tr.appendChild(td);tbl.appendChild(tr);return tr}
+/* ---------------- 身份：登录遮罩 / 切换 ---------------- */
+function roleOf(w){return w===ADMIN?'管理员':w===MC?'物控计划员':'采购员'}
+function roleDesc(w){return w===ADMIN?'全流程可编辑 · 全部模块可见':w===MC?'数据中枢 · 全部 4 模块可见可编辑':'采购员视角 · 仅 ②欠料回复 + ③齐套判定 可见；单元格均可修改，可切换「我的/全部」视角'}
+function lastRole(){try{return localStorage.getItem('qitaoV2.lastRole')}catch(e){return null}}
+function renderLogin(){
+  var ul=$('#loginList');if(!ul)return;ul.innerHTML='';
+  var groups=[['物控 / 管理','shield-check',[ADMIN,MC]],['采购员','user',BUYER]];
+  var last=lastRole();
+  groups.forEach(function(g){
+    var gt=el('div','login-group-title');gt.innerHTML=icon(g[1])+'<span>'+g[0]+'</span>';ul.appendChild(gt);
+    var grid=el('div','login-group-grid');
+    g[2].forEach(function(w){
+      var it=el('button','login-user-item');it.type='button';
+      it.innerHTML='<span class="lui-avatar">'+w.charAt(0)+'</span><span class="lui-info"><span class="lui-name">'+w+'</span><span class="lui-role">'+roleOf(w)+' · '+roleDesc(w)+'</span></span>'+icon('arrow-right','lui-arrow');
+      if(w===last){var rc=el('span','lui-recent','最近使用');it.appendChild(rc)}
+      it.onclick=function(){loginAs(w)};
+      grid.appendChild(it)});
+    ul.appendChild(grid)})
+}
+function loginAs(w){
+  S.who=w;save();
+  try{localStorage.setItem('qitaoV2.lastRole',w)}catch(e){}
+  // 角色 → 默认进入的视图：采购员只看到 ② 欠料回复，故登录后默认落到 short
+  if(isBuyer(w)){fShort.scope='mine';fKit.scope='mine';cur='short'}
+  else{fShort.scope='all';fKit.scope='all'}
+  hideMask();renderAll();toast('已切换身份：'+w+'（'+roleOf(w)+'）')}
+function hideMask(){var m=$('#login-mask');if(m)m.classList.add('hidden')}
+function showMask(){var m=$('#login-mask');if(m)m.classList.remove('hidden');renderLogin()}
+function openLogin(){showMask()}
+function closeLogin(){hideMask()}
+function openSidebar(){var s=$('#sidebar'),b=$('#sidebarBackdrop');if(s)s.classList.add('open');if(b)b.classList.add('show')}
+function closeSidebar(){var s=$('#sidebar'),b=$('#sidebarBackdrop');if(s)s.classList.remove('open');if(b)b.classList.remove('show')}
+/* ---------------- ① 数据接入与自动汇总（物控计划员门户） ---------------- */
+var DATA_SRC=[['qlbg','QLBG按人员RENA(09-01)','ERP 报表站','561 行 · F10+F30','表头指纹(计划码)'],
+ ['mes','MES 投产/入库/汇总(09-01)','MES 导出','21,463 行 · 3 表','内容指纹(当班完工)'],
+ ['tuyin','齐套涂印V2(09-01)','涂装/印刷 邮件','涂装/印刷 双区','表头带识别'],
+ ['srm','采购欠料日回复20260901','SRM/供应商','回复统计 · 齐套NEW243 · 欠料NEW361','工作表结构识别']];
+var DAY_ROW=[['注塑','前制程',7370,7000],['注塑(涂装)','前制程',6990,7000],['注塑(组装)','前制程',7250,7000],
+ ['五金(压铸/冲压)','前制程',7180,7000],['精机','前制程',7120,6800,1],['外采','前制程',7010,7000],
+ ['涂装','前制程',7300,7000],['印刷','前制程',6800,7000],
+ ['SP组装','组装',5120,5000],['BC组装','组装',1240,1400],['LP组装','组装',860,800]];
+function renderData(v){
+  v.innerHTML='';
+  var okRole=S.who===ADMIN||S.who===MC;
+  var c=el('div','card');
+  var h2=el('h2');h2.innerHTML='① 数据接入与自动汇总'+(okRole?'<span class="hint">物控计划员门户 · 上传当日导出 → 系统自动汇总为统一总表数据源</span>':'');c.appendChild(h2);
+  if(!okRole){
+    c.appendChild(el('div','hhint','数据接入与自动汇总为「物控计划员」职责：上传 ERP/MES/SRM/涂印 当日导出，系统清洗汇总为总表数据源并自动填日考核 11 行。请切换身份为「物控计划员」（或管理员）后操作。'));
+    v.appendChild(c);return}
+  var tb=el('div','toolbar');
+  var run=el('button','pri','开始自动汇总');run.id='runAgg';
+  var ag2=el('button','','重新执行');var clr=el('button','','清空本次结果');
+  tb.appendChild(run);tb.appendChild(ag2);tb.appendChild(clr);c.appendChild(tb);
+  var t=el('table','tbl');
+  var trh=el('tr');['源文件（9/1 快照内嵌样本）','来源系统','规模','识别方式','状态','明细'].forEach(function(hh){trh.appendChild(el('th','',hh))});t.appendChild(trh);
+  var srcNotes={'qlbg':'计划码指纹命中（F10/F30）→ 计划列并入总台账','mes':'生产日期/工作中心/当班完工 内容指纹 → 投产与完工汇总','tuyin':'涂装/印刷 双区读取 → 齐套判定并入矩阵','srm':'工作表结构识别 → 交期回复并入欠料台账'};
+  var srcTimes={'qlbg':'08:41','mes':'08:42','tuyin':'08:44','srm':'08:45'};
+  DATA_SRC.forEach(function(s){
+    var tr=el('tr');
+    tr.appendChild(el('td','',s[1]));
+    tr.appendChild(el('td','',s[2]));
+    tr.appendChild(el('td','',s[3]));
+    tr.appendChild(el('td','',s[4]));
+    var st=el('td');var pill=el('span','pill ok','已上传 '+srcTimes[s[0]]);st.appendChild(pill);tr.appendChild(st);
+    var ac=el('td');var eye=el('button','act-ghost');eye.type='button';eye.innerHTML=icon('chevron-down')+'<span>明细</span>';
+    var dt=el('tr','row-detail');dt.style.display='none';
+    var dtc=el('td','');dtc.colSpan=6;
+    eye.onclick=function(){
+      var open=dt.style.display!=='none';
+      if(open){dt.style.display='none';eye.innerHTML=icon('chevron-down')+'<span>明细</span>'}
+      else{dt.style.display='';eye.innerHTML=icon('chevron-up')+'<span>明细</span>'}};
+    ac.appendChild(eye);tr.appendChild(ac);
+    var dg=el('div','detail-grid');
+    [['源文件',s[1]],['来源系统',s[2]],['规模',s[3]],['识别方式',s[4]],['识别要点',srcNotes[s[0]]],['上传时间',srcTimes[s[0]]+' · 快照 2026-09-01']].forEach(function(p){
+      var kv=el('div');kv.appendChild(el('div','dg-k',p[0]));kv.appendChild(el('div','dg-v',p[1]));dg.appendChild(kv)});
+    dtc.appendChild(dg);dt.appendChild(dtc);
+    t.appendChild(tr);t.appendChild(dt)});
+  c.appendChild(t);
+  v.appendChild(c);
+  var lgcard=el('div','card');var lgh=el('h2');lgh.innerHTML='自动汇总流水（模拟）';lgcard.appendChild(lgh);
+  var lg=el('div','log','（点「开始自动汇总」执行，步骤为真实解析口径的演示回放）');lgcard.appendChild(lg);
+  v.appendChild(lgcard);
+  var res=el('div');v.appendChild(res);
+  function logLine(txt,ok){var d;
+    if(ok){d=el('div','lgln');d.innerHTML=icon('check');d.appendChild(el('span','',txt))}
+    else{d=el('div','',txt)}
+    lg.appendChild(d);lg.scrollTop=lg.scrollHeight}
+  var steps=['[识别] QLBG按人员RENA(09-01) 561 行 → 指纹命中（计划码 F10/F30）',
+    '[识别] MES(09-01) 投产 21,463 行 → 内容指纹命中（生产日期/工作中心/当班完工）',
+    '[识别] 齐套涂印V2(09-01) → 涂装/印刷 双区命中',
+    '[识别] 采购欠料日回复20260901 → 回复统计 / 齐套回复NEW(243) / 欠料回复NEW(361) 命中',
+    '[清洗] 订单明细刷新：11 公共字段直映射 0 差异 · 新欠料工单并入',
+    '[清洗] 回复列解析：日期 → 承诺交期 · 大写 OK → 已入库 · 非法文本进差异清单',
+    '[清洗] MES 假日期数值列读取底层值（防 1900-10-26 类误导）',
+    '[校验] 涂印双区齐套数命中 · 目标序列（9/1 周 · 部门×周）就绪',
+    '[校验] 颜色例外差异 0 条 · 进入「异常自动扫描」（回复格式/超期未复/账实不足）',
+    '[扫描] 生成待确认异常清单 → 物控计划员逐条 确认/驳回，全部清零后解锁齐套分析',
+    '[汇总] 统一总表数据源生成：订单台账/欠料台账/回复记录/齐套判定/日考核/排产计划',
+    '[日考核] 11/11 行自动填充，达标色内置（黄=达标 · 红=未达标 · 蓝=精机待核对）',
+    '[保护] 全量导入=版本快照+差异并入：人工修改字段未被覆盖',
+    '[发布] 快照 2026-09-01 已发布 · 历史版本可回溯'];
+  function tdNum(x){var d=el('td','',String(x));d.style.textAlign='right';d.style.fontVariantNumeric='tabular-nums';return d}
+  function pillCell(pass,extra){
+    var pd=el('td');var pl=el('span','pill '+(extra?'blue':pass?'ok':'bad'),extra||(pass?'达标':'未达标'));
+    pd.appendChild(pl);return pd}
+  function sumRow(name,v,target){
+    var tr=el('tr');tr.appendChild(el('td','',name));tr.appendChild(el('td','','—'));
+    tr.appendChild(tdNum(v));tr.appendChild(tdNum(target));
+    tr.appendChild(pillCell(v>=target));return tr}
+  function renderRes(res){
+    res.innerHTML='';
+    var card2=el('div','card');
+    var h3=el('h2');h3.innerHTML='汇总结果 · 日考核自动填充（9/1 · 演示数值）';card2.appendChild(h3);
+    var strip=el('div','toolbar');strip.style.cssText='gap:6px';
+    var exPill=eli('span','pill '+(gateDone()?'ok':'bad'),(gateDone()?icon('check'):icon('triangle-alert'))+'异常核查 '+(gateDone()?'已通过':gateTodo()+' 条待处理'));strip.appendChild(exPill);
+    var candP=eli('span','pill '+(gateDone()?'blue':'warn'),(gateDone()?icon('check'):icon('lock'))+'可排候选 '+(gateDone()?String(planCandidates().length)+' 单':'待解锁'));strip.appendChild(candP);
+    var catSel=el('select');catSel.innerHTML='<option value="all">全部类别</option><option value="前制程">仅前制程</option><option value="组装">仅组装</option>';catSel.value=fDay.cat;catSel.title='按 前制程/组装 过滤日考核行';strip.appendChild(catSel);
+    catSel.onchange=function(){fDay.cat=catSel.value;renderRes(res)};
+    var dayCnt=el('span','cnt-pill','');strip.appendChild(dayCnt);
+    if(fDay.cat!=='all'){var chip=el('button','chip-btn','');chip.type='button';chip.innerHTML=icon('x')+'<span>清除</span>';chip.onclick=function(){fDay.cat='all';renderRes(res)};strip.appendChild(chip)}
+    [['源识别','4/4'],['清洗差异','0'],['日考核','11/11'],['快照','2026-09-01 已发布']].forEach(function(x){
+      var s2=el('span','pill blue',x[0]+' '+x[1]);strip.appendChild(s2)});
+    card2.appendChild(strip);
+    var t2=el('table','tbl');
+    var hr2=el('tr');
+    [['部门','dept'],['类别','cat'],['当日完成','v'],['当日目标','t'],['判定','']].forEach(function(h){
+      if(h[1])hr2.appendChild(sortableTH(h[0],fDay,h[1],function(){renderRes(res)}));else hr2.appendChild(el('th','',h[0]))});
+    t2.appendChild(hr2);
+    var catRows=DAY_ROW.filter(function(r){return fDay.cat==='all'||r[1]===fDay.cat});
+    catRows=sortRows(catRows,fDay,function(r,k){return k==='dept'?r[0]:k==='cat'?r[1]:k==='v'?r[2]:k==='t'?r[3]:r[0]});
+    var preSum=0,preTar=0,asmSum=0,asmTar=0;
+    catRows.forEach(function(r){
+      if(r[1]==='前制程'){preSum+=r[2];preTar+=r[3]}else{asmSum+=r[2];asmTar+=r[3]}
+      var tr=el('tr');tr.appendChild(el('td','',r[0]));tr.appendChild(el('td','',r[1]));
+      tr.appendChild(tdNum(r[2]));tr.appendChild(tdNum(r[3]));
+      tr.appendChild(pillCell(r[2]>=r[3],r[0]==='精机'?'达标·待核对':''));
+      t2.appendChild(tr)});
+    if(fDay.cat==='all'||fDay.cat==='前制程')t2.appendChild(sumRow('前制程 小计',preSum,preTar));
+    if(fDay.cat==='all'||fDay.cat==='组装')t2.appendChild(sumRow('组装 合计',asmSum,asmTar));
+    card2.appendChild(t2);
+    dayCnt.textContent='显示 '+catRows.length+' 行';
+    card2.appendChild(hintRow('演示数值仅用于走查字段与口径：黄=达标 / 红=未达标（沿用业务色）；精机标蓝=上游欠料可能滞后，需人工核对。'));
+    res.appendChild(card2);
+    /* 异常核查清单（门控） */
+    var exCard=el('div','card');
+    var exH=el('h2');exH.innerHTML='异常自动扫描 · 逐条确认门控'+(gateDone()?'<span class="hint">'+icon('check')+'全部处理，③ 齐套判定与 ④ 排产交接已解锁</span>':'<span class="hint">'+icon('lock')+gateTodo()+' 条待处理，全部 确认/驳回 后解锁 ③④</span>');exCard.appendChild(exH);
+    if(!S.anoms.length){exCard.appendChild(el('div','hhint','本次汇总未发现异常（四类扫描：回复格式非法 / 超期未复 / 回复OK但账实不足 / 来源缺失过期）。'))}
+    else{
+      var xt=el('table','tbl');
+      var xh=el('tr');['#','类别','对象','归属','说明','处理状态','操作'].forEach(function(hh){xh.appendChild(el('th','',hh))});xt.appendChild(xh);
+      S.anoms.forEach(function(a){
+        var tr=el('tr');
+        tr.appendChild(el('td','',a.id));
+        var tc=el('td');tc.appendChild(el('span','pill '+(a.cat.indexOf('非法')>=0||a.cat.indexOf('不足')>=0?'bad':'warn'),a.cat));tr.appendChild(tc);
+        tr.appendChild(el('td','',a.ref));
+        tr.appendChild(el('td','',a.who||'—'));
+        tr.appendChild(el('td','',a.detail));
+        var sc=el('td');
+        if(a.st==='todo')sc.appendChild(el('span','pill warn','待处理'));
+        else if(a.st==='ok')sc.appendChild(el('span','pill ok','已确认·放行'));
+        else sc.appendChild(el('span','pill gray','已驳回·退回源'));
+        tr.appendChild(sc);
+        var oc=el('td');
+        if(a.st==='todo'){
+          var b1=el('button','mini ok','确认');b1.style.marginRight='4px';
+          b1.onclick=function(){decideAnom(a,true)};
+          var b2=el('button','mini','驳回');b2.onclick=function(){decideAnom(a,false)};
+          oc.appendChild(b1);oc.appendChild(b2)}
+        else{oc.appendChild(el('span','','—'))}
+        tr.appendChild(oc);
+        xt.appendChild(tr)});
+      exCard.appendChild(xt);
+      if(!gateDone())exCard.appendChild(hintRow('说明：确认=认可现状（交由对应采购处理或标记说明）；驳回=退回数据源修正。全部清零后系统解锁「齐套分析 / 排产建议」，防止带异常的单直接排产。'))}
+    res.appendChild(exCard)}
+  run.onclick=function(){
+    lg.innerHTML='';run.disabled=true;run.textContent='汇总中…';
+    var i=0;
+    (function step(){
+      if(i>=steps.length){
+        run.disabled=false;run.textContent='重新自动汇总';
+        logLine('完成：4/4 源识别 · 0 清洗差异 · 11/11 日考核自动填充 · 异常扫描完成',true);
+        S.ran=true;scanAndGate();renderRes(res);toast('自动汇总完成：异常自动扫描 '+(S.anoms.length?('发现 '+S.anoms.length+' 条待处理'):'未发现异常，已解锁'));return}
+      logLine(steps[i]);i++;setTimeout(step,120)})()};
+  ag2.onclick=function(){lg.innerHTML='（点「开始自动汇总」重新执行）';res.innerHTML='';run.disabled=false;run.textContent='开始自动汇总';S.ran=false;S.anoms=[];S.exok=true;save()};
+  clr.onclick=function(){S.ran=false;S.anoms=[];S.exok=true;save();renderData(v)}
+  if(S.ran){run.disabled=false;run.textContent='重新自动汇总';lg.innerHTML='';logLine('已完成最近一次汇总，异常扫描清单见下方',true);renderRes(res)}
+}
+/* ---------------- ① 欠料回复（品号 Excel 网格） ---------------- */
+var COLUMNS=[['mat','品号'],['name','品名'],['stock','库存'],['way','在途'],['qc','待检'],['def','累计欠料'],['vendor','厂商'],['on','上线日期'],['buyer','采购员'],['reply','交期回复'],['note','备注']];
+var COLW={mat:150,name:130,stock:70,way:60,qc:60,def:85,vendor:110,on:100,buyer:90,reply:130,note:110};
+var fShort={q:'',buyer:'all',state:'all',scope:'mine',sort:{k:'',d:1}};
+/* 欠料台账单元格提交：留空=取消；日期/OK 之外的值仍保存并留痕（标格式异常） */
+function commitShort(r,field,nv,rer){
+  var old=r[field]||'';
+  var cv=String(nv==null?'':nv).trim();
+  if(cv===old){rer();return}
+  if(!cv){rer();return}
+  if(field==='reply'&&!(isOK(cv)||isDate(cv)))toast('格式异常：只能填日期或大写 OK（已保存并标记）',1);
+  r[field]=cv;hist(r.mat+' / '+r.name,field==='reply'?'交期回复':'备注',old||'（空）',cv);
+  save();rer()}
+function shortFilterPass(r,me,scope){
+  // 采购员：mine=仅自己行，all=全部（之后 buyer 下拉还可叠加单采购员筛选）
+  if(me&&scope==='mine'&&r.buyer!==S.who)return false;
+  if(!me&&fShort.buyer!=='all'&&r.buyer!==fShort.buyer)return false;
+  if(fShort.q){var q=fShort.q.toLowerCase();if(String(r.mat+r.name+r.vendor+(r.det||'')+(r.model||'')).toLowerCase().indexOf(q)<0)return false}
+  if(fShort.state!=='all'&&shortState(r).k!==fShort.state)return false;
+  return true}
+function renderShort(v){
+  v.innerHTML='';
+  var me=isBuyer(S.who);
+  var scope=fShort.scope||'mine';
+  var rer=function(){renderShort(v)};
+  // 数据范围：物控/管理员全表；采购员按 scope 切换（mine=自己，all=全部）
+  var base=S.short.filter(function(r){return me?(scope==='mine'?r.buyer===S.who:true):true});
+  var rows=sortRows(base.filter(function(r){return shortFilterPass(r,me,scope)}),fShort,function(r,k){return r[k]});
+  var c=el('div','card');
+  var h2=el('h2');
+  // 顶部 Tab：采购员可见「我的欠料 / 全部欠料」；物控/管理员直接显示全表
+  var scopeBar=null;
+  if(me){
+    scopeBar=el('div','scope-tabs');
+    scopeBar.style.cssText='display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-left:auto;font-size:12.5px;background:#fff';
+    function mkTab(key,label){
+      var b=el('button','scope-tab'+(scope===key?' active':''));b.type='button';b.textContent=label;
+      b.dataset.k=key;
+      b.onclick=function(){fShort.scope=key;rer()};
+      return b}
+    scopeBar.appendChild(mkTab('mine','● 我的欠料'));
+    scopeBar.appendChild(mkTab('all','全部欠料'));
+  }
+  var hintText=me
+    ?(scope==='mine'
+      ?'仅显示我负责的 '+base.length+' 行 · 点单元格可直接编辑'
+      :'全部 '+base.length+' 行（含其他采购员）· 点单元格可直接编辑')
+    :'全部 '+base.length+' 行 · 点单元格可直接编辑（'+roleOf(S.who)+' 可编辑全表）';
+  h2.innerHTML='<span class="ql-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg></span>欠料回复台账<span class="hint">'+hintText+'</span>';
+  c.appendChild(h2);
+  if(scopeBar){h2.appendChild(scopeBar)}
+  var tb=el('div','toolbar');
+  var w=el('input');w.type='text';w.id='shortSearch';w.className='tb-search';w.placeholder='搜索 品号/品名/厂商…';w.value=fShort.q;tb.appendChild(w);
+  // 采购员筛选下拉：物控/管理员始终可见；采购员在「全部」scope 下也能按采购员细筛
+  if(!me||scope==='all'){var bs=el('select');bs.innerHTML='<option value="all">全部采购员</option>'+BUYER.map(function(b){return '<option'+(fShort.buyer===b?' selected':'')+'>'+b+'</option>'}).join('');bs.onchange=function(){fShort.buyer=bs.value;rer()};tb.appendChild(bs)}
+  var ss=el('select');ss.innerHTML='<option value="all">全部状态</option>'+[['norep','未回复'],['late','逾期'],['due','今日到期'],['odd','回复OK但账实不足'],['fmt','格式异常'],['prom','承诺中'],['done','已回复OK']].map(function(o){return '<option value="'+o[0]+'"'+(fShort.state===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('');
+  ss.onchange=function(){fShort.state=ss.value;rer()};tb.appendChild(ss);
+  var exp=el('button','','导出 CSV');exp.onclick=function(){exportShortCsv()};tb.appendChild(exp);
+  var setok=el('button','pri','所选行批量填 OK');setok.title='先点行号勾选（管理员/物控可勾全部；采购员在「我的」scope 下仅自己行，「全部」scope 下任意行），再批量置为 OK（OK=已入库）';tb.appendChild(setok);
+  var cnt=el('span','cnt-pill','');tb.appendChild(cnt);
+  if(fShort.q||fShort.buyer!=='all'||fShort.state!=='all'||fShort.sort.k){
+    var chip=el('button','chip-btn','');chip.type='button';chip.innerHTML=icon('x')+'<span>清除筛选/排序</span>';
+    chip.onclick=function(){fShort.q='';fShort.buyer='all';fShort.state='all';fShort.sort={k:'',d:1};rer()};tb.appendChild(chip)}
+  c.appendChild(tb);
+  var xw=el('div','xwrap');var g=el('div','grid');
+  g.style.gridTemplateColumns='34px repeat('+COLUMNS.length+',auto)';
+  var head=el('div','ghead');
+  var selH=el('div','gc alpha','行');selH.title='点行号勾选，可批量填 OK';selH.style.minWidth='34px';head.appendChild(selH);
+  COLUMNS.forEach(function(col,i){
+    var hc=sortableGC(String.fromCharCode(65+i)+' · '+col[1],fShort,col[0],rer,COLW[col[0]]);
+    if(col[0]==='def'||col[0]==='buyer')hc.style.borderLeft='2px solid #b6bcc4';
+    head.appendChild(hc)});
+  g.appendChild(head);
+  rows.forEach(function(r){
+    var i0=S.short.indexOf(r);
+    var editable=canEditRow(r);
+    var line=el('div','grow'+(r.buyer===S.who?' me':''));
+    if(shortSel[i0])line.classList.add('sel');
+    var gl=el('div','gc r',i0+1);gl.style.position='sticky';gl.style.left='0';gl.style.background=editable?'#eef0f3':'#fafafa';gl.style.cursor=editable?'pointer':'default';gl.title=editable?'点选整行（可批量填 OK）':'只读';
+    gl.onclick=function(){if(!editable)return;if(shortSel[i0])delete shortSel[i0];else shortSel[i0]=1;line.classList.toggle('sel',!!shortSel[i0])};
+    line.appendChild(gl);
+    COLUMNS.forEach(function(col,j){
+      var val=r[col[0]];
+      var d=el('div','gc');d.style.minWidth=COLW[col[0]]+'px';
+      if(col[0]==='def'||col[0]==='stock'||col[0]==='way'||col[0]==='qc')d.classList.add('r');
+      if(col[0]==='def'||col[0]==='buyer')d.classList.add('rx');
+      if(col[0]==='reply'||col[0]==='note'){
+        d.classList.add('editable');if(!editable)d.classList.add('off');
+        if(col[0]==='reply'){
+          var st=shortState(r);
+          if(r.reply){var pill=el('span','pill '+(st.bad?'bad':st.warn?'warn':st.ok?'ok':'blue'),String(r.reply));d.appendChild(pill)}
+          else{d.textContent='未回复';d.style.color='var(--danger)'}}
+        else d.textContent=val||'';
+        if(editable)d.onclick=function(ev){ev.stopPropagation();startInline(d,r[col[0]]||'',function(nv){commitShort(r,col[0],nv,rer)},rer)}
+      } else if(col[0]==='stock'||col[0]==='way'||col[0]==='qc'){d.textContent=val==null?'':val}
+      else {d.textContent=val==null||val===''?'—':String(val);if(col[0]==='mat')d.title=val;if(col[0]==='name'){d.style.maxWidth='150px'}}
+      line.appendChild(d)});
+    g.appendChild(line)});
+  xw.appendChild(g);c.appendChild(xw);
+  cnt.textContent='显示 '+rows.length+' / '+base.length+' 行';
+  if(!rows.length&&base.length)c.appendChild(hintRow('当前筛选无匹配行：可调整关键字/采购员/状态，或点「清除筛选/排序」恢复。'));
+  c.appendChild(hintRow('点表头 ▲▼ 排序；点「交期回复/备注」单元格就地编辑（YYYY-MM-DD 或大写 OK，Enter 保存 · Esc 取消）；点行号可多选，再点「所选行批量填 OK」。'));
+  v.appendChild(c);
+  w.oninput=function(){fShort.q=w.value;searchRerender('shortSearch',rer)};
+  setok.onclick=function(){var ks=[];
+    rows.forEach(function(r){if(shortSel[S.short.indexOf(r)])ks.push(r)});
+    if(!ks.length){toast('先点行号勾选需要批量处理的欠料行',1);return}
+    var n=0;ks.forEach(function(r){if(!canEditRow(r))return;var old=r.reply;r.reply='OK';hist(r.mat,'交期回复',old||'（空）','OK');n++});
+    shortSel={};save();rer();toast('已将 '+n+' 行批量回复为 OK（已留痕）')}
+}
+function exportShortCsv(){
+  var me=isBuyer(S.who);
+  var rows=S.short.filter(function(r){return me?r.buyer===S.who:true});
+  var hd=COLUMNS.map(function(c){return c[1]}).join(',');
+  var body=rows.map(function(r){return COLUMNS.map(function(c){var v=r[c[0]]==null?'':String(r[c[0]]);return '"'+v.replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+  download('欠料回复_'+(me?S.who:'全部')+'_'+TODAY+'.csv','\ufeff'+hd+'\n'+body)
+}
+/* ---------------- ② 齐套判定（作业单×8采购 矩阵） ---------------- */
+/* 齐套分区提交：空=清除回复；格式非法仍保存并留痕（异常扫描会标记） */
+function commitZone(k,z,nv,rer){
+  var old=z.r||'';
+  var cv=nv==null?'':String(nv).trim();
+  if(cv===old){rer();return}
+  if(cv&&!(isOK(cv)||isDate(cv)))toast('格式异常：只能填日期或大写 OK（已保存并标记）',1);
+  hist(k.wo+' / '+z.b,'齐套回复',old||'（空）',cv||'（空）');
+  z.r=cv;save();rer()}
+/* 分区回复 pill（主表单元格 / 展开明细共用） */
+function zonePill(z){
+  var rv=z.r?String(z.r).trim():'';
+  var sp=el('span');
+  if(!rv){sp.className='pill bad';sp.textContent='未回复'}
+  else if(isOK(rv)){sp.className='pill ok';sp.textContent='OK'}
+  else if(isDate(rv)){sp.className='pill blue';sp.textContent=rv}
+  else{sp.className='pill bad';sp.textContent=rv;sp.title='格式异常：'+rv}
+  return sp}
+function toggleKit(k,open){if(open)delete kitOpen[k.wo];else kitOpen[k.wo]=1;renderKit($('#view'))}
+/* ============ 备料计划卡：③ 页顶部，节点介于 ② 欠料回复 → ③ 齐套判定（齐料日=齐套日，前一天执行备料） ============ */
+function buildPrepCard(v,rer){
+  var okRole=S.who===ADMIN||S.who===MC;
+  var rows=S.kit.map(function(k){var st=kitStatus(k),pi=prepInfo(k);
+    return {k:k,st:st,pi:pi,done:prepDoneOf(k.wo)}});
+  rows.sort(function(a,b){
+    var A=a.pi.kind==='date'?0:1,B=b.pi.kind==='date'?0:1;
+    if(A!==B)return A-B;
+    if(A===0){if(a.pi.bd!==b.pi.bd)return a.pi.bd<b.pi.bd?-1:1;return (a.done?1:0)-(b.done?1:0)}
+    return String(a.k.wo)<String(b.k.wo)?-1:1});
+  var todoN=0,doneN=0,waitN=0,skipN=0;
+  rows.forEach(function(r){
+    if(r.pi.kind!=='date'){skipN++;return}
+    if(r.done)doneN++;
+    else if(r.st.k==='can')todoN++;
+    else waitN++});
+  var c=el('div','card');
+  var h2=el('h2');
+  h2.innerHTML='<span class="ql-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>备料计划<span class="hint">齐料日（齐套日 = 分区承诺最晚到料日）前一天执行 · 「可排」单备料完成方可进入 ④ 排产候选</span>';
+  c.appendChild(h2);
+  if(okRole&&!gateDone()){
+    var nd=el('div','note danger');nd.innerHTML=icon('triangle-alert')+'<span>本批次尚有 '+gateTodo()+' 条异常待处理：此处完成备料仅作准备，④ 排产候选仍锁定——需先到 ① 数据汇总「异常自动扫描」逐条 确认/驳回 清零。</span>';c.appendChild(nd)}
+  var tb=el('div','toolbar');
+  var cnt=el('span','cnt-pill','待执行 '+todoN+' 单 · 已备料完成 '+doneN+' 单 · 待料推迟 '+waitN+' 单 · 已齐套/待回复 '+skipN+' 单');tb.appendChild(cnt);c.appendChild(tb);
+  var xw=el('div','xwrap');xw.style.maxHeight='264px';
+  var g=el('div','grid');g.style.gridTemplateColumns='216px 96px 106px 98px 96px 158px 96px';
+  var hd=el('div','ghead');
+  ['作业单','机种','齐料日(齐套日)','备料日','判定','备料状态','操作'].forEach(function(t2){hd.appendChild(el('div','gc',t2))});
+  g.appendChild(hd);
+  rows.forEach(function(r){
+    var line=el('div','grow');
+    var wo=el('div','gc');wo.textContent=r.k.wo;wo.title=r.k.wo+' / '+(r.k.cust||'');wo.style.minWidth='216px';line.appendChild(wo);
+    line.appendChild(el('div','gc',r.k.model||'—'));
+    line.appendChild(el('div','gc',r.pi.kind==='date'?r.pi.qd:r.pi.kind==='ok'?'已齐套':'—'));
+    line.appendChild(el('div','gc',r.pi.kind==='date'?r.pi.bd:'—'));
+    var pd=el('div','gc');var pill=el('span','pill '+(r.st.ok?'ok':r.st.warn?'warn':'bad'),r.st.txt);pill.title=r.st.txt;pd.appendChild(pill);line.appendChild(pd);
+    var sc=el('div','gc');
+    if(r.pi.kind==='date'){
+      if(r.done)sc.appendChild(el('span','pill ok','备料完成'));
+      else if(r.st.k==='can')sc.appendChild(el('span','pill warn','待执行'));
+      else sc.appendChild(el('span','pill gray','待料中 · 不排'));
+    }
+    else if(r.pi.kind==='ok')sc.appendChild(el('span','pill gray','已齐套 · 无需备料'));
+    else sc.appendChild(el('span','pill gray','待回复后生成'));
+    line.appendChild(sc);
+    var oc=el('div','gc');
+    if(r.pi.kind==='date'&&r.done){
+      if(okRole)oc.appendChild(actBtn('撤销','rotate-cw',function(){markPrep(r.k,rer)},false,'撤销备料完成标记（回到待执行）'));
+    }
+    else if(r.pi.kind==='date'&&r.st.k==='can'&&!r.done){
+      if(okRole)oc.appendChild(actBtn('标记完成','check',function(){markPrep(r.k,rer)},false,'备料日 '+r.pi.bd+'（齐料日 '+r.pi.qd+' 前一天）完成备料后点此确认'));
+      else oc.appendChild(el('span','cnt-pill','物控操作'));
+    }
+    line.appendChild(oc);
+    g.appendChild(line)});
+  xw.appendChild(g);c.appendChild(xw);
+  c.appendChild(hintRow('备料日 = 齐料日（齐套日）− 1。已齐套(OK)单直接可排、无需备料；「可排」单须先完成备料方进入 ④ 排产候选；「待料推迟/待回复」单暂不排产。'+(isBuyer(S.who)?'备料执行为「物控计划员/管理员」职责，此处仅供查看（演示请切换身份操作）。':'物控/管理员在此确认：「标记完成」后该单进入 ④ 排产候选，可点「撤销」回退。')));
+  v.appendChild(c)}
+function renderKit(v){
+  v.innerHTML='';
+  var rer=function(){renderKit(v)};
+  buildPrepCard(v,rer);
+  var q=fKit.q?fKit.q.toLowerCase():'';
+  var mineOnly=isBuyer(S.who)&&fKit.scope!=='all';
+  var rowsAll=S.kit.filter(function(k){
+    if(mineOnly&&!k.z.some(function(z){return z.b===S.who&&z.m!=='OK'}))return false;
+    if(fKit.state!=='all'&&kitStatus(k).k!==fKit.state)return false;
+    if(q){if(String(k.wo+(k.model||'')+(k.cust||'')).toLowerCase().indexOf(q)<0)return false}
+    return true});
+  rowsAll=sortRows(rowsAll,fKit,function(k,key){return key==='qty'?k.qty:k[key]});
+  var c=el('div','card');
+  var h2=el('h2');var kitScope=fKit.scope||'mine';var kitScopeBar=null;
+  if(isBuyer(S.who)){
+    kitScopeBar=el('div','scope-tabs');
+    kitScopeBar.style.cssText='display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-left:auto;font-size:12.5px;background:#fff';
+    function mkTab2(key,label){var b=el('button','scope-tab'+(kitScope===key?' active':''));b.type='button';b.textContent=label;b.dataset.k=key;b.onclick=function(){fKit.scope=key;rer()};return b}
+    kitScopeBar.appendChild(mkTab2('mine','● 我的分区'));
+    kitScopeBar.appendChild(mkTab2('all','8 分区'));
+  }
+  h2.innerHTML='<span class="ql-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>齐套判定矩阵<span class="hint">'+S.kit.length+' 单 · 8 采购分区回复'+(isBuyer(S.who)?' · '+(mineOnly?'我的分区：只列出我还欠料的 '+rowsAll.length+' 单（已清欠料的单不在此视角）':'8 分区：全部 '+rowsAll.length+' 单（可代填他人回复）'):'')+'</span>';
+  c.appendChild(h2);
+  if(kitScopeBar)h2.appendChild(kitScopeBar);
+  if(!gateDone()&&(S.who===ADMIN||S.who===MC)){
+    var lb=el('div','note danger');
+    lb.innerHTML=icon('triangle-alert')+'<span>本批次有 '+gateTodo()+' 条异常待处理：齐套结论仅供预览，不会进入排产候选。请到 ① 数据汇总「异常自动扫描」逐条 确认/驳回。</span>';
+    c.appendChild(lb)}
+  var tb=el('div','toolbar');
+  var w=el('input');w.type='text';w.id='kitSearch';w.className='tb-search';w.placeholder='搜索 作业单/机种/客户…';w.value=fKit.q;tb.appendChild(w);
+  var st=el('select');st.innerHTML='<option value="all">全部状态</option><option value="done">已齐套</option><option value="can">可排</option><option value="wait">待料</option><option value="norep">待回复</option><option value="fmt">回复异常</option>';st.value=fKit.state;tb.appendChild(st);
+  var exp=el('button','','导出 CSV');exp.onclick=exportKitCsv;tb.appendChild(exp);
+  var anyOpen=false;rowsAll.forEach(function(k){if(kitOpen[k.wo])anyOpen=true});
+  var xl=el('button','',anyOpen?'全部收起':'全部展开明细');xl.title='展开/收起每行的分区欠料明细（长文本不全时查看/编辑）';tb.appendChild(xl);
+  var cnt=el('span','cnt-pill','');tb.appendChild(cnt);
+  if(fKit.q||fKit.state!=='all'||fKit.sort.k){
+    var chip=el('button','chip-btn','');chip.type='button';chip.innerHTML=icon('x')+'<span>清除筛选/排序</span>';
+    chip.onclick=function(){fKit.q='';fKit.state='all';fKit.sort={k:'',d:1};rer()};tb.appendChild(chip)}
+  c.appendChild(tb);
+  xl.onclick=function(){
+    if(anyOpen){kitOpen={}}else{rowsAll.forEach(function(k){kitOpen[k.wo]=1})}
+    rer()};
+  var xw=el('div','xwrap');xw.style.maxHeight='none';
+  var g=el('div','grid');g.style.gridTemplateColumns='150px 92px 90px 110px 64px repeat('+BUYER.length+',110px 92px) 100px 90px 90px 90px 120px';
+  var hd=el('div','ghead');
+  function hcol(txt,w,cls){var d=el('div','gc '+cls,txt);d.style.minWidth=w+'px';return d}
+  hd.appendChild(sortableGC('作业单',fKit,'wo',rer,150,'alpha'));
+  hd.appendChild(sortableGC('需求日期',fKit,'need',rer,92));
+  hd.appendChild(sortableGC('客户',fKit,'cust',rer,90));
+  hd.appendChild(sortableGC('工厂机种',fKit,'model',rer,110));
+  hd.appendChild(sortableGC('订单数',fKit,'qty',rer,64,'num'));
+  BUYER.forEach(function(b,i){hd.appendChild(hcol(b+(i+1),110,''));hd.appendChild(hcol('回复'+(i+1),92,'editable'))});
+  hd.appendChild(hcol('V 采购齐套',100,'alpha'));hd.appendChild(hcol('W 外采五金',90,''));hd.appendChild(hcol('X 电镀培林',90,''));hd.appendChild(hcol('Y 外采线轮',90,''));hd.appendChild(hcol('判定',120,''));
+  g.appendChild(hd);
+  rowsAll.forEach(function(k){
+    var open=!!kitOpen[k.wo];
+    var line=el('div','grow'+(open?' expand-open':''));
+    var calc=kitCalc(k);
+    [k.wo,k.need,k.cust,k.model,k.qty].forEach(function(t2,i){
+      var d=el('div','gc'+(i===4?' r':''),t2==null?'—':String(t2));d.style.minWidth=(i===0?150:i===3?110:i===1?92:90)+'px';
+      if(i===0){
+        d.style.color='var(--primary-dark)';
+        d.style.cursor='pointer';d.title=open?'收起分区欠料明细':'展开分区欠料明细';
+        var tg=el('span');tg.innerHTML=icon(open?'chevron-up':'chevron-down');
+        tg.style.cssText='float:right;display:inline-flex;margin-left:8px;color:var(--text-3)';
+        d.appendChild(tg);
+        d.onclick=function(){toggleKit(k,open)};
+      }
+      line.appendChild(d)});
+    k.z.forEach(function(z){
+      var d=el('div','gc rx');d.style.minWidth='110px';
+      if(z.m==='OK'){d.textContent='—';d.style.color='var(--text-3)'}
+      else{var ml=String(z.m).split('\n').filter(Boolean);d.textContent=ml[0]+(ml.length>1?' +'+ml.length:'');d.title=z.m;d.style.color='var(--warnt)';d.style.cursor='help'}
+      line.appendChild(d);
+      var d2=el('div','gc editable');d2.style.minWidth='92px';d2.title=canEditZone(z.b)?'点击修改承诺交期（Enter 保存 · Esc 取消）':'只读';
+      d2.appendChild(zonePill(z));
+      if(canEditZone(z.b))d2.onclick=function(ev){ev.stopPropagation();startInline(d2,z.r||'',function(nv){commitZone(k,z,nv,rer)},rer)};
+      else d2.classList.add('off');
+      line.appendChild(d2)});
+    var vc=el('div','gc rx num',calc.v==='OK'?'OK':calc.v);vc.style.minWidth='100px';if(isOK(calc.v))vc.style.color='var(--success)';vc.style.fontWeight='600';line.appendChild(vc);
+    [k.W,k.X,k.Y].forEach(function(x){var d=el('div','gc num',x==null?'—':String(x));d.style.minWidth='90px';if(isOK(x))d.style.color='var(--success)';line.appendChild(d)});
+    var sd=el('div','gc');sd.style.minWidth='120px';var pill=el('span','pill '+(calc.st.ok?'ok':calc.st.warn?'warn':'bad'),calc.st.txt);sd.appendChild(pill);line.appendChild(sd);
+    if(open){
+      var det=el('div','gdetail');
+      var dh=el('div','gdetail-t');dh.innerHTML=icon('list')+'<span>分区欠料明细 · '+k.wo+'（'+k.model+' / '+k.cust+'）——点「回复」可就地编辑</span>';det.appendChild(dh);
+      k.z.forEach(function(z){
+        var zw=el('div','gd-zone');
+        zw.appendChild(el('div','gd-b',z.b));
+        var gm=el('div','gd-m'+(z.m==='OK'?' ok':''),z.m==='OK'?'齐套（无欠料）':z.m);zw.appendChild(gm);
+        var rw=el('div','gd-rw');rw.style.cssText='align-self:center;cursor:cell;justify-self:stretch';rw.title=canEditZone(z.b)?'点击就地编辑承诺交期（Enter 保存 · Esc 取消）':'只读';
+        var zp=zonePill(z);rw.appendChild(zp);
+        if(canEditZone(z.b))rw.onclick=function(){startInline(rw,z.r||'',function(nv){commitZone(k,z,nv,rer)},rer)};
+        else rw.style.cursor='default';
+        zw.appendChild(rw);
+        var rv=z.r?String(z.r).trim():'';
+        var zs=el('div','gd-st',rv?isOK(rv)?'已入库':isDate(rv)?'承诺 '+rv:'格式异常':'未回复');
+        zs.style.cssText='font-size:11.5px;align-self:center;justify-self:end;color:'+(rv?isOK(rv)?'var(--success)':isDate(rv)?'var(--text-2)':'var(--danger)':'var(--danger)');
+        zw.appendChild(zs);
+        det.appendChild(zw)});
+      line.appendChild(det)}
+    g.appendChild(line)});
+  xw.appendChild(g);c.appendChild(xw);
+  cnt.textContent=mineOnly?'我的欠料 '+rowsAll.length+' / 全部 '+S.kit.length+' 单':'显示 '+rowsAll.length+' / '+S.kit.length+' 单';
+  if(!rowsAll.length)c.appendChild(hintRow(mineOnly?'我的分区暂无未清欠料的作业单（z 分区均已 OK，无需我处理）——可切到「8 分区」查看全量，或调整状态/关键字筛选。':'当前筛选无匹配作业单：可调整搜索关键字/状态，或点「清除筛选/排序」恢复。'));
+  c.appendChild(hintRow('V=采购齐套，取 8 区承诺最晚日/全 OK 即齐：≤需求日=可排（绿），晚于需求=待料（黄）。点第一列箭头展开分区欠料明细；点「回复」单元格就地改承诺交期（物控/管理员可改全部；采购员按顶部视角：我的分区=只显示我还欠料的单、仅自己区可改；8 分区=全量显示、8 区均可改）。'));
+  v.appendChild(c);
+  w.oninput=function(){fKit.q=w.value;searchRerender('kitSearch',rer)};
+  st.onchange=function(){fKit.state=st.value;rer()};
+}
+function exportKitCsv(){
+  var rows=S.kit.map(function(k){var calc=kitCalc(k);
+    var zmap={};k.z.forEach(function(z){zmap[z.b]=z.r===''?'未回复':z.r});
+    return [k.wo,k.need,k.cust,k.model,k.qty].concat(BUYER.map(function(b){return zmap[b]==null?'':zmap[b]})).concat([calc.v,k.W,k.X,k.Y,calc.st.txt])});
+  var hd=['作业单','需求日期','客户','工厂机种','订单数'].concat(BUYER.map(function(b){return b+' 回复'})).concat(['V 采购齐套','W 外采五金','X 电镀培林','Y 外采线轮','判定']);
+  var body=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+  download('齐套判定_'+TODAY+'.csv','\ufeff'+hd.join(',')+'\n'+body)
+}
+function download(name,content){var a=el('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},100)}
+/* ---- ④ 排产计划表：筛选/排序/导出/移除 辅助 ---- */
+function planRows(){
+  var q=fPlan.q?fPlan.q.toLowerCase():'';
+  var rows=S.plans.filter(function(p){if(!q)return true;
+    return String(p.wo+(p.model||'')+(p.cust||'')+(p.line||'')+(p.batch||'')).toLowerCase().indexOf(q)>=0});
+  return sortRows(rows,fPlan,function(p,k){return k==='qty'?p.qty:p[k]})}
+function exportPlanCsv(){
+  var rows=planRows();
+  if(!rows.length){toast('当前没有可导出的排产计划行',2);return}
+  var hd=['作业单','机种','客户','数量','线别','排产日期','齐套日','交接批次'];
+  var body=rows.map(function(p){return [p.wo,p.model,p.cust,p.qty,p.line,p.date,p.kitday,p.batch||'—'].map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+  download('排产计划_'+TODAY+'.csv','\ufeff'+hd.join(',')+'\n'+body)}
+function removePlan(p){
+  var i=S.plans.indexOf(p);if(i<0)return;
+  S.plans.splice(i,1);
+  hist((p.wo||'')+' / '+(p.model||''),'排产计划','已生成','移除');
+  save();renderView();toast('已移除排产行 '+(p.wo||''))}
+/* ---------------- ④ 排产交接（阶段 A：标准排产文件交接 MES） ---------------- */
+function renderPlan(v){
+  v.innerHTML='';
+  if(!(S.who===MC||S.who===ADMIN)){
+    var cd=el('div','card');cd.appendChild(el('h2','','排产计划与文件交接（物控计划员 / 管理员）'));
+    var n2=el('div','note','排产建议确认为物控计划员职责，不向采购员开放。请切换身份为「'+MC+'」或「'+ADMIN+'」。');cd.appendChild(n2);v.appendChild(cd);return}
+  var c=el('div','card');
+  c.appendChild(el('h2','','④ 排产计划 · 文件交接 MES（阶段 A · 齐套联动）'));
+  var pool=planCandidates();
+  var locked=!S.exok;
+  var tb=el('div','toolbar');
+  var auto=el('button','pri','按齐套日生成排产建议');tb.appendChild(auto);
+  var imp=el('button','','生成交接文件（模拟）');tb.appendChild(imp);
+  var clear=el('button','','清空计划');tb.appendChild(clear);
+  if(locked){auto.disabled=true;imp.disabled=true;auto.style.opacity=.5;imp.style.opacity=.5;auto.title='待异常核查清零后可用';imp.title='待异常核查清零后可用'}
+  var tt=eli('span','',locked?icon('lock')+'排产候选锁定（待 ① 异常清零）':pool.length+' 个作业单可排'+(prepTodo()>0?' · '+prepTodo()+' 单待备料(③ 备料计划)':''));tt.style.cssText='font-size:12px;color:var(--tx2);display:inline-flex;align-items:center;gap:5px';tb.appendChild(tt);
+  c.appendChild(tb);
+  if(locked){var lockBar=el('div','note danger');
+    lockBar.innerHTML=icon('triangle-alert')+'<span>本批次异常未全部清零：请先到 ① 数据汇总 对「异常自动扫描」逐条 确认/驳回，全部处理后（解锁 ③ 齐套）方可生成排产建议与交接文件。</span>';
+    c.appendChild(lockBar)}
+  var xw=el('div','xwrap');xw.style.maxHeight='300px';
+  var g=el('div','grid');g.style.gridTemplateColumns='110px 90px 100px 60px 90px 130px 90px 150px';
+  var hd=el('div','ghead');['作业单','需求日期','客户','数量','线别','排产日期','齐套状态','交接状态'].forEach(function(h,i){hd.appendChild(el('div','gc'+(i===3?' num':''),h))});
+  g.appendChild(hd);
+  if(!pool.length){g.appendChild(el('div','gc','暂无排产候选——需「已齐套」单，或「可排」单已在 ③ 备料计划 标记完成；请先在 ② 欠料回复 维护并到 ③ 完成备料'))}
+  else {pool.forEach(function(k){var line=el('div','grow');
+    [k.wo,k.need,k.cust,k.qty].forEach(function(t2,i){var d=el('div','gc'+(i===3?' r':''),String(t2==null?'—':t2));d.style.minWidth=(i===0?110:90)+'px';line.appendChild(d)});
+    var ln=el('div','gc');var ls=el('select');ls.innerHTML='<option value="LP组装-1线">LP组装-1线</option><option value="LP组装-2线">LP组装-2线</option><option value="LP组装-3线">LP组装-3线</option>';ln.appendChild(ls);line.appendChild(ln);
+    var dd=el('div','gc');var inp=el('input');inp.type='date';inp.value=(k.need>=TODAY?k.need:TODAY);inp.style.width='120px';dd.appendChild(inp);line.appendChild(dd);
+    var sd=el('div','gc');sd.appendChild(el('span','pill ok','可排'));line.appendChild(sd);
+    var ms=el('div','gc');ms.appendChild(el('span','pill gray','待交接'));line.appendChild(ms);
+    line.dataset.wo=k.wo;g.appendChild(line)})}
+  xw.appendChild(g);c.appendChild(xw);
+  c.appendChild(hintRow('候选 = ③ 齐套判定里「已齐套」的作业单 +「可排」且已在「备料计划」标记备料完成（备料日=齐料日/齐套日前一天）的单；可改线别与排产日期。阶段 A（当前）：生成标准排产交接文件（作业单/线别/排产日期/数量）供 MES 侧导入；阶段 B（目标）：MES API 直写（接口契约已与 MES 对齐待启用）。'));
+  v.appendChild(c);
+  var rerPlan=function(){renderPlan(v)};
+  var pl=el('div','card');pl.appendChild(el('h2','','已生成排产计划（'+S.plans.length+' 行）'));
+  var ptb=el('div','toolbar');
+  var psearch=el('input');psearch.type='text';psearch.id='planSearch';psearch.className='tb-search';psearch.placeholder='搜索 作业单/机种/客户/线别…';psearch.value=fPlan.q;ptb.appendChild(psearch);
+  var pex=el('button','','导出 CSV');pex.title='导出当前筛选下的排产计划';pex.onclick=exportPlanCsv;ptb.appendChild(pex);
+  var pcnt=el('span','cnt-pill','');ptb.appendChild(pcnt);
+  if(fPlan.q||fPlan.sort.k){
+    var pchip=el('button','chip-btn','');pchip.type='button';pchip.innerHTML=icon('x')+'<span>清除筛选/排序</span>';
+    pchip.onclick=function(){fPlan.q='';fPlan.sort={k:'',d:1};rerPlan()};ptb.appendChild(pchip)}
+  pl.appendChild(ptb);
+  var pt=el('table','tbl');var htr=el('tr');
+  [['作业单','wo'],['机种','model'],['客户','cust'],['数量','qty'],['线别','line'],['排产日期','date'],['齐套日','kitday'],['交接批次','batch'],['操作','']].forEach(function(h){
+    if(h[1])htr.appendChild(sortableTH(h[0],fPlan,h[1],rerPlan));else htr.appendChild(el('th','','操作'))});
+  pt.appendChild(htr);
+  var prs=planRows();
+  prs.forEach(function(p){
+    var r2=el('tr');
+    var cells=[p.wo,p.model,p.cust,p.qty,p.line,p.date,p.kitday,p.batch||'—'];
+    cells.forEach(function(t2,j){
+      var td;
+      if(j===5){
+        td=el('td','num',p.date);td.style.cursor='pointer';td.title='点击就地修改排产日期（Enter 保存 · Esc 取消）';
+        td.onclick=function(){startInline(td,p.date,function(nv){var cv=String(nv).trim();
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(cv)){toast('日期格式应为 YYYY-MM-DD',1);rerPlan();return}
+          var old=p.date;p.date=cv;hist(p.wo+' / '+(p.model||''),'排产日期',old,cv);save();rerPlan()},rerPlan)};
+      } else td=el('td','num',t2==null?'—':t2);
+      r2.appendChild(td)});
+    var oc=el('td');oc.appendChild(actBtn('移除','trash-2',function(){removePlan(p)},true,'从已生成排产计划中移除该行'));r2.appendChild(oc);
+    pt.appendChild(r2)});
+  if(!prs.length)emptyRow(pt,9,S.plans.length?'当前筛选无匹配排产行':'暂无已生成排产计划——请先到 ③ 齐套判定「备料计划」标记备料完成（可排单）并处理回复，再点上方「按齐套日生成排产建议」');
+  pl.appendChild(pt);v.appendChild(pl);
+  pcnt.textContent='显示 '+prs.length+' / '+S.plans.length+' 行';
+  psearch.oninput=function(){fPlan.q=psearch.value;searchRerender('planSearch',rerPlan)};
+  var lg=el('div','card');lg.appendChild(el('h2','','交接文件日志（阶段 A 模拟）'));var lv=el('div','log',S.logs.length?S.logs.join('\n'):'（暂无日志——生成排产建议后，点「生成交接文件（模拟）」逐行写入并产生批次号）');lg.appendChild(lv);v.appendChild(lg);
+  auto.onclick=function(){if(locked){toast('请先在 ① 数据汇总 完成异常核查',1);return}
+    if(!pool.length){toast('暂无可排候选：需「已齐套」单，或「可排」单先到 ③ 备料计划 标记备料完成',2);return}
+    if(prepTodo()>0)toast(prepTodo()+' 单可排但尚未完成备料：请到 ③ 备料计划 标记后重新生成',2);
+    S.logs=[];S.plans=[];
+    var uses={};
+    pool.forEach(function(k){var line=null;g.querySelectorAll('.grow').forEach(function(e){if(e.dataset.wo===k.wo)line=e});
+      if(!line)return;
+      var date=line.querySelector('input[type=date]').value||k.need;
+      var ln=line.querySelector('select').value;
+      var cap=uses[ln+'|'+date]||0;
+      if(cap+k.qty>2200){toast('产能超限：'+ln+' '+date+' 已排 '+cap+'，超过 2200/线/日',1);return}
+      uses[ln+'|'+date]=cap+k.qty;
+      var isDone=kitStatus(k).k==='done';
+      S.plans.push({wo:k.wo,model:k.model,cust:k.cust,qty:k.qty,line:ln,date:date,kitday:kitCalc(k).v,batch:null});
+      S.logs.push('[排产] '+date+' '+ln+' ← '+k.model+' ×'+k.qty+'（需求 '+k.need+' 齐套日 '+kitCalc(k).v+(isDone?' · 已齐套':' · 备料完成')+'）')});
+    save();renderPlan(v);toast('已生成 '+S.plans.length+' 行排产建议（可再点「生成交接文件」）')};
+  imp.onclick=function(){
+    if(!S.plans.length){toast('请先生成排产建议',1);return}
+    var batch='HS'+TODAY.replace(/-/g,'')+'-'+String(S.plans.length).padStart(3,'0');
+    S.logs.push('');S.logs.push('======== '+new Date().toLocaleString('zh-CN',{hour12:false})+' 生成交接文件 '+batch+' ========');
+    var i=0;var lgv=$('.log');
+    (function step(){if(i>=S.plans.length){
+        S.logs.push('[交接] 完成：交接文件 '+batch+' 含 '+S.plans.length+' 行，交付 MES 侧导入（批次号可追溯）');
+        S.plans.forEach(function(p){p.batch=batch});
+        save();renderPlan(v);toast('交接文件 '+batch+' 已生成');return}
+      var p=S.plans[i];
+      var d=el('div','','[交接] '+p.wo+' | '+p.line+' | '+p.date+' | ×'+p.qty+' → 写入 '+batch+' … OK');lgv.appendChild(d);lgv.scrollTop=lgv.scrollHeight;
+      S.logs.push('[交接] '+p.wo+' → '+p.line+' / '+p.date+' 数量 '+p.qty+' 已写入交接文件 '+batch);
+      i++;setTimeout(step,160)})()};
+  clear.onclick=function(){S.plans=[];S.logs=[];save();renderPlan(v)}
+}
+/* ---------------- 入口 ---------------- */
+function boot(){
+  var rb=$('#resetBtn');if(rb){rb.onclick=reset;rb.innerHTML=icon('rotate-cw')+'<span>恢复 9/1 快照</span>'}
+  var su=$('#sideUser');if(su)su.onclick=openLogin;
+  var cu=$('#curUser');if(cu)cu.onclick=openLogin;
+  var lm=$('#login-mask');if(lm)lm.addEventListener('click',function(e){if(e.target===lm)closeLogin()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeLogin()});
+  var had=false;try{had=!!localStorage.getItem(LS)}catch(e){}
+  if(had){if(BUYER.indexOf(S.who)<0&&S.who!==MC&&S.who!==ADMIN){S.who=ADMIN;save()}
+    hideMask();renderAll()}
+  else showMask()
+}
+boot();
+</script>
+</body>
+</html>

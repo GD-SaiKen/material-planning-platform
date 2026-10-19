@@ -10,9 +10,20 @@ import openpyxl
 from fastapi import FastAPI, File, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from . import config
+from .export_guard import (
+    WORKBOOK_IO_LOCK,
+    ExportConflict,
+    IncompleteExport,
+    promote_output_atomic,
+    promotion_destination,
+    validate_export_date,
+    validate_promotion_paths,
+    validate_rows,
+    validate_write_result,
+)
 from .kaohe import assemble_rows
 from .writer import export_copy
 
@@ -30,9 +41,9 @@ def api_health():
 
 
 class ExportBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     date: date
-    rows: list | None = None
-    targets: dict | None = None
+    targets: dict[str, int] | None = None
 
 
 @app.get("/api/sources")
@@ -88,17 +99,41 @@ def api_download(name: str):
 
 @app.post("/api/export")
 def api_export(body: ExportBody):
-    """生成填好的总表副本,返回路径 + 写入记录。"""
+    """服务端重新聚合后生成副本，校验通过才原子提升为下一日主表。"""
+    output_path = None
     try:
-        rows = body.rows or assemble_rows(body.date)
-        result = export_copy(body.date, rows, targets=body.targets)
+        with WORKBOOK_IO_LOCK:
+            sources = config.require_sources()
+            master = sources["master"]
+            validate_export_date(body.date, master)
+            destination = promotion_destination(config.SOURCE_DIR, body.date)
+            validate_promotion_paths(master, destination)
+
+            rows = assemble_rows(body.date, sources)
+            validate_rows(rows)
+            result = export_copy(body.date, rows, sources=sources, targets=body.targets)
+            output_path = result["path"]
+            validate_write_result(result)
+            promoted = promote_output_atomic(output_path, destination)
+
         result["date"] = body.date.isoformat()
-        result["download_url"] = "/api/export/download?name=" + os.path.basename(result["path"])
+        result["promoted_path"] = str(promoted)
+        result["download_url"] = "/api/export/download?name=" + os.path.basename(output_path)
         return result
-    except FileNotFoundError as e:
-        return JSONResponse(status_code=400, content={"error": str(e)})
-    except Exception as e:
-        return JSONResponse(status_code=500, content={"error": str(e)})
+    except ExportConflict as exc:
+        if output_path and os.path.isfile(output_path):
+            os.remove(output_path)
+        return JSONResponse(status_code=409, content={"error": str(exc)})
+    except IncompleteExport as exc:
+        if output_path and os.path.isfile(output_path):
+            os.remove(output_path)
+        return JSONResponse(status_code=422, content={"error": str(exc)})
+    except FileNotFoundError as exc:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+    except Exception as exc:
+        if output_path and os.path.isfile(output_path):
+            os.remove(output_path)
+        return JSONResponse(status_code=500, content={"error": str(exc)})
 
 
 @app.post("/api/upload")

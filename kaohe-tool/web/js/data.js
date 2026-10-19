@@ -10,8 +10,8 @@ const api = {
   async detectDate() {
     return _get('/api/detect_date');
   },
-  async export(date, rows, targets) {
-    const body = { date, rows };
+  async export(date, targets) {
+    const body = { date };
     if (targets && Object.keys(targets).length) body.targets = targets;
     return _post('/api/export', body);
   },

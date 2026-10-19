@@ -1,6 +1,10 @@
 'use strict';
 const fmtNum = n => (n === null || n === undefined) ? '—' : Number(n).toLocaleString('en-US');
 
+function missingDepartments(rows) {
+  return (rows || []).filter(r => r.value === null || r.value === undefined).map(r => r.name);
+}
+
 function onDateChange(v) {
   if (!v) return;
   state.date = String(v).slice(0, 10);
@@ -36,6 +40,11 @@ async function initKaohe() {
 
 function doExport() {
   if (!state.rows) return;
+  const missing = missingDepartments(state.rows);
+  if (missing.length) {
+    toast('不能导出，以下部门没有数据：' + missing.join('、'), 'danger');
+    return;
+  }
   const tableRows = state.rows.map((r, i) => {
     const defT = (r.daily_target != null) ? r.daily_target : (r.target != null ? r.target : '');
     return `<tr>
@@ -79,12 +88,15 @@ function downloadLastExport() {
 async function confirmExport() {
   try {
     const targets = collectTargets();
-    const res = await api.export(state.date, state.rows, targets);
-    if (!res.success) {
-      toast('导出未完成：部分格被跳过', 'warn');
-    }
-    saveExportLog({ date: state.date, path: res.path, time: new Date().toLocaleString('zh-CN'), written: (res.written || []).length });
-    toast('已生成总表副本', 'success');
+    const res = await api.export(state.date, targets);
+    if (!res.success) throw new Error('后端未完成 11 行写入');
+    saveExportLog({
+      date: state.date,
+      path: res.path,
+      time: new Date().toLocaleString('zh-CN'),
+      written: (res.written || []).length,
+    });
+    toast('已生成并提升下一轮主表', 'success');
     state.lastDownloadUrl = res.download_url || '';
     const fold = res.orders_fold || {};
     const week = res.week || {};
@@ -122,6 +134,7 @@ function renderKaohe() {
         <div class="field">
           <label>数据日期</label>
           <input class="input" type="date" value="${esc(dateVal)}" onchange="onDateChange(this.value)">
+          <div class="field-hint">可查看历史日期；只有当前最新主表日期允许导出。</div>
         </div>
         <button class="btn btn-primary" style="align-self:flex-end" onclick="aggregate()" ${loading ? 'disabled' : ''}>{{icon:refresh}} ${loading ? '聚合中…' : '聚合'}</button>
       </div>
@@ -172,11 +185,18 @@ function renderKaohe() {
     return main + note;
   };
 
+  const missing = missingDepartments(rows);
+  const missingNote = missing.length
+    ? `<span class="muted" style="font-size:12px">缺少数据：${esc(missing.join('、'))}</span>`
+    : '';
   const table = `
     <div class="card">
       <div class="card-hd">
         <span class="ch-title">{{icon:list}} ${esc(dateVal)} 日考核 · 11 行</span>
-        <button class="btn btn-primary btn-sm" onclick="doExport()">{{icon:download}} 导出总表副本</button>
+        <span style="display:flex;align-items:center;gap:8px">
+          ${missingNote}
+          <button class="btn btn-primary btn-sm" onclick="doExport()" ${missing.length ? 'disabled' : ''}>{{icon:download}} 导出总表副本</button>
+        </span>
       </div>
       <div class="card-bd" style="padding:0">
         <table class="table">

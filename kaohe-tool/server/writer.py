@@ -11,7 +11,8 @@
   5) 上色:日列(含 6 前工序)按 值≥目标→黄、否则→红;累计列不上色。
      6 前工序当日值 = S(本日累计) − 前日累计(本周 R:X 倒找,否则上一周)。
      涂装/印刷累计列(若空)补 =前一日累计+当日,与历史周链式公式一致。
-  6) 零手工闭环:折入 QLBG → 必要时开新周 → 写 D 列目标 → 写 11 行 → 提升 inbox 主表。
+  6) 零手工闭环:折入 QLBG → 必要时开新周 → 写 D 列目标 → 写 11 行。
+     本模块只生成 output 候选副本，提升由 API 安全事务负责。
 """
 import os
 import shutil
@@ -165,7 +166,6 @@ def export_copy(target_date, rows, sources=None, targets=None):
 
             written = []
             skipped = []
-            written_rows = set()
             for name, spec in 实算写回.items():
                 row = row_by_name.get(name)
                 value = row.get("value") if row else None
@@ -194,7 +194,6 @@ def export_copy(target_date, rows, sources=None, targets=None):
                     if target is not None and target > 0:
                         cell.fill = FILL_OK if value >= target else FILL_BAD
                 written.append({"name": name, "cell": coord, "value": value})
-                written_rows.add(name)
 
                 # 涂装/印刷: 日列写完后,若累计列为空则补链式公式 =前一日累计+当日
                 # 源表只预填周一 R(=上周五累计+周一当日);周二起 S~X 要按天补,否则「X/X前完成套数」空白
@@ -248,15 +247,15 @@ def export_copy(target_date, rows, sources=None, targets=None):
                 pass
         raise
 
-    if config.USE_PROMOTE_OUTPUT:
-        os.makedirs(config.SOURCE_DIR, exist_ok=True)
-        shutil.copy2(out_path, os.path.join(config.SOURCE_DIR, out_name))
+    required = set(实算写回) | {name + "(日)" for name, spec in 实算写回.items() if spec.get("write_daily")}
+    actual = {item["name"] for item in written}
+    success = not skipped and required.issubset(actual)
 
     return {
         "path": out_path,
         "written": written,
         "skipped": skipped,
-        "success": len(written_rows) == 11,
+        "success": success,
         "orders_fold": orders_fold,
         "week": week_meta,
     }

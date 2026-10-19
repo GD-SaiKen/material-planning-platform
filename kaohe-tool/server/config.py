@@ -78,11 +78,11 @@ FILL_OK = "FFFFFF00"
 FILL_BAD = "FFFF0000"
 FILL_DOUBT = "FF00B0F0"
 
-# 零手工闭环开关（默认开）。关闭后行为回到 8/20：不折入、不开新周、不写 D、不提升主表。
+# 零手工闭环开关（默认开）。关闭后行为回到 8/20：不折入、不开新周、不写 D。
+# 副本提升不在这里开关，由导出 API 的安全事务负责。
 USE_QLBG_FOLD = True
 USE_AUTO_WEEK = True
 USE_TARGET_CARRY = True
-USE_PROMOTE_OUTPUT = True
 
 WEEK_QIANZHI_ROWS = 10   # header + 8 部门 + 小计
 WEEK_ZUZHUANG_ROWS = 5   # header + SP/BC/LP + 合计

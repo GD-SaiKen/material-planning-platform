@@ -28,14 +28,11 @@ def _dummy_rows():
 
 def _export(target, tmp):
     old_out = config.OUT_DIR
-    old_promote = config.USE_PROMOTE_OUTPUT
     try:
         config.OUT_DIR = tmp
-        config.USE_PROMOTE_OUTPUT = False
         return export_copy(target, _dummy_rows())
     finally:
         config.OUT_DIR = old_out
-        config.USE_PROMOTE_OUTPUT = old_promote
 
 
 def test_818(tmp):
@@ -94,10 +91,8 @@ def test_824(tmp):
 
 def test_target_override(tmp):
     old_out = config.OUT_DIR
-    old_promote = config.USE_PROMOTE_OUTPUT
     try:
         config.OUT_DIR = tmp
-        config.USE_PROMOTE_OUTPUT = False
         res = export_copy(date(2026, 8, 18), _dummy_rows(), targets={"SP组装": 5200})
         wb = openpyxl.load_workbook(res["path"], data_only=False)
         try:
@@ -118,7 +113,6 @@ def test_target_override(tmp):
             wb.close()
     finally:
         config.OUT_DIR = old_out
-        config.USE_PROMOTE_OUTPUT = old_promote
 
 
 if __name__ == "__main__":

@@ -106,11 +106,9 @@ def main():
 
     tmp = tempfile.mkdtemp(prefix="kaohe_tuyin_cum_")
     old_out = config.OUT_DIR
-    old_promote = config.USE_PROMOTE_OUTPUT
     fail4 = 0
     try:
         config.OUT_DIR = tmp
-        config.USE_PROMOTE_OUTPUT = False
         exported = export_copy(TARGET, rows)
         wb = openpyxl.load_workbook(exported["path"], data_only=False)
         try:
@@ -134,7 +132,6 @@ def main():
             wb.close()
     finally:
         config.OUT_DIR = old_out
-        config.USE_PROMOTE_OUTPUT = old_promote
         shutil.rmtree(tmp, ignore_errors=True)
 
     total_fail = fail + fail2 + (0 if t817 == 150 else 1) + (0 if t818 == 0 else 1) + fail4

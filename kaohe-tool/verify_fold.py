@@ -61,10 +61,8 @@ def test_fold(full):
     rows = assemble_rows(TARGET)
     tmp = tempfile.mkdtemp(prefix="kaohe_fold_")
     old_out = config.OUT_DIR
-    old_promote = config.USE_PROMOTE_OUTPUT
     try:
         config.OUT_DIR = tmp
-        config.USE_PROMOTE_OUTPUT = False
         exported = export_copy(TARGET, rows)
         fold = exported.get("orders_fold") or {}
         print("orders_fold", fold)
@@ -93,7 +91,6 @@ def test_fold(full):
             wb.close()
     finally:
         config.OUT_DIR = old_out
-        config.USE_PROMOTE_OUTPUT = old_promote
         shutil.rmtree(tmp, ignore_errors=True)
 
     size_after = os.path.getsize(master)

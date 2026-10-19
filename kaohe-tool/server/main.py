@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
 """FastAPI 入口:静态托管前端 + API(源盘点/日期推断/聚合/导出/上传)。"""
 import os
+import shutil
+import tempfile
 import warnings
+import zipfile
 from datetime import date, datetime
+from pathlib import Path
 
 warnings.filterwarnings("ignore", message="Workbook contains no default style")
 
@@ -138,24 +142,63 @@ def api_export(body: ExportBody):
 
 @app.post("/api/upload")
 async def api_upload(files: list[UploadFile] = File(...)):
-    """接收多文件上传,校验 .xlsx 后存进 inbox(同名覆盖),返回已存/覆盖/拒绝清单。"""
+    """接收多文件上传。整批校验通过后才原子替换；任一文件失败则不替换任何文件。"""
     saved, overwritten, rejected, errors = [], [], [], []
     os.makedirs(config.UPLOAD_DIR, exist_ok=True)
-    for f in files:
-        name = os.path.basename(f.filename or "")
-        if not name.lower().endswith(".xlsx"):
-            rejected.append(name)
-            continue
-        dest = os.path.join(config.UPLOAD_DIR, name)
-        existed = os.path.exists(dest)
-        try:
-            content = await f.read()
-            with open(dest, "wb") as out:
-                out.write(content)
-        except OSError as e:
-            errors.append({"name": name, "error": str(e)})
-            continue
-        (overwritten if existed else saved).append(name)
+    staged = []
+    try:
+        for upload in files:
+            name = os.path.basename(upload.filename or "")
+            if not name.lower().endswith(".xlsx"):
+                rejected.append(name)
+                continue
+            content = await upload.read()
+            fd, temp_name = tempfile.mkstemp(
+                prefix=f".{name}.", suffix=".upload", dir=config.UPLOAD_DIR
+            )
+            os.close(fd)
+            temp_path = Path(temp_name)
+            temp_path.write_bytes(content)
+            if not zipfile.is_zipfile(temp_path):
+                errors.append({"name": name, "error": "不是有效的 xlsx 文件"})
+            staged.append((name, Path(config.UPLOAD_DIR) / name, temp_path))
+
+        if rejected or errors:
+            return {"saved": [], "overwritten": [], "rejected": rejected, "errors": errors}
+
+        with WORKBOOK_IO_LOCK:
+            backups = []
+            installed = []
+            try:
+                for name, dest, temp_path in staged:
+                    existed = dest.exists()
+                    if existed:
+                        fd, backup_name = tempfile.mkstemp(
+                            prefix=f".{name}.", suffix=".backup", dir=config.UPLOAD_DIR
+                        )
+                        os.close(fd)
+                        backup = Path(backup_name)
+                        shutil.copy2(dest, backup)
+                        backups.append((dest, backup))
+                    os.replace(temp_path, dest)
+                    installed.append(dest)
+                    (overwritten if existed else saved).append(name)
+            except OSError:
+                for dest in installed:
+                    dest.unlink(missing_ok=True)
+                for dest, backup in backups:
+                    os.replace(backup, dest)
+                raise
+            finally:
+                for _dest, backup in backups:
+                    backup.unlink(missing_ok=True)
+    except OSError as exc:
+        saved.clear()
+        overwritten.clear()
+        errors.append({"name": "上传批次", "error": str(exc)})
+    finally:
+        for _name, _dest, temp_path in staged:
+            temp_path.unlink(missing_ok=True)
     return {"saved": saved, "overwritten": overwritten, "rejected": rejected, "errors": errors}
 
 

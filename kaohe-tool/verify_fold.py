@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """折入验证: read_qlbg_full + 导出副本订单明细与 QLBG 对齐。不提升 inbox 主表。"""
+import hashlib
 import io
-import os
 import shutil
 import sys
 import tempfile
@@ -19,6 +19,14 @@ from server.kaohe import assemble_rows
 from server.writer import export_copy
 
 TARGET = date(2026, 8, 18)
+
+
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def _order_ids(path):
@@ -50,7 +58,7 @@ def test_read():
 def test_fold(full):
     s = config.require_sources()
     master = s["master"]
-    size_before = os.path.getsize(master)
+    before = file_sha256(master)
     orig_ids = _order_ids(master)
     qlbg_ids = set(full)
     expect_appended = len(qlbg_ids - orig_ids)
@@ -93,9 +101,9 @@ def test_fold(full):
         config.OUT_DIR = old_out
         shutil.rmtree(tmp, ignore_errors=True)
 
-    size_after = os.path.getsize(master)
-    assert size_after == size_before, (size_before, size_after)
-    print("inbox master size unchanged", size_before)
+    after = file_sha256(master)
+    assert after == before, (before, after)
+    print("inbox master hash unchanged", before)
 
 
 if __name__ == "__main__":

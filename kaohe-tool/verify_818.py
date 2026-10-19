@@ -10,12 +10,14 @@ import sys
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
 from datetime import date
+from pathlib import Path
 
 from server import config
 from server.kaohe import assemble_rows
 from server.extractors.orders import extract_ready
 
 TARGET = date(2026, 8, 18)
+MASTER_818 = Path(config.SOURCE_DIR) / "中宇产能表20260818.xlsx"
 
 # 齐料 6 行(QLBG 覆盖 + snapshot=8/18)
 READY_OVERLAY = {
@@ -35,10 +37,18 @@ TUYIN_818 = {"涂装": 7227, "印刷": 5046}
 ALL_ANCHORS = {**READY_OVERLAY, **OUTPUT_818, **TUYIN_818}
 
 
+def sources_for_818():
+    sources = config.require_sources()
+    if not MASTER_818.is_file():
+        raise FileNotFoundError(f"历史验证缺少固定样本：{MASTER_818}")
+    sources["master"] = str(MASTER_818)
+    return sources
+
+
 def main():
-    s = config.resolve_sources()
+    s = sources_for_818()
     print("=" * 78)
-    print("源文件解析 (config.resolve_sources)")
+    print("源文件解析 (sources_for_818)")
     print("=" * 78)
     for k, v in s.items():
         print(f"  {k:8s} {v}")
@@ -51,7 +61,7 @@ def main():
     print("=" * 78)
     print(f"[1] assemble_rows({TARGET}) —— 11 行 vs 锚点(QLBG 覆盖)")
     print("=" * 78)
-    rows = assemble_rows(TARGET)
+    rows = assemble_rows(TARGET, s)
     by_name = {r["name"]: r for r in rows}
     fail = 0
     for name in ["注塑", "注塑（涂装）", "注塑（组装）", "五金（压铸，冲压）", "精机", "外采",
@@ -109,7 +119,7 @@ def main():
     fail4 = 0
     try:
         config.OUT_DIR = tmp
-        exported = export_copy(TARGET, rows)
+        exported = export_copy(TARGET, rows, sources=s)
         wb = openpyxl.load_workbook(exported["path"], data_only=False)
         try:
             ws = wb["日考核"]

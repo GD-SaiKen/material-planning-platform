@@ -84,7 +84,12 @@ def test_824(tmp):
             got = ws.cell(r, 4).value
             exp = old_d[name]
             assert got == exp, (name, got, exp)
+        q_total = q["rows"]["小计"]
+        z_total = z["rows"]["合计"]
+        assert ws.cell(q_total, 5).value == f"=SUM(E{q['header_row'] + 1}:E{q['header_row'] + 8})"
+        assert ws.cell(z_total, 5).value == f"=SUM(E{z['header_row'] + 1}:E{z['header_row'] + 3})"
         print("8/24 created=True header", q["header_row"], "E=", e, "D copied")
+        print("new week subtotal formulas OK")
     finally:
         wb.close()
 

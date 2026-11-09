@@ -1,0 +1,203 @@
+/* 物控计划平台 · 接口层（ES5 + XHR）
+ * 只负责“发请求 / 解析 JSON / 归一化错误”，不碰 DOM。
+ * 回调统一为 cb(error, data)：error 为 null 表示成功。
+ */
+(function (window) {
+  'use strict';
+
+  var HLH = window.HLH;
+
+  function parse(responseText, status) {
+    var data = null;
+    try {
+      data = JSON.parse(responseText);
+    } catch (e) {
+      data = null;
+    }
+    if (!data || typeof data !== 'object') {
+      return {
+        error: {
+          ok: false,
+          status: status,
+          message: status === 0
+            ? '无法连接本机服务，请确认黑色命令行窗口还在运行。'
+            : '服务返回了无法解析的内容（HTTP ' + status + '）。'
+        }
+      };
+    }
+    if (status >= 400 || data.ok === false) {
+      return { error: data };
+    }
+    return { data: data };
+  }
+
+  function fail(cb, error) {
+    cb({
+      ok: false,
+      message: (error && (error.error || error.message)) || '请求失败'
+    }, null);
+  }
+
+  function request(method, url, body, contentType, cb) {
+    var xhr;
+    try {
+      xhr = new XMLHttpRequest();
+    } catch (e) {
+      fail(cb, { message: '当前浏览器不支持 XMLHttpRequest。' });
+      return;
+    }
+
+    xhr.open(method, url, true);
+    if (contentType) {
+      xhr.setRequestHeader('Content-Type', contentType);
+    }
+
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      var result = parse(xhr.responseText, xhr.status);
+      if (result.error) {
+        failure(result.error);
+      } else {
+        cb(null, result.data);
+      }
+    };
+
+    function failure(error) {
+      if (!error.message) {
+        error.message = error.error || '请求失败';
+      }
+      cb(error, null);
+    }
+
+    try {
+      xhr.send(body || null);
+    } catch (e) {
+      fail(cb, { message: '请求发送失败：' + e.message });
+    }
+  }
+
+  function get(url, cb) {
+    request('GET', url, null, null, cb);
+  }
+
+  function postJson(url, payload, cb) {
+    request('POST', url, JSON.stringify(payload), 'application/json; charset=utf-8', cb);
+  }
+
+  function health(cb) {
+    get('/api/health', cb);
+  }
+
+  function modules(cb) {
+    get('/api/modules', cb);
+  }
+
+  function state(cb) {
+    get('/api/state', cb);
+  }
+
+  function moduleState(key, cb) {
+    get('/api/state?module=' + encodeURIComponent(key), cb);
+  }
+
+  function scan(dir, cb) {
+    get('/api/scan?dir=' + encodeURIComponent(dir || ''), cb);
+  }
+
+  function moduleScan(dir, key, cb) {
+    get('/api/scan?dir=' + encodeURIComponent(dir || '')
+        + '&module=' + encodeURIComponent(key), cb);
+  }
+
+  function sources(cb) {
+    get('/api/sources', cb);
+  }
+
+  function run(payload, cb) {
+    postJson('/api/run', payload, cb);
+  }
+
+  function moduleRun(key, payload, cb) {
+    postJson('/api/run', {
+      module: key,
+      files: payload.files,
+      options: payload.options
+    }, cb);
+  }
+
+  function runs(key, limit, cb) {
+    get('/api/runs?module=' + encodeURIComponent(key || '')
+        + '&limit=' + encodeURIComponent(String(limit || 50)), cb);
+  }
+
+  function upload(file, dir, onProgress, cb) {
+    var xhr;
+    try {
+      xhr = new XMLHttpRequest();
+    } catch (e) {
+      cb({ ok: false, message: '当前浏览器不支持文件上传。' }, null);
+      return;
+    }
+
+    var url = '/api/upload?name=' + encodeURIComponent(file.name)
+            + '&dir=' + encodeURIComponent(dir || '');
+    xhr.open('POST', url, true);
+
+    if (xhr.upload && onProgress) {
+      xhr.upload.onprogress = function (event) {
+        if (event.lengthComputable) {
+          onProgress(event.loaded / event.total);
+        }
+      };
+    }
+
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      var data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
+      if (!data) {
+        cb({ ok: false, message: '上传返回无法解析的内容（HTTP ' + xhr.status + '）。' }, null);
+        return;
+      }
+      if (xhr.status >= 400 || data.ok === false) {
+        cb(data, null);
+        return;
+      }
+      cb(null, data);
+    };
+
+    try {
+      xhr.send(file);
+    } catch (e) {
+      cb({ ok: false, message: '上传失败：' + e.message }, null);
+    }
+  }
+
+  function openFolder(path, cb, key) {
+    var url = '/api/open?path=' + encodeURIComponent(path || '');
+    if (key) { url += '&module=' + encodeURIComponent(key); }
+    get(url, cb);
+  }
+
+  function downloadUrl(name, key) {
+    var url = '/api/download?name=' + encodeURIComponent(name || '');
+    if (key) { url += '&module=' + encodeURIComponent(key); }
+    return url;
+  }
+
+  HLH.api = {
+    health: health,
+    modules: modules,
+    state: state,
+    moduleState: moduleState,
+    scan: scan,
+    moduleScan: moduleScan,
+    sources: sources,
+    run: run,
+    moduleRun: moduleRun,
+    runs: runs,
+    upload: upload,
+    openFolder: openFolder,
+    downloadUrl: downloadUrl
+  };
+}(window));

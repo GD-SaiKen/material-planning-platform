@@ -565,6 +565,22 @@ def main(argv=None):
     write_compare(find_sheet(wb, "对比"), data, cnt, need, overlap, a.prev_note)
     wb.save(out)
 
+    FIELD = {
+        "mat": "mat", "name": "name", "times": "cnt", "need": "need",
+        "cat": "cat", "text": "text", "stock": "stock", "gap": "gap",
+        "sch": "sch_txt", "orders": "order_txt", "customers": "cust_txt",
+        "range": "range", "note": "note",
+    }
+
+    def _rows(items):
+        out = []
+        for i, d in enumerate(items):
+            row = {"rank": i + 1}
+            for platform_key, script_key in FIELD.items():
+                row[platform_key] = d.get(script_key, "")
+            out.append(row)
+        return out
+
     summary = {
         "ok": True,
         "out": out,
@@ -576,6 +592,7 @@ def main(argv=None):
         "重叠料号": sorted(overlap),
         "解析失败": bad[:10],
         "解析失败数": len(bad),
+        "rows": {k: _rows(v) for k, v in data.items()},
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0

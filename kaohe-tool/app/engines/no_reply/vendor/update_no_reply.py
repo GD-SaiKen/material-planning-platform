@@ -427,6 +427,21 @@ def main():
         else:
             prev_by_person[r[2]] = r[7]
 
+    def _s(v):
+        return v.strftime("%Y-%m-%d") if isinstance(v, (dt.date, dt.datetime)) else v
+
+    detail_rows = [
+        {"采购员": r[3], "品号": r[4], "客户": r[6], "累计欠料": r[8],
+         "交期回复": _s(r[14]), "回复状态": r[15],
+         "逾期天数": r[16], "距上线天数": r[17]}
+        for r in new_detail
+    ]
+    person_rows = [
+        {"采购员": r[2], "欠料款数": r[3], "已回复": r[4], "未复": r[5],
+         "逾期": r[6], "欠回复": r[7]}
+        for r in new_person
+    ]
+
     summary = {
         "ok": True,
         "统计日期": stat_date.isoformat(),
@@ -441,6 +456,8 @@ def main():
         "回复率": round(tot["ok"] / tot["total"], 4) if tot["total"] else None,
         "较前日": delta,
         "按人": {r[2]: {"欠回复": r[7], "未复": r[5], "逾期": r[6]} for r in new_person},
+        "明细": detail_rows,
+        "按人明细": person_rows,
         "dry_run": args.dry_run,
     }
 

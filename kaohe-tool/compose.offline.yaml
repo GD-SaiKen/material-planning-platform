@@ -1,0 +1,12 @@
+name: kaohe-tool
+services:
+  kaohe:
+    image: kaohe-tool:2.0.0
+    container_name: kaohe-tool
+    restart: unless-stopped
+    ports:
+      - "8082:8760"
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      - ./data:/app/data

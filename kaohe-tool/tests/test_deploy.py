@@ -1,0 +1,51 @@
+# -*- coding: utf-8 -*-
+"""部署配置检查：镜像参数、端口映射、挂载与忽略项。"""
+import os
+import unittest
+
+import support
+
+ROOT = support.ROOT
+
+
+def read(name):
+    with open(os.path.join(ROOT, name), "r", encoding="utf-8") as f:
+        return f.read()
+
+
+class DockerTest(unittest.TestCase):
+    def test_dockerfile_binds_all_interfaces(self):
+        text = read("Dockerfile")
+        self.assertIn("--host\", \"0.0.0.0\"", text.replace("\n", " "))
+        self.assertIn("8760", text)
+        self.assertIn("HEALTHCHECK", text)
+        self.assertIn("debian:latest", text)
+        self.assertIn("python3-openpyxl", text)
+
+    def test_compose_port_and_volume(self):
+        text = read("compose.yaml")
+        self.assertIn("8082:8760", text)
+        self.assertIn("./data:/app/data", text)
+        self.assertIn("restart: unless-stopped", text)
+        self.assertIn("kaohe-tool:2.0.0", text)
+
+    def test_offline_compose_uses_prebuilt_image(self):
+        text = read("compose.offline.yaml")
+        self.assertNotIn("build:", text)
+        self.assertIn("kaohe-tool:2.0.0", text)
+        self.assertIn("8082:8760", text)
+
+    def test_dockerignore_keeps_runtime_data_out(self):
+        text = read(".dockerignore")
+        for item in ("data", "config.json", "tests", "docs"):
+            self.assertRegex(text, r"(?m)^%s\s*$" % item.replace(".", r"\."))
+
+    def test_requirements_only_openpyxl(self):
+        lines = [line.strip() for line in read("requirements.txt").splitlines()]
+        deps = [line for line in lines if line and not line.startswith("#")]
+        self.assertTrue(any(line.startswith("openpyxl") for line in deps))
+        self.assertEqual(len(deps), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

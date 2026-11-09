@@ -1,0 +1,309 @@
+/* 物控计划平台 · 模块页共享运行器（ES5）
+ * 四个新页面共用：数据源卡 -> 参数卡 -> 运行 -> KPI/表格/告警/下载。
+ * 页面差异只在 cfg：标题、结果补充说明。
+ */
+(function (window, document) {
+  'use strict';
+
+  var HLH = window.HLH = window.HLH || {};
+  var comp = HLH.comp;
+  var api = HLH.api;
+  var dom = HLH.dom;
+  var fmt = HLH.fmt;
+  var esc = fmt.esc;
+  var icon = HLH.icon;
+
+  var busy = false;
+
+  function el(root, selector) { return root ? root.querySelector(selector) : null; }
+
+  function optionField(opt) {
+    var id = 'opt-' + opt.key;
+    if (opt.type === 'checkbox') {
+      return '<label class="check" for="' + id + '"><input type="checkbox" id="' + id + '"'
+        + (opt.default ? ' checked' : '') + '><span>' + esc(opt.label)
+        + (opt.hint ? '<em>' + esc(opt.hint) + '</em>' : '') + '</span></label>';
+    }
+    var control;
+    if (opt.type === 'select') {
+      var choices = '';
+      for (var i = 0; i < (opt.choices || []).length; i++) {
+        choices += '<option value="' + esc(opt.choices[i][0]) + '">'
+                 + esc(opt.choices[i][1]) + '</option>';
+      }
+      control = '<select class="select" id="' + id + '">' + choices + '</select>';
+    } else if (opt.type === 'date' || opt.type === 'month' || opt.type === 'number') {
+      control = '<input class="input" id="' + id + '" type="' + opt.type + '">';
+    } else {
+      control = '<input class="input" id="' + id + '" type="text" autocomplete="off">';
+    }
+    return '<div class="field"><label class="field-label" for="' + id + '">'
+         + esc(opt.label) + '</label>' + control
+         + (opt.hint ? '<p class="help">' + esc(opt.hint) + '</p>' : '') + '</div>';
+  }
+
+  function readOptions(spec) {
+    var out = {};
+    var opts = (spec && spec.options) || [];
+    for (var i = 0; i < opts.length; i++) {
+      var node = document.getElementById('opt-' + opts[i].key);
+      if (!node) { continue; }
+      if (opts[i].type === 'checkbox') {
+        out[opts[i].key] = !!node.checked;
+      } else if (opts[i].type === 'number') {
+        out[opts[i].key] = node.value ? Number(node.value) : null;
+      } else {
+        out[opts[i].key] = node.value;
+      }
+    }
+    return out;
+  }
+
+  function slotsHtml(slots, picked, candidates) {
+    var html = '';
+    for (var i = 0; i < slots.length; i++) {
+      var slot = slots[i];
+      var list = candidates[slot.key] || [];
+      var chosen = picked[slot.key] || '';
+      var options = '';
+      if (!list.length) {
+        options = '<option value="">（未找到，请上传）</option>';
+      } else {
+        for (var j = 0; j < list.length; j++) {
+          options += '<option value="' + esc(list[j].path) + '"'
+                   + (list[j].path === chosen ? ' selected' : '') + '>'
+                   + esc(list[j].name) + '</option>';
+        }
+      }
+      html += '<div class="source-row">'
+            +   '<div class="src-no">' + fmt.pad2(i + 1) + '</div>'
+            +   '<div class="src-id"><div class="src-name">' + esc(slot.label) + '</div>'
+            +     '<div class="src-note">' + esc(slot.note) + '</div></div>'
+            +   '<div class="src-pick"><select class="select" data-slot="' + esc(slot.key) + '">'
+            +     options + '</select></div>'
+            +   '<div class="src-state"><span class="tag '
+            +     (chosen ? 'tag-green' : 'tag-orange') + '"><span class="dot"></span>'
+            +     (chosen ? '已就绪' : '缺失') + '</span></div>'
+            +   '<div class="src-act">'
+            +     '<input class="sr-only" type="file" id="up-' + esc(slot.key)
+            +       '" data-upload="' + esc(slot.key) + '" accept=".xlsx,.xlsm">'
+            +     '<label class="btn btn-sm" for="up-' + esc(slot.key) + '">'
+            +       icon('upload') + '上传</label>'
+            +   '</div>'
+            + '</div>';
+    }
+    return html || comp.empty('本模块没有定义数据源槽位。');
+  }
+
+  function kpiHtml(view) {
+    var kpis = (view.summary && view.summary.kpis) || [];
+    if (!kpis.length) { return ''; }
+    var items = [];
+    for (var i = 0; i < kpis.length; i++) {
+      items.push({
+        label: kpis[i].label,
+        value: comp.format(kpis[i].value, kpis[i].type || 'int'),
+        unit: kpis[i].unit,
+        note: kpis[i].note,
+        tone: kpis[i].tone
+      });
+    }
+    return comp.statGrid(items);
+  }
+
+  function tablesHtml(view) {
+    var tables = view.tables || [];
+    if (!tables.length) {
+      return comp.empty('本次没有可展示的明细。下载文件可看完整内容。');
+    }
+
+    var bar = '';
+    var panels = '';
+    for (var i = 0; i < tables.length; i++) {
+      var t = tables[i];
+      bar += '<button class="btn btn-sm' + (i === 0 ? ' btn-primary' : '')
+           + '" type="button" role="tab" data-tab="' + esc(t.id) + '"'
+           + ' aria-selected="' + (i === 0 ? 'true' : 'false') + '">'
+           + esc(t.title) + '</button>';
+      panels += '<div class="card" data-panel="' + esc(t.id) + '"'
+              + (i === 0 ? '' : ' hidden') + '>'
+              +   '<div class="card-hd"><div class="ch-title">' + esc(t.title)
+              +     '</div><span class="tag tag-plain">共 ' + fmt.int(t.total) + ' 行</span></div>'
+              +   '<div class="card-bd">' + comp.table({
+                    columns: t.columns, rows: t.rows, empty: t.empty,
+                    note: t.note, total: t.total, truncated: t.truncated
+                  }) + '</div>'
+              + '</div>';
+    }
+    return '<div class="seg" role="tablist">' + bar + '</div>' + panels;
+  }
+
+  function bindTabs(root) {
+    var buttons = root.querySelectorAll('[data-tab]');
+    dom.each(buttons, function (btn) {
+      dom.on(btn, 'click', function () {
+        var id = btn.getAttribute('data-tab');
+        dom.each(root.querySelectorAll('[data-tab]'), function (other) {
+          other.className = 'btn btn-sm'
+            + (other.getAttribute('data-tab') === id ? ' btn-primary' : '');
+          other.setAttribute('aria-selected',
+            other.getAttribute('data-tab') === id ? 'true' : 'false');
+        });
+        dom.each(root.querySelectorAll('[data-panel]'), function (panel) {
+          panel.hidden = panel.getAttribute('data-panel') !== id;
+        });
+      });
+    });
+  }
+
+  function renderResult(root, view, cfg) {
+    var box = el(root, '#' + cfg.resultId);
+    if (!box) { return; }
+
+    if (!view.ok) {
+      box.innerHTML = comp.errorBanner(view.error || '运行失败', view.log);
+      comp.bindErrorBanner(box);
+      return;
+    }
+
+    var html = kpiHtml(view);
+    if (cfg.resultNote) {
+      html += '<p class="result-note">' + esc(cfg.resultNote(view)) + '</p>';
+    }
+    html += tablesHtml(view);
+    html += comp.warnings(view.warnings);
+    html += comp.outputBar(view.outputs);
+    box.innerHTML = html;
+    bindTabs(box);
+  }
+
+  function setStatus(root, text, tone) {
+    var node = el(root, '[data-status]');
+    if (!node) { return; }
+    node.textContent = text;
+    node.className = 'run-status' + (tone ? ' is-' + tone : '');
+  }
+
+  function mount(root, key, cfg) {
+    var spec = null;
+    var list = HLH.modules || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === key) { spec = list[i]; }
+    }
+
+    var body = el(root, '#' + cfg.bodyId);
+    var state = { dir: '', picked: {}, candidates: {}, slots: [], options: [] };
+
+    body.innerHTML = comp.card('数据源', '<div id="mp-sources">加载中…</div>',
+                       { icon: 'folder', tag: '第 1 步' })
+      + comp.card('参数', '<div id="mp-params"></div>', { icon: 'target', tag: '第 2 步' })
+      + '<div class="card"><div class="card-bd"><div class="run-row">'
+      +   '<button class="btn btn-primary btn-lg" type="button" id="mp-run" disabled>'
+      +     icon('play') + '开始运行</button>'
+      +   '<p class="run-status" data-status role="status" aria-live="polite">等待识别源文件</p>'
+      + '</div></div></div>'
+      + '<div id="' + esc(cfg.resultId) + '"></div>';
+
+    function missingText() {
+      var missing = [];
+      for (var i = 0; i < state.slots.length; i++) {
+        if (state.slots[i].required !== false && !state.picked[state.slots[i].key]) {
+          missing.push(state.slots[i].label);
+        }
+      }
+      return missing.join('、');
+    }
+
+    function renderSources(data) {
+      state.dir = data.dir || state.dir;
+      state.slots = data.slots || [];
+      state.picked = data.picked || {};
+      state.candidates = data.candidates || {};
+      state.options = data.options || (spec && spec.options) || [];
+      el(root, '#mp-sources').innerHTML = slotsHtml(state.slots, state.picked, state.candidates);
+
+      var params = '';
+      for (var k = 0; k < state.options.length; k++) {
+        params += optionField(state.options[k]);
+      }
+      el(root, '#mp-params').innerHTML = params || '<p class="help">本模块没有额外参数。</p>';
+
+      var ready = data.ready !== false;
+      var btn = el(root, '#mp-run');
+      if (btn) { btn.disabled = !ready || data.engineReady === false || busy; }
+      setStatus(root, data.engineReady === false ? '引擎未安装，暂不能运行'
+        : (ready ? '源文件已就绪' : '还缺：' + missingText()), ready ? 'ok' : 'err');
+    }
+
+    function load() {
+      api.moduleState(key, function (err, data) {
+        if (err) {
+          el(root, '#mp-sources').innerHTML =
+            comp.errorBanner(err.message || '读取数据源失败');
+          return;
+        }
+        renderSources(data);
+      });
+    }
+
+    function run() {
+      if (busy) { return; }
+      busy = true;
+      var btn = el(root, '#mp-run');
+      if (btn) { btn.disabled = true; }
+      HLH.busy = true;
+      setStatus(root, '正在运行…', 'busy');
+      el(root, '#' + cfg.resultId).innerHTML = '';
+
+      api.moduleRun(key, {
+        files: state.picked,
+        options: readOptions({ options: state.options })
+      }, function (err, view) {
+        busy = false;
+        HLH.busy = false;
+        if (btn) { btn.disabled = false; }
+        if (err) {
+          setStatus(root, '运行失败', 'err');
+          renderResult(root, { ok: false, error: err.message, log: err.log }, cfg);
+          return;
+        }
+        setStatus(root, view.ok ? '完成 · 用时 ' + fmt.duration(view.elapsed) : '运行失败',
+                  view.ok ? 'ok' : 'err');
+        renderResult(root, view, cfg);
+      });
+    }
+
+    dom.on(el(root, '#mp-run'), 'click', run);
+
+    dom.on(el(root, '#mp-sources'), 'change', function (event) {
+      var target = event.target || event.srcElement;
+      if (!target) { return; }
+      if (target.tagName === 'SELECT') {
+        state.picked[target.getAttribute('data-slot')] = target.value;
+        var btn = el(root, '#mp-run');
+        if (btn) { btn.disabled = busy || missingText() !== ''; }
+        setStatus(root, missingText() ? '还缺：' + missingText() : '源文件已就绪',
+                  missingText() ? 'err' : 'ok');
+      } else if (target.type === 'file') {
+        var file = target.files && target.files[0];
+        var slot = target.getAttribute('data-upload');
+        target.value = '';
+        if (!file) { return; }
+        setStatus(root, '正在上传 ' + file.name + ' …', 'busy');
+        api.upload(file, state.dir, null, function (err, data) {
+          if (err) { setStatus(root, err.message || '上传失败', 'err'); return; }
+          state.picked[slot] = data.path;
+          load();
+        });
+      }
+    });
+
+    load();
+    HLH.modulePage.current = { root: root, key: key, reload: load };
+  }
+
+  HLH.modulePage = {
+    mount: mount,
+    current: null
+  };
+}(window, document));

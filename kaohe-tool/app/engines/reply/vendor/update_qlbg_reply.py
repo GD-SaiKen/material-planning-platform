@@ -253,8 +253,8 @@ def main():
             pair_ok = not ((a is None or str(a).strip() == "") and (bb is None or str(bb).strip() == ""))
             if not pair_ok:
                 unpaired_total += 1
+                unpaired[who] += 1          # 统计用：不受 --skip-unpaired 影响
                 if args.skip_unpaired:
-                    unpaired[who] += 1
                     continue
             if not args.no_clear and cell.value not in (None, ""):
                 cleared += 1
@@ -314,6 +314,7 @@ def main():
         "目标订单未被来源覆盖": kept,
         "写入单元格": sum(written.values()),
         "按人写入": dict(written),
+        "按人未配对": dict(unpaired),
         "覆盖旧值": cleared,
         "目标欠料信息为空却有回复": unpaired_total,
         "未配对跳过": dict(unpaired) if args.skip_unpaired else "（未启用 --skip-unpaired，已照写）",

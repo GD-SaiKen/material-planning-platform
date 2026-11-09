@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 运行数据（源表 / 产物 / 配置）
+data/
+config.json
+
+# 本工具生成或测试用的中间文件
+*.xlsx
+*.xlsm
+*.log
+
+# 备份
+*.bak
+*.bak2
+*.xmlbak
+*_改前原始.xlsx
+
+# 引擎版式模板是运行必需资产，必须入库（其余 xlsx 仍然忽略）
+!app/engines/shortage/vendor/assets/*.xlsx

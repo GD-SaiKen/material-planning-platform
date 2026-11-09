@@ -40,6 +40,11 @@ class DockerTest(unittest.TestCase):
         for item in ("data", "config.json", "tests", "docs"):
             self.assertRegex(text, r"(?m)^%s\s*$" % item.replace(".", r"\."))
 
+    def test_dockerignore_keeps_engine_template(self):
+        # 欠料分析的版式模板是运行必需资产，不能被 *.xlsx 规则挡在镜像外
+        text = read(".dockerignore")
+        self.assertIn("!app/engines/shortage/vendor/assets/*.xlsx", text)
+
     def test_requirements_only_openpyxl(self):
         lines = [line.strip() for line in read("requirements.txt").splitlines()]
         deps = [line for line in lines if line and not line.startswith("#")]

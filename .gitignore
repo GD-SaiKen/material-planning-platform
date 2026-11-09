@@ -23,6 +23,12 @@ venv/
 .idea/
 *.swp
 
+# USB recovery (contains personal files / API keys / recovery codes; never commit)
+usb_recover/
+
 # Temp
 *.tmp
 /tmp/
+
+# 交付打包产物（镜像 tar / 源码 zip，另有离线交付目录）
+dist/

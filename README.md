@@ -1,8 +1,22 @@
 # 前制程计划工作流 (Front-end Process Planning Workflow)
 
-中宇 / 赛肯户外 **前制程排产与齐套跟踪**的现状调研与系统建设仓库。
+中宇 / 赛肯户外 **前制程排产与齐套跟踪**。日考核工具已交付，走 Docker 内网地址，端口 **8082**。
 
-本仓库当前阶段是**流程调研 + 方案设计**,尚未开始编码。目录里存放的是物控计划录入员日常使用的真实业务表格,以及从中逆向分析出的数据结构与业务规则。
+> 2026-11-06：`kaohe-tool/` 已按 E 盘「每日产能更新 HLH」1.3.0 口径替换。
+> 工具结构与启动方式以 `kaohe-tool/README.md`、`kaohe-tool/docs/架构说明.md` 为准；
+> 下面的业务流程说明仍然适用。
+
+## 目录对照（先看这里）
+
+| 你在页面上看到的 | 实际在哪（本机 / 服务器） |
+|---|---|
+| `/app/inbox` | **`kaohe-tool\data\inbox\`**（Docker 挂卷，网页上传也写这里） |
+| `/app/output` | **`kaohe-tool\data\output\`**（导出的总表副本） |
+| 本机完整 inbox | `C:\Users\23234\Front-end-process-planning-workflow\kaohe-tool\data\inbox` |
+
+只认 **`kaohe-tool/`** 这一份工具。根目录的 Excel/Word 是业务原稿，不要丢进容器。
+
+`启动.bat` 开发不用 Docker，数据目录同样是 `kaohe-tool\data\inbox\`（与 Docker 一致）。交付路径一律 Docker + `data\inbox`。
 
 ---
 

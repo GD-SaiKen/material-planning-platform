@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import sys
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -57,10 +58,25 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     config = None  # 由 create_server 注入
 
-    # ---------------- 日志：正常请求不刷屏，错误才打到黑窗口
+    # ---------------- 访问日志
+    # 每条请求记一行（1.3.1 的加固口径）：客户端 IP + 方法 + 路径 + 状态码。
+    # 只记 urlparse 后的 path，绝不带查询串 —— /api/download?name=… 里是业务文件名。
+    # 正常请求 INFO、客户端错误 WARNING、服务端错误 ERROR；静态资源也照记，
+    # 量不大（一次页面加载十来行），但要靠 compose 的 json-file 轮转兜底。
     def log_request(self, code="-", size="-"):
-        level = logging.INFO if str(code)[:1] in ("4", "5") else logging.DEBUG
-        log.log(level, "%s %s -> %s", self.command, self.path, code)
+        path = urlparse(self.path).path or "/"
+        status = str(code)
+        if status[:1] == "5":
+            level = logging.ERROR
+        elif status[:1] == "4":
+            level = logging.WARNING
+        else:
+            level = logging.INFO
+        try:
+            client = self.client_address[0]
+        except (AttributeError, IndexError, TypeError):
+            client = "-"
+        log.log(level, "%s %s %s -> %s", client, self.command, path, code)
 
     def log_message(self, fmt, *args):
         log.debug("%s %s", self.address_string(), fmt % args)
@@ -123,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(response.status)
         self.send_header("Content-Type", response.content_type)
         self.send_header("Content-Length", str(len(response.body)))
-        self._common_headers(response.cache)
+        self._common_headers(response.cache, response.headers)
         for key, value in (response.headers or {}).items():
             self.send_header(key, value)
         self.end_headers()
@@ -151,9 +167,12 @@ class Handler(BaseHTTPRequestHandler):
         with open(response.path, "rb") as f:
             shutil.copyfileobj(f, self.wfile)
 
-    def _common_headers(self, cache):
+    def _common_headers(self, cache, headers=None):
+        # 看板页需要放宽 CSP / 允许同源 iframe，用 response.headers 覆盖默认安全头
+        overrides = headers or {}
         for key, value in SECURITY_HEADERS.items():
-            self.send_header(key, value)
+            if key not in overrides:
+                self.send_header(key, value)
         self.send_header("Cache-Control", cache or "no-store")
 
     # ---------------- 静态资源
@@ -163,6 +182,8 @@ class Handler(BaseHTTPRequestHandler):
                                 headers={"Location": "/"})
         if path == "/favicon.ico":
             return api.Response(204, b"", "image/x-icon", cache="no-cache")
+        if path in ("/kanban/board", "/kanban/board.html"):
+            return self._kanban_board()
 
         rel = "index.html" if path in ("/", "") else unquote(path).lstrip("/").replace("\\", "/")
         full = safe_child(config.WEB_DIR, rel)
@@ -187,12 +208,61 @@ class Handler(BaseHTTPRequestHandler):
         return api.Response(404, NOT_FOUND_HTML.encode("utf-8"),
                             "text/html; charset=utf-8", cache="no-store")
 
+    def _kanban_board(self):
+        """内嵌看板：优先发同步后的产物，没有产物时发随程序带的模板。
+
+        看板是自带 xlsx.js + 内联脚本的单文件页，CSP 必须放宽到 inline/eval；
+        X-Frame-Options 改成 SAMEORIGIN，平台页才能用 iframe 嵌它。
+        """
+        outdir = (self.config or {}).get("outdir")
+        candidates = []
+        if outdir:
+            candidates.append(os.path.join(outdir, "kanban", config.KANBAN_BOARD_NAME))
+        candidates.append(config.KANBAN_TEMPLATE)
+        for full in candidates:
+            if not full or not os.path.isfile(full):
+                continue
+            try:
+                with open(full, "rb") as f:
+                    body = f.read()
+            except OSError:
+                continue
+            return api.Response(
+                200, body, "text/html; charset=utf-8", cache="no-cache",
+                headers={
+                    "Content-Security-Policy": (
+                        "default-src 'self' data: blob:; "
+                        "script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
+                        "style-src 'self' 'unsafe-inline'; "
+                        "img-src 'self' data: blob:; connect-src 'self'; "
+                        "frame-ancestors 'self'"
+                    ),
+                    "X-Frame-Options": "SAMEORIGIN",
+                })
+        return self._not_found()
+
+
+class Server(ThreadingHTTPServer):
+    """页面刷新 / 取消下载会让客户端提前断开，这不是服务端错误。
+
+    socketserver 默认把这类异常打到 stderr（带整段 traceback），
+    开了逐请求日志后会把有用的访问日志淹掉，所以在这里吞掉。
+    """
+
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (BrokenPipeError, ConnectionResetError)):
+            log.debug("客户端提前断开：%s", client_address)
+            return
+        super().handle_error(request, client_address)
+
 
 def create_server(host, port, cfg):
-    """绑定一个端口；返回 ThreadingHTTPServer（测试里 port=0 自动分配）。"""
+    """绑定一个端口；返回 Server（测试里 port=0 自动分配）。"""
     handler = type("BoundHandler", (Handler,), {"config": cfg})
-    httpd = ThreadingHTTPServer((host, int(port)), handler)
-    httpd.daemon_threads = True
+    httpd = Server((host, int(port)), handler)
     return httpd
 
 

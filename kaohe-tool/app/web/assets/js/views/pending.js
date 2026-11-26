@@ -46,7 +46,7 @@
   }
 
   views.pending = { mount: mount };
-  var alias = ['month-plan', 'shortage', 'reply', 'no-reply'];
+  var alias = ['month-plan', 'shortage', 'reply'];
   for (var i = 0; i < alias.length; i++) {
     if (!views[alias[i]]) { views[alias[i]] = views.pending; }
   }

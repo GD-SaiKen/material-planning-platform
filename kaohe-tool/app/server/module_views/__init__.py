@@ -5,13 +5,13 @@ _BUILDERS 是运行期注册表：每个模块把 build 函数放进来。
 没有专属适配器的模块走 common.normalize（通用契约）。
 """
 from . import common
-from . import month_plan, no_reply, reply, shortage
+from . import kanban, month_plan, reply, shortage
 
 _BUILDERS = {
     "reply": reply.build,
-    "no-reply": no_reply.build,
     "shortage": shortage.build,
     "month-plan": month_plan.build,
+    "kanban": kanban.build,
 }
 
 

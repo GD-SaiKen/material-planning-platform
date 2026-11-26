@@ -124,6 +124,24 @@ def build_view(payload, elapsed=0.0, log=""):
         else:
             front_rows.append(row)
 
+    # 引擎把涂装 / 印刷 单独放在「涂印」里，不在「齐料」里（齐料只有 6 个前工序）。
+    # 只遍历 齐料 会让页面永远少这两行，这里按「涂印」补齐；已有则不重复。
+    seen_tuyin = set(r["name"] for r in tuyin_rows)
+    for name in tuyin_map:
+        if name in seen_tuyin:
+            continue
+        extra = _dict(tuyin_map.get(name))
+        lag = _dict(lag_map.get(name))
+        row = _ready_row(name, _dict(ready_map.get(name)), lag,
+                         _dict(import_map.get(name)))
+        if extra.get("当日") is not None:
+            row["today"] = _int(extra.get("当日"))
+        if extra.get("累计") is not None:
+            row["cum"] = _int(extra.get("累计"))
+        row["openOrders"] = _int(lag.get("未完成单数"))
+        row["note"] = _text(extra.get("备注"))
+        tuyin_rows.append(row)
+
     output_rows = [_output_row(name, _dict(item)) for name, item in output_map.items()]
 
     output_done = sum(r["done"] or 0 for r in output_rows)

@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>物控计划平台 · 前制程</title>
-<meta name="description" content="物控计划平台：每日产能更新、月计划回填、前车间欠料分析、采购欠料回复、每日欠回复。">
+<meta name="description" content="物控计划平台：每日产能更新、月计划回填、前车间欠料分析、采购欠料回复、日欠料看板。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/css/base.css">
 <link rel="stylesheet" href="assets/css/redesign.css">
@@ -70,14 +70,14 @@
         <span class="mi-label">采购欠料回复</span>
         <span class="mi-badge"></span>
       </a>
-      <a class="menu-item" href="#/no-reply" data-nav="no-reply">
-        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-clock"></use></svg></span>
-        <span class="mi-label">每日欠回复</span>
+      <a class="menu-item" href="#/kanban" data-nav="kanban">
+        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart"></use></svg></span>
+        <span class="mi-label">日欠料看板</span>
         <span class="mi-badge"></span>
       </a>
 
       <div class="menu-section"></div>
-      <div class="menu-group"><span class="mg-dot"></span>工具</div>
+      <div class="menu-group"><span class="mg-dot"></span>共享工具</div>
       <a class="menu-item" href="#/sources" data-nav="sources">
         <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-inbox"></use></svg></span>
         <span class="mi-label">数据源</span>
@@ -103,7 +103,7 @@
         <div class="su-avatar">HLH</div>
         <div>
           <div class="su-name">物控计划平台</div>
-          <div class="su-hint"><span id="sidebarVersion">v2.0.0</span> · 前制程</div>
+          <div class="su-hint"><span id="sidebarVersion">v2.1.0</span> · 前制程</div>
         </div>
       </div>
     </div>
@@ -119,7 +119,7 @@
       </div>
       <div class="topbar-right">
         <span class="tag tag-green" id="serverTag"><span class="dot" id="serverDot"></span><span id="serverState">正在连接</span></span>
-        <span class="tag tag-blue" id="versionTag"><span id="version">v2.0.0</span></span>
+        <span class="tag tag-blue" id="versionTag"><span id="version">v2.1.0</span></span>
       </div>
     </header>
 
@@ -132,7 +132,7 @@
 <!-- ===================== 页面模板 ===================== -->
 
 <template id="tpl-daily">
-  <div class="page">
+  <div class="page" data-module="daily">
     <div class="page-hd">
       <div>
         <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart"></use></svg>每日产能更新</h1>
@@ -152,7 +152,7 @@
             <label class="field-label" for="dirInput">源文件目录</label>
             <input class="input" id="dirInput" type="text" autocomplete="off" spellcheck="false" placeholder="例如 D:\kaohe\data\inbox">
           </div>
-          <button class="btn btn-primary" id="btnScan" type="button">
+          <button class="btn" id="btnScan" type="button">
             <svg class="ql-ico" aria-hidden="true"><use href="#lucide-refresh"></use></svg>扫描
           </button>
         </div>
@@ -214,8 +214,8 @@
           <h2 class="page-title" id="resultTitle">—</h2>
           <p class="page-sub" id="resultMeta">—</p>
         </div>
-        <div class="btn-row">
-          <a class="btn btn-primary" id="btnDownload" href="#" download>
+        <div class="btn-row result-actions">
+          <a class="btn btn-download" id="btnDownload" href="#" download>
             <svg class="ql-ico" aria-hidden="true"><use href="#lucide-download"></use></svg>下载产能表
           </a>
           <button class="btn" id="btnOpenDir" type="button">
@@ -242,7 +242,7 @@
 
     <p class="page-foot">
       数据只在本机/内网流转 · 生成需要 Excel 重算时请在 Windows 本机运行 ·
-      <span id="footerVersion">v2.0.0</span>
+      <span id="footerVersion">v2.1.0</span>
     </p>
   </div>
 </template>
@@ -286,16 +286,21 @@
   </div>
 </template>
 
-<template id="tpl-no-reply">
-  <div class="page" data-module="no-reply">
+<template id="tpl-kanban">
+  <div class="page" data-module="kanban">
     <div class="page-hd">
       <div>
-        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-clock"></use></svg>每日欠回复</h1>
-        <p class="page-sub">未回复 + 回复异常 + 逾期未回厂 → 每日跟进表：明细 / 按人 / 日趋势。</p>
+        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart"></use></svg>日欠料看板</h1>
+        <p class="page-sub">QLBG 欠料表 → 看板：齐套分析 / 车间明细 / 人员跟进 / 交期风险 / 单料解锁 / 涂印跟进。</p>
       </div>
-      <div class="btn-row"><span class="tag tag-plain" id="nrToday">—</span></div>
+      <div class="btn-row">
+        <span class="tag tag-plain" id="kbToday">—</span>
+        <a class="btn" href="/kanban/board" target="_blank" rel="noopener">
+          <svg class="ql-ico" aria-hidden="true"><use href="#lucide-arrow"></use></svg>新窗口打开
+        </a>
+      </div>
     </div>
-    <div id="nrBody"></div>
+    <div id="kbBody"></div>
   </div>
 </template>
 
@@ -347,7 +352,7 @@
 <script src="assets/js/views/sources.js"></script>
 <script src="assets/js/views/runs.js"></script>
 <script src="assets/js/views/reply.js"></script>
-<script src="assets/js/views/no_reply.js"></script>
+<script src="assets/js/views/kanban.js"></script>
 <script src="assets/js/views/shortage.js"></script>
 <script src="assets/js/views/month_plan.js"></script>
 <script src="assets/js/router.js"></script>

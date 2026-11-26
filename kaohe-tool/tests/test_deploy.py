@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """部署配置检查：镜像参数、端口映射、挂载与忽略项。"""
 import os
 import unittest
@@ -24,16 +24,30 @@ class DockerTest(unittest.TestCase):
 
     def test_compose_port_and_volume(self):
         text = read("compose.yaml")
-        self.assertIn("8082:8760", text)
+        self.assertIn("${KAOHE_PORT:-8082}:8760", text)
         self.assertIn("./data:/app/data", text)
         self.assertIn("restart: unless-stopped", text)
-        self.assertIn("kaohe-tool:2.0.0", text)
+        self.assertIn("kaohe-tool:2.1.0", text)
+
+    def test_compose_does_not_hardcode_container_name(self):
+        # 目标机现网栈项目名是 kaohe；写死 container_name 会再起一个容器并抢端口。
+        for name in ("compose.yaml", "compose.offline.yaml"):
+            self.assertNotIn("container_name", read(name), name)
+
+    def test_compose_rotates_logs(self):
+        # 访问日志每条请求一行，json-file 必须设上限，否则会无限增长。
+        for name in ("compose.yaml", "compose.offline.yaml"):
+            text = read(name)
+            self.assertIn("logging:", text, name)
+            self.assertIn("json-file", text, name)
+            self.assertIn('max-size: "50m"', text, name)
+            self.assertIn('max-file: "5"', text, name)
 
     def test_offline_compose_uses_prebuilt_image(self):
         text = read("compose.offline.yaml")
         self.assertNotIn("build:", text)
-        self.assertIn("kaohe-tool:2.0.0", text)
-        self.assertIn("8082:8760", text)
+        self.assertIn("kaohe-tool:2.1.0", text)
+        self.assertIn("${KAOHE_PORT:-8082}:8760", text)
 
     def test_dockerignore_keeps_runtime_data_out(self):
         text = read(".dockerignore")

@@ -675,6 +675,9 @@ def write_import_stats(kb, b, ws_data, blocks, schedule, new_day, extra_dates, r
         days = len(days_set)
         tgt = to_int(ws_data.cell(r, 4).value) or 0
         cum = result["齐料"][orig]["累计"]
+        if cum is None:
+            # 周末列齐料留空：27-29 指标维持上一个导入日的口径，不重算
+            continue
         need = days * tgt
         kb.cell(r, COL_IMPORT_DAYS).value = days
         kb.cell(r, COL_IMPORT_DAYS).number_format = "0"
@@ -765,6 +768,96 @@ def load_mes(path):
     return agg, ""
 
 
+def _mes_dep_of(wc):
+    """MES 工作中心 → SP/BC/LP，无匹配返回 None。"""
+    wc = str(wc or "").upper()
+    if "SP成品" in wc:
+        return "SP"
+    if "BC" in wc and "线" in wc:
+        return "BC"
+    if "LP" in wc and "线" in wc:
+        return "LP"
+    return None
+
+
+def load_mes_month(path, year, month, upto=None):
+    """MES 投产表：当月按车间累计 [计划数量, 当班完工]，作为「组装投产/月累计产出数据」数据源。
+
+    口径（2026-11-25 定稿）：产出块 M 列（月累计产出数据）直接写当月「当班完工」累计，
+    与历史 M 列公式链（=本周L累计+上一块M）口径一致；upto 之后的日期不计。
+    """
+    if not path or not os.path.exists(path):
+        return {}, "缺少 MES 源文件"
+    wb = openpyxl.load_workbook(path, data_only=True)
+    ws = wb[MES_SHEET] if MES_SHEET in wb.sheetnames else wb[wb.sheetnames[0]]
+    agg = {}
+    for r in range(2, ws.max_row + 1):
+        d = to_date(ws.cell(r, MES_DATE).value)
+        if not d or d.year != year or d.month != month or (upto and d > upto):
+            continue
+        dep = _mes_dep_of(ws.cell(r, MES_WC).value)
+        if not dep:
+            continue
+        a = agg.setdefault(dep, {"plan": 0, "done": 0})
+        a["plan"] += to_int(ws.cell(r, MES_PLAN).value) or 0
+        a["done"] += to_int(ws.cell(r, MES_DONE).value) or 0
+    wb.close()
+    return agg, ""
+
+
+def load_mes_inbound(path, year, month):
+    """MES「入库汇总」透视表：当月各组装车间入库累计（组装入库 S 列数据源，2026-11-25 定稿）。
+
+    表头在第2行：行标签 | BC组装车间 | LP组装车间 | SP组装车间 | 总计；末行为「总计」。
+    只统计 year-month 内的日期行（含补报：MES 文件里的透视随补报更新）。
+    返回 ({dep: 累计}, 透视最后日期, 错误信息)。
+    """
+    if not path or not os.path.exists(path):
+        return {}, None, "缺少 MES 源文件"
+    wb0 = openpyxl.load_workbook(path, read_only=True)
+    has_sheet = "入库汇总" in wb0.sheetnames
+    wb0.close()
+    if not has_sheet:
+        return {}, None, "MES 里没有「入库汇总」sheet"
+    wb = openpyxl.load_workbook(path, data_only=True)
+    ws = wb["入库汇总"]
+    hdr_row = None
+    for r in range(1, min(8, ws.max_row + 1)):
+        if norm(ws.cell(r, 1).value) == "行标签":
+            hdr_row = r
+            break
+    if hdr_row is None:
+        wb.close()
+        return {}, None, "「入库汇总」未找到表头行（应含「行标签」）"
+    col = {}
+    for c in range(2, ws.max_column + 1):
+        h = norm(ws.cell(hdr_row, c).value)
+        if h.startswith("BC"):
+            col["BC"] = c
+        elif h.startswith("LP"):
+            col["LP"] = c
+        elif h.startswith("SP"):
+            col["SP"] = c
+    cum, last = {}, None
+    for r in range(hdr_row + 1, ws.max_row + 1):
+        lab = ws.cell(r, 1).value
+        if lab is None or norm(lab) in ("总计", "合计"):
+            continue
+        d = to_date(lab)
+        if not d or d.year != year or d.month != month:
+            continue
+        if last is None or d > last:
+            last = d
+        for dep, c in col.items():
+            v = ws.cell(r, c).value
+            if isinstance(v, (int, float)):
+                cum[dep] = cum.get(dep, 0) + int(v)
+    wb.close()
+    if not cum:
+        return {}, last, f"「入库汇总」透视里没有 {year}-{month:02d} 的数据"
+    return cum, last, ""
+
+
 # ---------------------------------------------------------------- 解析日考核
 
 def parse_blocks(ws):
@@ -781,9 +874,16 @@ def parse_blocks(ws):
         # 一个块最多 12 行（齐料 10 行 / 产出 5 行），防止把表尾辅助区并进来
         end = min(end, h + 13)
         rows, order = {}, []
+        total_row = subtotal_row = None
         for r in range(h + 1, end):
             nm = norm(ws.cell(r, 1).value)
             if not nm or nm in ("合计", "小计", "部门"):
+                # 合计/小计行单独记行号（不进 rows，避免污染逐行逻辑），
+                # 配套套数公式、产出块合计列都要用
+                if nm == "合计" and total_row is None:
+                    total_row = r
+                elif nm == "小计" and subtotal_row is None:
+                    subtotal_row = r
                 continue
             if nm not in rows:
                 rows[nm] = r
@@ -798,7 +898,8 @@ def parse_blocks(ws):
         else:
             kind = "other"
         blocks.append({"header": h, "rows": rows, "order": order,
-                       "dates": dates, "kind": kind})
+                       "dates": dates, "kind": kind,
+                       "total_row": total_row, "subtotal_row": subtotal_row})
     return blocks
 
 
@@ -813,6 +914,54 @@ def last_filled_day(ws, blocks):
                 if to_int(ws.cell(r, DAY_FIRST_COL + di).value) not in (None, 0):
                     return bi, di, b["dates"][di]
     return None, None, None
+
+
+def last_cum_day(ws, blocks):
+    """最后一个「有累计值」的齐料日日期；找不到返回 None。
+
+    基准只看累计列：累计是脚本写进去的纯数值，而日列是「=本列累计-上一列累计」
+    这类公式。产物在没有 Excel 的容器里生成后没有公式缓存值，若拿它当第二天的底稿，
+    读日列全是 None（`last_filled_day` 会以为那天没写过），于是每天重复写同一列。
+
+    这是 2026-11-10 接列热修（2.0.2）的口径：自动接列必须从累计列出发，
+    再跳到下一个 ERP 导入日，不能机械取「最后一个有数值的日列 + 1」。
+    """
+    first_cum = DAY_FIRST_COL + CUM_OFFSET
+    for bi in range(len(blocks) - 1, -1, -1):
+        b = blocks[bi]
+        if b["kind"] != "ready":
+            continue
+        for di in range(DAY_COUNT - 1, -1, -1):
+            col = first_cum + di
+            for nm, r in b["rows"].items():
+                if nm == "小计":
+                    continue
+                if to_int(ws.cell(r, col).value) is not None:
+                    return b["dates"][di]
+    return None
+
+
+def find_ready_date(blocks, want):
+    """在所有齐料块里按日期找列，返回 (块索引, 日索引, 日期)；找不到返回 None。"""
+    if want is None:
+        return None
+    for i, blk in enumerate(blocks):
+        if blk["kind"] != "ready":
+            continue
+        for j, d in enumerate(blk["dates"]):
+            if d == want:
+                return i, j, d
+    return None
+
+
+def next_import_day(day, schedule):
+    """day 之后（不含）第一个 ERP 导入日：按排班跳过周六/周日。"""
+    d = day + timedelta(days=1)
+    for _ in range(14):
+        if d.weekday() in SCHEDULE_WEEKDAYS[schedule]:
+            return d
+        d += timedelta(days=1)
+    return d
 
 
 # ---------------------------------------------------------------- 计算
@@ -877,10 +1026,36 @@ def calc_lag_tuyin(rows, target, inb, lead=None):
     return out
 
 
+def z_formula(ws, blk, r, label, ref, out_ref, scan_from):
+    """生成「配套套数（扣除投入）」Z 列公式。
+
+    两种口径（2026-11-25 用户定稿，8 个值逐一核对通过）：
+    - 一般 7 行：`= {本行累计格} − $M${产出块合计行}`（扣三个组装的月累计产出合计）
+    - 注塑（涂装）行：**统一公式之外「还需减去涂装这个套数」**，
+      即 `= {本行累计格} − $M${产出块合计行} − $Z${涂装行}`。
+      业务含义：注塑（涂装）给涂装供毛胚，除扣组装投入外，还要再扣涂装行的配套套数。
+      20261125 表实测：235482 − 128329 − 22748 = 84405。
+      历史老公式 `=W3-W8` / `=V18-V23`（本行累计 − 涂装行累计）与之**恒等**
+      （因 S涂装 = M合计 + Z涂装，展开后 M合计相消），但口径表述以本公式为准。
+    """
+    n = norm(label)
+    # 兼容「注塑(涂装)」「注塑（涂装）」「注塑涂装」等写法，且排除「注塑(组装)」
+    is_tz_injection = n.startswith("注塑") and "涂装" in n and "组装" not in n
+    if is_tz_injection and out_ref:
+        tz = blk["rows"].get(norm("涂装"))
+        if tz:
+            return f"={ref}-{out_ref}-$Z${tz}"
+    return f"={ref}-{out_ref}" if out_ref else None
+
+
 def write_rate_and_match(ws, blk, out_blk, cum_col):
-    """订单完成率 = 当日前完成套数 / 当月排产订单数；配套套数 = 当日完成套数 − 三个组装的月累计产出合计。
+    """订单完成率 = 当日前完成套数 / 当月排产订单数；配套套数 = 当日完成套数 − 组装月累计产出合计（M列合计行）。
 
     完成套数取"最近一个有值的累计列"（涂装/印刷当天没数据时自动往前推一天）。
+    配套套数（2026-11-25 定稿）：一般行 = {累计列}{行} − $M${产出块合计行}；
+    注塑（涂装）行 = {累计列}{行} − $M${产出块合计行} − $Z${涂装行}
+    （统一公式之外「还需减去涂装这个套数」，见 z_formula）。
+    历史版本曾生成 =S107-$M$117+$M$118+$M$119（只有首项取负，BC/LP 反被加上），已修复。
     """
     from openpyxl.utils import get_column_letter as _L
     # 排产订单数：块内第一个有值的 Q 列
@@ -890,14 +1065,15 @@ def write_rate_and_match(ws, blk, out_blk, cum_col):
         if v:
             q_row = r
             break
-    # 三个组装的月累计产出合计
-    out_rows = [r for n, r in (out_blk or {}).get("rows", {}).items() if str(ws.cell(r, 1).value).startswith(("SP", "BC", "LP"))]
-    sum_rows = [r for n, r in (out_blk or {}).get("rows", {}).items() if n == norm("合计")]
+    # 组装月累计产出合计：优先用产出块「合计」行；没有合计行时三项全部取负
+    out_rows = [r for n, r in (out_blk or {}).get("rows", {}).items()
+                if str(ws.cell(r, 1).value or "").startswith(("SP", "BC", "LP"))]
+    total_row = (out_blk or {}).get("total_row")
     out_ref = None
-    if sum_rows:
-        out_ref = f"$M${sum_rows[0]}"
+    if total_row:
+        out_ref = f"$M${total_row}"
     elif len(out_rows) >= 3:
-        out_ref = "+".join(f"$M${r}" for r in out_rows)
+        out_ref = "-".join(f"$M${r}" for r in out_rows[:3])   # =S-$M$1-$M$2-$M$3，三项全减
 
     for name_norm, r in blk["rows"].items():
         label = str(ws.cell(r, 1).value or "").strip()
@@ -913,8 +1089,9 @@ def write_rate_and_match(ws, blk, out_blk, cum_col):
         ref = f"{_L(last)}{r}"
         if q_row:
             ws.cell(r, 25).value = f"={ref}/${_L(17)}${q_row}"
-        if out_ref:
-            ws.cell(r, 26).value = f"={ref}-{out_ref}"
+        zf = z_formula(ws, blk, r, label, ref, out_ref, cum_col)
+        if zf:
+            ws.cell(r, 26).value = zf
 
 
 def write_audit_sheet(wb, info):
@@ -1325,6 +1502,127 @@ def run_backfill(args):
     return 0
 
 
+# ---------------------------------------------------------------- 口径刷新
+
+def run_refresh(args):
+    """口径刷新（不新增日列，2026-11-25 定稿口径）：
+    1) 修复全表「配套套数」Z 列公式：历史符号错误 =S92-$M$102+$M$103+$M$104
+       （只有首项取负，BC/LP 反被加进去）→ 统一改为 =S{行}-$M${产出块合计行}；
+    2) 用数据源直写最后一块：
+       组装 M 列（月累计产出数据）= MES 投产表当月「当班完工」累计；
+       组装 S 列（入库汇总）     = MES「入库汇总」透视表当月累计（只计算当月）；
+       涂装/印刷 M 列            = 齐套涂印V2 当月累计。
+    """
+    folder = os.path.abspath(args.inbox) if args.inbox else (
+        os.path.dirname(os.path.abspath(args.master)) if args.master else None)
+    master = args.master or (resolve_inbox(folder)["master"] if folder else None)
+    if not master or not os.path.exists(master):
+        print(json.dumps({"ok": False, "reason": "缺少 --master（要刷新哪张表）"},
+                         ensure_ascii=False))
+        return 2
+    if folder and not (args.tuyin and args.mes):
+        found = resolve_inbox(folder)
+        args.tuyin = args.tuyin or found["tuyin"]
+        args.mes = args.mes or found["mes"]
+    src = os.path.abspath(master)
+    out = args.out or f"{os.path.splitext(src)[0]}-刷新.xlsx"
+
+    wb = openpyxl.load_workbook(src, data_only=False)
+    kb = wb["日考核"]
+    wb_v = openpyxl.load_workbook(src, data_only=True)
+    kb_v = wb_v["日考核"]
+    blocks = parse_blocks(kb_v)
+
+    bi, di, new_day = last_filled_day(kb_v, blocks)
+    if new_day is None:
+        print(json.dumps({"ok": False, "reason": "表内没有可识别的已完成日列"},
+                         ensure_ascii=False))
+        return 1
+
+    tuyin, tuyin_err = load_tuyin(args.tuyin) if args.tuyin else ({"涂装": {}, "印刷": {}}, "")
+    mes_month, mes_month_err = load_mes_month(args.mes, new_day.year, new_day.month, upto=new_day) \
+        if args.mes else ({}, "")
+    inb_cum, inb_last, inb_err = load_mes_inbound(args.mes, new_day.year, new_day.month) \
+        if args.mes else ({}, None, "")
+
+    # 1) 修复 Z 列（配套套数）公式：保留原累计引用，按定稿口径重写减数
+    #    一般行       -> ={累计格}-$M${合计行}
+    #    注塑（涂装）行 -> ={累计格}-$M${合计行}-$Z${涂装行}（还需减去涂装这个套数）
+    z_fixed = []
+    pat = re.compile(r"^=([A-Z]+\d+)((?:[+-]\$?M\$?\d+)+)$")
+    scan_from = DAY_FIRST_COL + CUM_OFFSET + DAY_COUNT - 1   # X 列：累计区最右
+    for i, blk in enumerate(blocks):
+        if blk["kind"] != "ready":
+            continue
+        ob = blocks[i + 1] if i + 1 < len(blocks) and blocks[i + 1]["kind"] == "output" else None
+        total_row = (ob or {}).get("total_row")
+        if not total_row:
+            continue
+        out_ref = f"$M${total_row}"
+        for _nm, r in blk["rows"].items():
+            f = kb.cell(r, 26).value
+            if not isinstance(f, str) or "$M$" not in f.replace(" ", ""):
+                continue
+            m = pat.match(f.replace(" ", "").upper())
+            if not m:
+                continue
+            ref = f"{m.group(1)}"
+            label = str(kb_v.cell(r, 1).value or "").strip()
+            new_f = z_formula(kb_v, blk, r, label, ref, out_ref, scan_from)
+            if not new_f or new_f.upper() == f.replace(" ", "").upper():
+                continue
+            kb.cell(r, 26).value = new_f
+            z_fixed.append({"行": r, "部门": label, "旧": f, "新": new_f})
+
+    # 2) 最后一块直写（涂装/印刷 M 列；组装 M/S 列；合计行是 SUM 公式不动）
+    refreshed = {}
+    last_ready = max((i for i, b in enumerate(blocks) if b["kind"] == "ready"), default=None)
+    if last_ready is not None:
+        b = blocks[last_ready]
+        ob = blocks[last_ready + 1] \
+            if last_ready + 1 < len(blocks) and blocks[last_ready + 1]["kind"] == "output" else None
+        for name in ("涂装", "印刷"):
+            if norm(name) in b["rows"]:
+                r = b["rows"][norm(name)]
+                m_cum = sum(int(x) for d2, x in (tuyin.get(name) or {}).items()
+                            if getattr(d2, "year", None) == new_day.year
+                            and getattr(d2, "month", None) == new_day.month
+                            and d2 <= new_day and isinstance(x, (int, float)) and x)
+                if m_cum:
+                    kb.cell(r, 13).value = m_cum
+                    refreshed[f"{name}_月累计"] = m_cum
+        if ob:
+            for _nm, r in ob["rows"].items():
+                label = str(kb_v.cell(r, 1).value or "").upper()
+                key = "SP" if label.startswith("SP") else ("BC" if label.startswith("BC") else
+                      ("LP" if label.startswith("LP") else None))
+                if not key:
+                    continue
+                mm = mes_month.get(key)
+                if mm and mm.get("done"):
+                    kb.cell(r, 13).value = mm["done"]
+                    refreshed[f"{key}组装_月累计投产"] = mm["done"]
+                sc = inb_cum.get(key)
+                if sc is not None:
+                    kb.cell(r, 19).value = sc
+                    refreshed[f"{key}组装_入库汇总"] = sc
+
+    wb.save(out)
+    res = {"ok": True, "模式": "刷新", "源表": src, "输出": out,
+           "基准日期": ymd(new_day), "Z列公式修复数": len(z_fixed),
+           "Z列明细": z_fixed[:10] if len(z_fixed) > 10 else z_fixed,
+           "刷新值": refreshed,
+           "入库汇总_透视最后日期": ymd(inb_last) if inb_last else None}
+    warns = [w for w in (tuyin_err, mes_month_err, inb_err) if w]
+    if warns:
+        res["警告"] = warns
+    if not args.no_recalc:
+        res["Excel重算"] = "成功" if excel_recalc(os.path.abspath(out)) \
+            else "失败（公式缓存值可能为空，用 Excel 打开会自动重算）"
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="四源 -> 次日中宇产能表")
     ap.add_argument("--master", help="中宇产能表(上一天).xlsx；使用 --inbox 时可省略")
@@ -1346,11 +1644,19 @@ def main():
                          "single=单休周六上班(周一至周六导入，周日归下周一)")
     ap.add_argument("--backfill", help="补录某一天的 ERP 数据(YYYY-MM-DD)：从 --inbox 找文件名含该日期的 "
                                        "QLBG 文件，写入该日齐料列，并重算其后所有列的当日值与派生指标")
+    ap.add_argument("--refresh", action="store_true",
+                    help="口径刷新（不新增日列）：修复全表「配套套数」Z 列公式（符号错误），"
+                         "并把最后一块的组装投产 M 列（MES 当月完工累计）、入库汇总 S 列（MES入库汇总"
+                         "透视当月累计）、涂装/印刷 M 列（齐套涂印V2 当月累计）直写刷新")
     args = ap.parse_args()
 
     # 补录分支：回填某一天的 ERP 齐料并重算其后各列，不新增列
     if args.backfill:
         return run_backfill(args)
+
+    # 刷新分支：修 Z 列公式 + 最后一块 M/S 直写，不新增日列
+    if args.refresh:
+        return run_refresh(args)
 
     if args.inbox:
         folder = os.path.abspath(args.inbox)
@@ -1416,29 +1722,34 @@ def main():
             return 1
         bi, new_di, new_day = found
     else:
-        bi, di, last_day = last_filled_day(kb_v, blocks)
-        if bi is None:
+        # 自动接列：基准取「最后一个有累计值的齐料日」，再跳到下一个 ERP 导入日。
+        # 不能机械取「最后一个有数值的日列 + 1」：涂装/印刷/SP·BC·LP 会在周末列先有数，
+        # 那样会接出周六/周日列；而周末列的齐料按排班口径留空，页面就会整屏是 0。
+        last_cum = last_cum_day(kb_v, blocks)
+        if last_cum is None:
             print(json.dumps({"ok": False, "error": "日考核里找不到已填数的齐料块"},
                              ensure_ascii=False))
             return 1
 
-        new_di = di + 1
-        if new_di >= DAY_COUNT:
-            print(json.dumps({"ok": False,
-                              "error": "本周块已填满 7 天，需要开新周块（脚本暂不支持自动开周）"},
-                             ensure_ascii=False))
+        want = next_import_day(last_cum, args.schedule)
+        found = find_ready_date(blocks, want)
+        if found is None:
+            print(json.dumps({
+                "ok": False,
+                "error": f"日考核里没有 {ymd(want)} 这一列（最后一列累计是 {ymd(last_cum)}）："
+                         f"请先在日考核里开好这一天所在的新周块，或用 --day 指定要写的日期",
+            }, ensure_ascii=False))
             return 1
-        new_day = blocks[bi]["dates"][new_di]
+        bi, new_di, new_day = found
     target = new_day + timedelta(days=1)     # 新列的考核日 = 次日
 
-    # 排班校验：周日任何模式都不导入；双休模式下周六也不该有列
+    # 排班校验：周末列齐料部门留空（双休周六周日不计、单休周日不计），
+    # 但涂装/印刷/SP/BC/LP 组装周末照常取齐套涂印V2 / MES 数据写入（2026-11-09 定稿口径）
+    weekend_blank = new_day.weekday() not in SCHEDULE_WEEKDAYS[args.schedule]
     sched_warn = []
-    if new_day.weekday() == 6:
-        sched_warn.append(f"{ymd(new_day)} 是周日：ERP 周日不导入数据，该列不会有新材料可算；"
-                          f"周末的量应并入下一个导入日（周一）")
-    elif new_day.weekday() == 5 and args.schedule == "double":
-        sched_warn.append(f"{ymd(new_day)} 是周六：当前为双休模式（周六不导入ERP）。"
-                          f"若周六上班请改用 --schedule single")
+    if weekend_blank:
+        sched_warn.append(f"{ymd(new_day)} 是周末：齐料部门按排班口径留空（双休=周六周日、"
+                          f"单休=周日），涂装/印刷/SP/BC/LP 组装照常写入")
 
     # 读源
     overlay = read_qlbg(args.qlbg) if args.qlbg else {}
@@ -1451,6 +1762,11 @@ def main():
                                   fill_qty_blank=args.fill_qty_blank)
     tuyin, tuyin_err = load_tuyin(args.tuyin)
     mes, mes_err = load_mes(args.mes)
+    # 组装投产（M列）/ 组装入库（S列）的月累计数据源（2026-11-25 定稿口径）
+    mes_month, mes_month_err = load_mes_month(args.mes, new_day.year, new_day.month, upto=new_day) \
+        if args.mes else ({}, "")
+    inb_cum, inb_last, inb_err = load_mes_inbound(args.mes, new_day.year, new_day.month) \
+        if args.mes else ({}, None, "")
 
     # 算齐料
     dept_index = {norm(k): k for k in DEPT_COLS}
@@ -1489,6 +1805,12 @@ def main():
         for ld in {LAG_LEAD, LAG_TUYIN_LEAD, *LAG_LEAD_MAP.values()}
     }
     for name in ready_names:
+        if weekend_blank:
+            # 周末列：齐料部门不计（ERP 不导入），整行留空，累计落后 N 也不动，
+            # 保持上一个导入日（通常是周五）的值；周一列再由累计差覆盖周末的量
+            result["齐料"][name] = {"当日": None, "累计": None,
+                                  "备注": "周末列：该部门双休/周日不计，留空"}
+            continue
         r = b["rows"][norm(name)]
         # 基准必须是「上一个真正有累计值的列」：周末整列空缺、或新周块首列时，
         # 机械用 cum_col-1 会让当日值虚增成整段累计。
@@ -1522,12 +1844,21 @@ def main():
         r = b["rows"][norm(name)]
         v = tuyin.get(name, {}).get(new_day)
         prev_ref_col, prev, prev_row, prev_date = prev_cum_across(kb_v, blocks, bi, norm(name), cum_col)
+        # M 列（月累计产出数据）：齐套涂印V2 当月累计直写，替代公式链（2026-11-25 定稿）
+        m_cum = sum(int(x) for d2, x in (tuyin.get(name) or {}).items()
+                    if getattr(d2, "year", None) == new_day.year
+                    and getattr(d2, "month", None) == new_day.month
+                    and d2 <= new_day and isinstance(x, (int, float)) and x)
+        if m_cum:
+            kb.cell(r, 13).value = m_cum
         if v is None:
-            result["涂印"][name] = {"当日": None, "备注": "源表无该日期数据，留空"}
+            result["涂印"][name] = {"当日": None, "月累计": m_cum or None,
+                                  "备注": "源表无该日期数据，日值留空；月累计已按当月全部数据刷新"}
             continue
         kb.cell(r, day_col).value = v
         kb.cell(r, cum_col).value = (prev or 0) + v
-        result["涂印"][name] = {"当日": v, "累计": (prev or 0) + v, "前一日累计": prev,
+        result["涂印"][name] = {"当日": v, "累计": (prev or 0) + v, "月累计": m_cum or None,
+                              "前一日累计": prev,
                               "前一日累计列": openpyxl.utils.get_column_letter(prev_ref_col)
                                           if prev_ref_col else None}
 
@@ -1580,6 +1911,17 @@ def main():
             else:
                 result["产出"][name] = {"完工": None, "备注": "MES 无该日期数据，留空"}
 
+            # M 列（月累计产出数据）：MES 投产表当月「当班完工」累计直写，替代公式链（2026-11-25 定稿）
+            mm = mes_month.get(key)
+            if mm and mm.get("done"):
+                kb.cell(r, 13).value = mm["done"]
+                result["产出"][name]["月累计投产"] = mm["done"]
+            # S 列（入库汇总）：MES「入库汇总」透视表当月累计直写（只计算当月）
+            sc = inb_cum.get(key)
+            if sc is not None:
+                kb.cell(r, 19).value = sc
+                result["产出"][name]["入库汇总"] = sc
+
             # 产出落后 = 累计产出 − 上班天数 × 每日目标（落后为负）
             m_old = to_int(kb_v.cell(r, 13).value) or 0
             done = a["done"] if a else 0
@@ -1595,8 +1937,8 @@ def main():
             result["产出"][name]["落后"] = lag_out
             result["产出"][name]["上班天数"] = days
         write_rate_and_match(kb, b, ob, cum_col)
-        if norm("合计") in ob["rows"]:
-            r = ob["rows"][norm("合计")]
+        if ob.get("total_row"):
+            r = ob["total_row"]
             rs = [ob["rows"][norm(n)] for n in out_depts]
             kb.cell(r, day_col).value = (f"=SUM({openpyxl.utils.get_column_letter(day_col)}{min(rs)}:"
                                          f"{openpyxl.utils.get_column_letter(day_col)}{max(rs)})")
@@ -1641,6 +1983,9 @@ def main():
             "MES 投产": args.mes or "",
             "完成套数口径": "上线日期 ≤ 考核日+提前期，且该部门欠料列全空（注塑/五金/精机/外采 取自 ERP 欠料报告）",
             "涂印产出口径": "涂装/印刷取齐套涂印V2 入库；SP/BC/LP 取 MES 当班完工，缺失则留空待手工补",
+            "组装投产口径": "M列（月累计产出数据）= MES 投产表当月「当班完工」累计（SP/BC/LP）；涂装/印刷 = 齐套涂印V2 当月累计",
+            "组装入库口径": "S列（入库汇总）= MES「入库汇总」透视表当月累计（只计算当月）",
+            "配套套数口径": "当日累计完成套数 − M列合计行（2026-11-25 修复符号错误）",
         },
         "部门": _depts,
         "覆盖明细": _cover,
@@ -1669,6 +2014,14 @@ def main():
         result["警告"] = result.get("警告", []) + [tuyin_err]
     if mes_err:
         result["警告"] = result.get("警告", []) + [mes_err]
+    if mes_month_err:
+        result["警告"] = result.get("警告", []) + [f"MES月累计投产：{mes_month_err}"]
+    if inb_err:
+        result["警告"] = result.get("警告", []) + [f"MES入库汇总：{inb_err}"]
+    result["入库汇总_透视最后日期"] = ymd(inb_last) if inb_last else None
+    if inb_last and inb_last < new_day:
+        result["警告"] = result.get("警告", []) + [
+            f"MES入库汇总透视只更新到 {ymd(inb_last)}，之后日期的补报未含在 S 列里"]
     if sched_warn:
         result["警告"] = result.get("警告", []) + sched_warn
 

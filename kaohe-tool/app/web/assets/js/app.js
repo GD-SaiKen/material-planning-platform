@@ -47,30 +47,74 @@
     }
   }
 
-  function health() {
+  // 健康检查：api.health 自带 10 秒超时；失败按 5/10/20/40/60 秒退避，
+  // 成功后 30 秒心跳；从离线恢复时不用手动刷新，重载当前视图即可（1.3.1 口径）。
+  var HEALTH_PERIOD_MS = 30000;
+  var HEALTH_BACKOFF_MS = [5000, 10000, 20000, 40000, 60000];
+
+  var healthTimer = null;
+  var healthAttempt = 0;
+  var wasOffline = false;
+
+  function setServerState(online, data) {
+    var tag = document.getElementById('serverTag');
+    var text = document.getElementById('serverState');
+    var menu = document.getElementById('menuServerState');
+
+    if (!online) {
+      if (tag) { tag.className = 'tag tag-red'; }
+      if (text) { text.textContent = '服务未连接'; }
+      if (menu) { menu.className = 'mi-badge'; menu.textContent = '离线'; }
+      return;
+    }
+
+    if (tag) { tag.className = 'tag tag-green'; }
+    if (text) { text.textContent = '服务在线'; }
+    if (menu) { menu.className = 'mi-badge ok'; menu.textContent = '在线'; }
+
+    if (data && data.version) {
+      var version = document.getElementById('version');
+      if (version) { version.textContent = 'v' + data.version; }
+      var sidebarVersion = document.getElementById('sidebarVersion');
+      if (sidebarVersion) { sidebarVersion.textContent = 'v' + data.version; }
+      var footerVersion = document.getElementById('footerVersion');
+      if (footerVersion) { footerVersion.textContent = 'v' + data.version; }
+    }
+    applyCapabilities(data);
+  }
+
+  function scheduleHealth(delay) {
+    if (healthTimer) { window.clearTimeout(healthTimer); }
+    healthTimer = window.setTimeout(checkHealth, delay);
+  }
+
+  function checkHealth() {
     api.health(function (err, data) {
-      var tag = document.getElementById('serverTag');
-      var text = document.getElementById('serverState');
-      var menu = document.getElementById('menuServerState');
       if (err) {
-        if (tag) { tag.className = 'tag tag-red'; }
-        if (text) { text.textContent = '服务未连接'; }
-        if (menu) { menu.className = 'mi-badge'; menu.textContent = '离线'; }
+        wasOffline = true;
+        setServerState(false);
+        var index = Math.min(healthAttempt, HEALTH_BACKOFF_MS.length - 1);
+        healthAttempt++;
+        scheduleHealth(HEALTH_BACKOFF_MS[index]);
         return;
       }
 
-      if (tag) { tag.className = 'tag tag-green'; }
-      if (text) { text.textContent = '服务在线'; }
-      if (menu) { menu.className = 'mi-badge ok'; menu.textContent = '在线'; }
-
-      if (data.version) {
-        document.getElementById('version').textContent = 'v' + data.version;
-        var sidebarVersion = document.getElementById('sidebarVersion');
-        if (sidebarVersion) { sidebarVersion.textContent = 'v' + data.version; }
-        var footerVersion = document.getElementById('footerVersion');
-        if (footerVersion) { footerVersion.textContent = 'v' + data.version; }
+      healthAttempt = 0;
+      setServerState(true, data);
+      if (wasOffline) {
+        wasOffline = false;
+        recoverView();
       }
-      applyCapabilities(data);
+      scheduleHealth(HEALTH_PERIOD_MS);
+    });
+  }
+
+  // 恢复后重载当前路由：daily 会重新扫描，其它模块会重新取状态。
+  // 正在生成（HLH.busy）时不打断，等下一轮心跳再补。
+  function recoverView() {
+    if (HLH.busy) { return; }
+    loadModules(function () {
+      if (HLH.router && HLH.router.refresh) { HLH.router.refresh(); }
     });
   }
 
@@ -84,7 +128,16 @@
 
   function boot() {
     bindShell();
-    health();
+    checkHealth();
+
+    dom.on(window, 'online', function () {
+      healthAttempt = 0;
+      checkHealth();
+    });
+    dom.on(window, 'offline', function () {
+      wasOffline = true;
+      setServerState(false);
+    });
 
     loadModules(function () {
       HLH.router.start();

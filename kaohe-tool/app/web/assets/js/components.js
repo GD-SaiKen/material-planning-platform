@@ -124,10 +124,10 @@
   }
 
   function tabs(items, activeId) {
-    var html = '<div class="seg" role="tablist">';
+    var html = '<div class="seg seg-tabs" role="tablist">';
     for (var i = 0; i < (items || []).length; i++) {
       var on = items[i].id === activeId;
-      html += '<button class="btn btn-sm' + (on ? ' btn-primary' : '') + '" type="button"'
+      html += '<button class="seg-tab' + (on ? ' is-active' : '') + '" type="button"'
             + ' role="tab" aria-selected="' + (on ? 'true' : 'false') + '"'
             + ' data-tab="' + esc(items[i].id) + '">' + esc(items[i].label) + '</button>';
     }
@@ -153,14 +153,15 @@
     var html = '';
     for (var i = 0; i < (outputs || []).length; i++) {
       var item = outputs[i];
-      html += '<a class="btn btn-primary" href="' + esc(item.url) + '" download>'
+      html += '<a class="btn btn-download" href="' + esc(item.url) + '" download>'
             + icon('download') + esc(item.name) + '</a>';
       if (item.size) {
         html += '<span class="tag tag-plain">' + esc(fmt.size(item.size)) + '</span>';
       }
     }
-    return html ? '<div class="btn-row">' + html + '</div>'
-                : empty('本次没有产生文件，请查看告警。');
+    if (!html) { return empty('本次没有产生文件，请查看告警。'); }
+    return '<div class="result-actions"><span class="ra-label">产物</span>'
+         +   '<div class="btn-row">' + html + '</div></div>';
   }
 
   function errorBanner(message, log) {

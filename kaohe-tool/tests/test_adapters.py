@@ -79,6 +79,24 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(row["cum"], 70)
         self.assertEqual(row["openOrders"], 3)
 
+    def test_tuyin_rows_are_taken_from_tuyin_map(self):
+        # 真实引擎的「齐料」只有 6 个前工序，涂装 / 印刷 单独放在「涂印」里。
+        payload = {
+            "ok": True,
+            "齐料": {"注塑": {"当日": 1, "累计": 2}},
+            "累计落后": {"涂装": {"套数": -2, "应完成": 72, "已完成": 70, "未完成单数": 3}},
+            "涂印": {"涂装": {"当日": 7, "累计": 70}},
+            "导入天数口径": {},
+        }
+        view = adapters.build_view(payload, 0, "")
+        self.assertEqual([r["name"] for r in view["ready"]], ["注塑"])
+        self.assertEqual([r["name"] for r in view["tuyin"]], ["涂装"])
+        row = view["tuyin"][0]
+        self.assertEqual(row["today"], 7)
+        self.assertEqual(row["cum"], 70)
+        self.assertEqual(row["openOrders"], 3)
+        self.assertEqual(view["summary"]["frontToday"], 1)
+
     def test_summary(self):
         summary = self.view["summary"]
         self.assertEqual(summary["frontToday"], 10)

@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """模块注册表：清单、槽位解析、参数校验、文件用途。"""
 import os
 import unittest
@@ -9,9 +9,9 @@ from server import modules
 
 
 class RegistryTest(unittest.TestCase):
-    def test_five_business_modules_in_order(self):
+    def test_four_business_modules_in_order(self):
         keys = [m["key"] for m in modules.public_list()]
-        self.assertEqual(keys, ["daily", "month-plan", "shortage", "reply", "no-reply"])
+        self.assertEqual(keys, ["daily", "month-plan", "shortage", "reply", "kanban"])
 
     def test_labels_and_groups(self):
         labels = {m["key"]: (m["label"], m["group"], m["route"]) for m in modules.public_list()}
@@ -19,7 +19,7 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(labels["month-plan"][:2], ("月计划回填", "计划"))
         self.assertEqual(labels["shortage"][:2], ("前车间欠料分析", "欠料"))
         self.assertEqual(labels["reply"][:2], ("采购欠料回复", "欠料"))
-        self.assertEqual(labels["no-reply"][:2], ("每日欠回复", "欠料"))
+        self.assertEqual(labels["kanban"][:2], ("日欠料看板", "欠料"))
 
     def test_unknown_module_returns_none(self):
         self.assertIsNone(modules.get("nope"))
@@ -69,7 +69,7 @@ class ResolveTest(unittest.TestCase):
 
     def test_newest_wins_when_two_versions(self):
         support.make_workbook(os.path.join(self.inbox, "采购欠料日回复20261107.xlsx"))
-        data = modules.resolve("no-reply", self.inbox)
+        data = modules.resolve("reply", self.inbox)
         self.assertEqual(os.path.basename(data["picked"]["purchase_ledger"]),
                          "采购欠料日回复20261107.xlsx")
 
@@ -116,7 +116,7 @@ class UsageTest(unittest.TestCase):
                              ["lp_plan"])
             self.assertEqual(
                 sorted(u["module"] for u in by_name["采购欠料日回复20261106.xlsx"]["usedBy"]),
-                ["no-reply", "reply"])
+                ["reply"])
 
 
 if __name__ == "__main__":

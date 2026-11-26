@@ -42,33 +42,6 @@ class ReplyViewTest(unittest.TestCase):
         self.assertEqual(view["warnings"], [])
 
 
-class NoReplyViewTest(unittest.TestCase):
-    def payload(self, abn=45, over=13, total=522, no_reply=None):
-        return {
-            "ok": True, "engine": "no_reply",
-            "kpis": [{"label": "欠回复合计",
-                      "value": no_reply if no_reply is not None else abn + over}],
-            "facts": {"total": total, "abn": abn, "over": over,
-                      "no_reply": no_reply if no_reply is not None else abn + over,
-                      "detail_rows": abn + over},
-            "tables": [], "warnings": [], "outputs": [],
-        }
-
-    def test_title(self):
-        view = module_views.build("no-reply", self.payload())
-        self.assertEqual(view["title"], "每日欠回复")
-
-    def test_consistency_holds_silently(self):
-        view = module_views.build("no-reply", self.payload())
-        errors = [w for w in view["warnings"] if w["level"] == "error"]
-        self.assertEqual(errors, [])
-        self.assertTrue(any(w["level"] == "info" for w in view["warnings"]))
-
-    def test_consistency_break_is_reported(self):
-        view = module_views.build("no-reply", self.payload(no_reply=99))
-        self.assertTrue(any("对不上" in w["text"] for w in view["warnings"]))
-
-
 class ShortageViewTest(unittest.TestCase):
     def payload(self, failed=0, paint=121, assembly=42, overlap=2):
         return {

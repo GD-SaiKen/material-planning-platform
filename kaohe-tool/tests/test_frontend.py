@@ -64,9 +64,19 @@ class FrontendTest(unittest.TestCase):
 
     def test_templates_cover_all_routes(self):
         html = self.read("index.html")
-        for key in ("daily", "month-plan", "shortage", "reply", "no-reply",
+        for key in ("daily", "month-plan", "shortage", "reply",
                     "sources", "runs", "pending"):
             self.assertIn('id="tpl-%s"' % key, html, key)
+
+    def test_retired_no_reply_route_is_removed(self):
+        # 2026-11-09 下线：入口、模板、脚本都不再出现；老链接由 router 跳到 reply
+        html = self.read("index.html")
+        self.assertNotIn('data-nav="no-reply"', html)
+        self.assertNotIn('id="tpl-no-reply"', html)
+        self.assertNotIn("views/no_reply.js", html)
+        self.assertNotIn("每日欠回复", html)
+        router = self.read("assets", "js", "router.js")
+        self.assertIn("'no-reply': 'reply'", router)
 
     def test_daily_view_keeps_required_ids(self):
         html = self.read("index.html")
@@ -111,9 +121,21 @@ class FrontendTest(unittest.TestCase):
         self.assertIn("moduleState", page)
         self.assertIn("moduleRun", page)
 
+    def test_health_check_has_timeout_backoff_and_refresh(self):
+        # 1.3.1 的加固口径：健康检查 10 秒超时 + 退避 + 心跳 + 恢复后重载当前视图
+        api = self.read("assets", "js", "api.js")
+        self.assertIn("HEALTH_TIMEOUT_MS", api)
+        self.assertIn("ontimeout", api)
+        boot = self.read("assets", "js", "app.js")
+        self.assertIn("HEALTH_PERIOD_MS", boot)
+        self.assertIn("HEALTH_BACKOFF_MS", boot)
+        self.assertIn("router.refresh", boot)
+        router = self.read("assets", "js", "router.js")
+        self.assertIn("refresh: refresh", router)
+
     def test_all_views_registered(self):
         for name, key in (("daily", "daily"), ("sources", "sources"), ("runs", "runs"),
-                          ("reply", "reply"), ("no_reply", "no-reply"),
+                          ("reply", "reply"),
                           ("shortage", "shortage"), ("month_plan", "month-plan")):
             source = self.read("assets", "js", "views", name + ".js")
             self.assertIn("views", source, name)
@@ -142,6 +164,51 @@ class FrontendTest(unittest.TestCase):
     def test_reduced_motion_fallback(self):
         css = self.read("assets", "css", "app.css")
         self.assertIn("prefers-reduced-motion", css)
+
+    # ------------------------------------------------------------- 视觉层级（2.0.3）
+
+    def test_each_page_declares_module_identity(self):
+        # 四个业务页与两个共享页各带 data-module，识别色只落在页头图标底
+        html = self.read("index.html")
+        for key in ("daily", "month-plan", "shortage", "reply",
+                    "sources", "runs", "pending"):
+            self.assertIn('data-module="%s"' % key, html, key)
+
+    def test_one_primary_action_per_page(self):
+        # 每页只有一个实心主动作（开始生成）；扫描、下载、打开目录都是辅助/结果动作
+        html = self.read("index.html")
+        self.assertEqual(html.count("btn-primary"), 1)
+        self.assertIn('<button class="btn" id="btnScan"', html)
+        self.assertIn('class="btn btn-download" id="btnDownload"', html)
+
+    def test_module_tabs_do_not_compete_with_primary(self):
+        page = self.read("assets", "js", "module-page.js")
+        self.assertIn("seg-tab", page)
+        self.assertIn("is-active", page)
+        self.assertNotIn("btn btn-sm' + (i === 0 ? ' btn-primary'", page)
+
+    def test_download_actions_are_outline_and_labelled(self):
+        comp = self.read("assets", "js", "components.js")
+        self.assertIn("btn-download", comp)
+        self.assertIn("result-actions", comp)
+        self.assertIn("产物", comp)
+
+    def test_css_has_module_accents_focus_and_result_actions(self):
+        css = self.read("assets", "css", "app.css")
+        for token in ("--module-accent", "--module-tint", ":focus-visible",
+                      "result-actions", "seg-tab", "menu-item.active::before"):
+            self.assertIn(token, css, token)
+        # 模块识别色不得复用状态色变量（绿/橙/红只表达状态）
+        for status in ("--success", "--warning", "--danger"):
+            self.assertNotIn("--module-accent: var(%s)" % status, css, status)
+
+    def test_run_button_has_disabled_and_busy_state(self):
+        ui = self.read("assets", "js", "ui.js")
+        self.assertIn("btn.disabled = running || !readyAll", ui)
+        self.assertIn("正在生成", ui)
+        page = self.read("assets", "js", "module-page.js")
+        self.assertIn("btn.disabled = true", page)
+        self.assertIn("正在运行", page)
 
 
 if __name__ == "__main__":

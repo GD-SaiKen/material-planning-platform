@@ -470,3 +470,150 @@ body.redesign .sidebar-user .su-hint { color: var(--text-3); }
   }
   .bar-fill { width: 100%; }
 }
+
+/* ============================================================ 2.0.3 视觉层级
+
+   目标：每页只有一个高强调主动作；辅助动作贴近它作用的文件/输入；结果动作固定在结果区，
+   未产生结果时不出现；模块身份只落在页头与侧栏，不参与状态语义。
+   状态色保持原义：绿=就绪/成功、橙=待处理、红=错误；模块识别色不得替代它们。 */
+
+/* 模块识别色：集中定义、低饱和，只用于页头图标底与侧栏选中 */
+.page                            { --module-accent:#4B5563; --module-tint:#EEF1F5; }
+.page[data-module="daily"]       { --module-accent:#2E5BC4; --module-tint:#EAF1FD; }
+.page[data-module="month-plan"]  { --module-accent:#23615E; --module-tint:#E4F1EF; }
+.page[data-module="shortage"]    { --module-accent:#4F4E96; --module-tint:#ECEBF7; }
+.page[data-module="reply"]       { --module-accent:#7A3D5C; --module-tint:#F6EBF1; }
+.page[data-module="sources"],
+.page[data-module="runs"],
+.page[data-module="pending"]     { --module-accent:#4B5563; --module-tint:#EEF1F5; }
+
+/* 页头：图标底 + 一条细线，四个业务页靠颜色与图形可辨 */
+.page > .page-hd {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.page .page-hd .page-title .ql-ico {
+  width: 18px;
+  height: 18px;
+  padding: 5px;
+  border-radius: 8px;
+  background: var(--module-tint);
+  color: var(--module-accent);
+  vertical-align: -5px;
+  margin-right: 8px;
+}
+
+/* 侧栏：当前项左侧标记 + 字重；分组标题用间距与字距区分 */
+body.redesign .menu-group {
+  padding: 18px 12px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: var(--sidebar-text-3);
+}
+
+body.redesign .menu-group .mg-dot { display: none; }
+
+body.redesign .menu-item {
+  position: relative;
+  padding-left: 14px;
+  font-weight: 500;
+}
+
+body.redesign .menu-item.active {
+  font-weight: 600;
+}
+
+body.redesign .menu-item.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primary);
+}
+
+/* 结果动作：描边按钮，与页面主动作（实心）区分；固定在结果区 */
+.btn-download {
+  background: #fff;
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+.btn-download:hover {
+  background: var(--primary-light);
+  border-color: var(--primary-dark);
+  color: var(--primary-dark);
+}
+
+.result-actions {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  gap: 10px;
+  -ms-flex-wrap: wrap;
+  flex-wrap: wrap;
+}
+
+.result-actions .ra-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--text-3);
+}
+
+/* 结果页签：选中态用白底 + 主题字，不再与主动作抢实心蓝 */
+.seg-tabs { gap: 2px; -ms-flex-wrap: wrap; flex-wrap: wrap; }
+
+.seg-tab {
+  border: 0;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+
+.seg-tab:hover { color: var(--text); }
+
+.seg-tab.is-active {
+  background: #fff;
+  color: var(--primary-dark);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+/* 键盘焦点：所有可操作元素都有明确的焦点环 */
+.btn:focus-visible,
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* 主动作在运行中只换文案，不因文字变短而跳动 */
+.run-row .btn-primary { min-width: 132px; justify-content: center; }
+
+/* 日欠料看板：单文件看板内嵌，卡片体不留内边距 */
+.kb-bd { padding: 0; }
+.kanban-frame {
+  display: block;
+  width: 100%;
+  height: 72vh;
+  min-height: 640px;
+  border: 0;
+  border-radius: 0 0 4px 4px;
+  background: #fff;
+}

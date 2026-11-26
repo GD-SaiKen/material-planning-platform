@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """2.0 模块接口契约：modules / state / sources / download / run / preview / runs。"""
 import json
 import os
@@ -44,11 +44,11 @@ class _Base(unittest.TestCase):
 
 
 class ModulesEndpointTest(_Base):
-    def test_lists_five_modules(self):
+    def test_lists_four_modules(self):
         data = self.call(api.modules_index)
         self.assertTrue(data["ok"])
-        self.assertEqual(len(data["modules"]), 5)
-        self.assertEqual(data["modules"][0]["key"], "daily")
+        self.assertEqual([m["key"] for m in data["modules"]],
+                         ["daily", "month-plan", "shortage", "reply", "kanban"])
 
     def test_engine_ready_flag_reflects_disk(self):
         data = self.call(api.modules_index)
@@ -96,7 +96,7 @@ class SourcesEndpointTest(_Base):
         names = [f["name"] for f in data["files"]]
         self.assertIn("MES.xlsx", names)
         mes = [f for f in data["files"] if f["name"] == "MES.xlsx"][0]
-        self.assertEqual(sorted(u["module"] for u in mes["usedBy"]), ["daily", "month-plan"])
+        self.assertEqual(sorted(u["module"] for u in mes["usedBy"]), ["daily", "month-plan", "reply"])
         self.assertEqual(data["dir"], self.workdir)
 
     def test_upload_rejects_unknown_module(self):

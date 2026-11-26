@@ -12,6 +12,12 @@ WEB = os.path.join(APP, "web")
 if APP not in sys.path:
     sys.path.insert(0, APP)
 
+# 测试里没有 logging.basicConfig，访问日志的 WARNING/ERROR 会走 lastResort 打到 stderr，
+# 看起来像失败。挂一个 NullHandler 保持安静；assertLogs 会临时替换 handler，仍能断言。
+import logging  # noqa: E402
+
+logging.getLogger("hlh.http").addHandler(logging.NullHandler())
+
 
 class TempDir(object):
     def __enter__(self):

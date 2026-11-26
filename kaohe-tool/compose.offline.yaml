@@ -1,12 +1,16 @@
-name: kaohe-tool
+﻿name: kaohe-tool
 services:
   kaohe:
-    image: kaohe-tool:2.0.0
-    container_name: kaohe-tool
+    image: kaohe-tool:2.1.0
     restart: unless-stopped
     ports:
-      - "8082:8760"
+      - "${KAOHE_PORT:-8082}:8760"
     environment:
       TZ: Asia/Shanghai
     volumes:
       - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"

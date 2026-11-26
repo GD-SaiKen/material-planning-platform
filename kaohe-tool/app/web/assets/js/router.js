@@ -88,8 +88,26 @@
     }
   }
 
+  // 已下线页面：老书签 / 历史链接直接跳到替代页，不落到「模块未就绪」。
+  var RETIRED = { 'no-reply': 'reply' };
+
   function render() {
-    mount(hashKey());
+    var key = hashKey();
+    if (RETIRED[key]) {
+      window.location.replace('#/' + RETIRED[key]);
+      return;
+    }
+    mount(key);
+  }
+
+  // 断线恢复后由 app.js 调用：不改变路由，只把当前视图重新挂一遍
+  // （daily 会重新扫描，其它页面会重新取状态）。
+  function refresh() {
+    if (!current) {
+      render();
+      return;
+    }
+    mount(current.key);
   }
 
   function start() {
@@ -99,6 +117,7 @@
 
   HLH.router = {
     start: start,
+    refresh: refresh,
     go: function (key) {
       window.location.hash = '#/' + key;
     },

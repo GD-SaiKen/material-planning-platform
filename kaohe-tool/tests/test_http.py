@@ -66,6 +66,16 @@ class HttpTest(unittest.TestCase):
         self.assertIn("四份源表", body.decode("utf-8"))
         self.assertIn("Content-Security-Policy", headers)
 
+    def test_kanban_board_allows_inline_and_iframe(self):
+        # 看板是自带 xlsx.js + 内联脚本的单文件页：CSP 必须放宽，且允许同源 iframe
+        status, headers, body = self.request("GET", "/kanban/board")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", headers["Content-Type"])
+        self.assertIn("unsafe-inline", headers["Content-Security-Policy"])
+        self.assertIn("unsafe-eval", headers["Content-Security-Policy"])
+        self.assertEqual(headers["X-Frame-Options"], "SAMEORIGIN")
+        self.assertGreater(len(body), 1000000)
+
     def test_assets(self):
         status, headers, body = self.request("GET", "/assets/css/base.css")
         self.assertEqual(status, 200)
@@ -101,6 +111,17 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(data["version"], config.VERSION)
         self.assertIn("canRecalcExcel", data)
         self.assertIn("canOpenFolder", data)
+
+    def test_health_is_access_logged_with_client_ip(self):
+        # 1.3.1 口径：每条请求 INFO，带客户端 IP；查询串不落日志（可能带业务文件名）。
+        with self.assertLogs("hlh.http", level="INFO") as captured:
+            self.request("GET", "/api/health?probe=%E6%B5%8B%E8%AF%95.xlsx")
+        line = "\n".join(captured.output)
+        self.assertIn("127.0.0.1", line)
+        self.assertIn("/api/health", line)
+        self.assertIn("200", line)
+        self.assertNotIn("probe=", line)
+        self.assertNotIn(".xlsx", line)
 
     def test_state(self):
         status, data = self.get_json("/api/state")

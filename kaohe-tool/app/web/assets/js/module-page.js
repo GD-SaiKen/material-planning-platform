@@ -1,5 +1,5 @@
 /* 物控计划平台 · 模块页共享运行器（ES5）
- * 四个新页面共用：数据源卡 -> 参数卡 -> 运行 -> KPI/表格/告警/下载。
+ * 三个新页面共用：数据源卡 -> 参数卡 -> 运行 -> KPI/表格/告警/下载。
  * 页面差异只在 cfg：标题、结果补充说明。
  */
 (function (window, document) {
@@ -121,7 +121,7 @@
     var panels = '';
     for (var i = 0; i < tables.length; i++) {
       var t = tables[i];
-      bar += '<button class="btn btn-sm' + (i === 0 ? ' btn-primary' : '')
+      bar += '<button class="seg-tab' + (i === 0 ? ' is-active' : '')
            + '" type="button" role="tab" data-tab="' + esc(t.id) + '"'
            + ' aria-selected="' + (i === 0 ? 'true' : 'false') + '">'
            + esc(t.title) + '</button>';
@@ -135,7 +135,7 @@
                   }) + '</div>'
               + '</div>';
     }
-    return '<div class="seg" role="tablist">' + bar + '</div>' + panels;
+    return '<div class="seg seg-tabs" role="tablist">' + bar + '</div>' + panels;
   }
 
   function bindTabs(root) {
@@ -144,10 +144,9 @@
       dom.on(btn, 'click', function () {
         var id = btn.getAttribute('data-tab');
         dom.each(root.querySelectorAll('[data-tab]'), function (other) {
-          other.className = 'btn btn-sm'
-            + (other.getAttribute('data-tab') === id ? ' btn-primary' : '');
-          other.setAttribute('aria-selected',
-            other.getAttribute('data-tab') === id ? 'true' : 'false');
+          var active = other.getAttribute('data-tab') === id;
+          other.className = 'seg-tab' + (active ? ' is-active' : '');
+          other.setAttribute('aria-selected', active ? 'true' : 'false');
         });
         dom.each(root.querySelectorAll('[data-panel]'), function (panel) {
           panel.hidden = panel.getAttribute('data-panel') !== id;
@@ -175,6 +174,7 @@
     html += comp.outputBar(view.outputs);
     box.innerHTML = html;
     bindTabs(box);
+    if (cfg.onResult) { cfg.onResult(view); }
   }
 
   function setStatus(root, text, tone) {

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """调用 vendor 脚本的共用胶水。
 
-四个原脚本的 main() 形态不一致：
+三个原脚本的 main() 形态不一致：
   · analyze_shortage.main(argv)  接受 argv 列表
-  · update_qlbg_reply.main() / update_no_reply.main() / run_all.main() 直接读 sys.argv
+  · update_qlbg_reply.main() / run_all.main() 直接读 sys.argv
 所以必须区别对待，不能统一叫 main(argv)。
 """
 import contextlib

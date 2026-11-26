@@ -210,6 +210,9 @@ def download(cfg, query, body):
         raise ApiError("只能下载该模块输出目录里的文件", 403)
     if not os.path.isfile(path):
         raise ApiError("文件不存在：%s" % os.path.basename(path), 404)
+    # 看板产物是单文件 HTML，其余模块仍只允许下载 Excel
+    if key == "kanban" and path.lower().endswith(".html"):
+        return FileResponse(path, content_type="text/html; charset=utf-8")
     if not path.lower().endswith(config.ALLOWED_EXT):
         raise ApiError("只允许下载 Excel 文件", 403)
     return FileResponse(path)

@@ -1,16 +1,22 @@
 name: kaohe-tool
 services:
   kaohe:
-    image: kaohe-tool:2.0.0
+    image: kaohe-tool:2.1.0
     build:
       context: .
-    container_name: kaohe-tool
     restart: unless-stopped
     ports:
-      # 宿主机 8082 -> 容器 8760；目标机访问 http://<服务器IP>:8082/
-      - "8082:8760"
+      # 宿主机端口可用 KAOHE_PORT 覆盖（如 KAOHE_PORT=8084 docker compose up -d）；
+      # 默认 8082 -> 容器 8760，目标机访问 http://<服务器IP>:8082/
+      - "${KAOHE_PORT:-8082}:8760"
     environment:
       TZ: Asia/Shanghai
     volumes:
       # 源表、产物、config.json 落在宿主机 ./data，重建容器不丢
       - ./data:/app/data
+    logging:
+      # 访问日志每条请求一行，必须有上限，否则 json-file 会无限增长
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"

@@ -38,13 +38,28 @@
     }, null);
   }
 
-  function request(method, url, body, contentType, cb) {
+  function request(method, url, body, contentType, cb, timeoutMs) {
     var xhr;
+    var settled = false;
     try {
       xhr = new XMLHttpRequest();
     } catch (e) {
       fail(cb, { message: '当前浏览器不支持 XMLHttpRequest。' });
       return;
+    }
+
+    // 超时与 readystatechange 可能同时到达：只认第一次回调。
+    function done(error, data) {
+      if (settled) { return; }
+      settled = true;
+      cb(error, data);
+    }
+
+    function failure(error) {
+      if (!error.message) {
+        error.message = error.error || '请求失败';
+      }
+      done(error, null);
     }
 
     xhr.open(method, url, true);
@@ -58,34 +73,43 @@
       if (result.error) {
         failure(result.error);
       } else {
-        cb(null, result.data);
+        done(null, result.data);
       }
     };
 
-    function failure(error) {
-      if (!error.message) {
-        error.message = error.error || '请求失败';
-      }
-      cb(error, null);
+    // 只有健康检查传 timeoutMs：生成要 1–3 分钟，绝不能给 /api/run 设超时。
+    if (timeoutMs) {
+      xhr.timeout = timeoutMs;
+      xhr.ontimeout = function () {
+        failure({
+          status: 0,
+          message: '请求超时（' + Math.round(timeoutMs / 1000)
+            + ' 秒），请确认服务是否还在运行。'
+        });
+      };
     }
 
     try {
       xhr.send(body || null);
     } catch (e) {
-      fail(cb, { message: '请求发送失败：' + e.message });
+      failure({ message: '请求发送失败：' + e.message });
     }
   }
 
-  function get(url, cb) {
-    request('GET', url, null, null, cb);
+  function get(url, cb, timeoutMs) {
+    request('GET', url, null, null, cb, timeoutMs);
   }
 
   function postJson(url, payload, cb) {
     request('POST', url, JSON.stringify(payload), 'application/json; charset=utf-8', cb);
   }
 
+  // 健康检查单独给 10 秒：服务重启的那几秒要能快速失败并按退避重试，
+  // 不能像 /api/run 那样无限等。
+  var HEALTH_TIMEOUT_MS = 10000;
+
   function health(cb) {
-    get('/api/health', cb);
+    get('/api/health', cb, HEALTH_TIMEOUT_MS);
   }
 
   function modules(cb) {

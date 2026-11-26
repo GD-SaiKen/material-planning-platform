@@ -1,6 +1,0 @@
-fastapi
-uvicorn
-openpyxl>=3.1.5
-pandas>=3.0.2
-jinja2>=3.1.6
-pyyaml

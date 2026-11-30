@@ -24,8 +24,9 @@
 >
 > **2026-11-06 工具已切换。** `kaohe-tool/` 现在是 E 盘「每日产能更新 HLH」1.3.0
 > （标准库 HTTP + `app/server` + `app/web` + Docker 8082，数据在 `kaohe-tool/data/`）。
-> 本文以下关于 FastAPI、11 行、`verify_818.py`、PyInstaller 的描述是 8/31 旧版的历史说明，
-> 不再代表当前代码。最新结构以 `kaohe-tool/README.md` 与 `kaohe-tool/docs/架构说明.md` 为准。
+> 本文以下（Run 方式、架构、目录路径、验证脚本等）均为 8/31 旧版的历史说明，
+> 不再代表当前代码；FastAPI、`server/`、`verify_818.py`、PyInstaller 只在历史语境里成立。
+> 最新结构以 `kaohe-tool/README.md` 与 `kaohe-tool/docs/架构说明.md` 为准。
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -38,9 +39,10 @@ Two kinds of things live here:
 1. **Business source files** — the 物控计划录入员's live Excel/Word records (see "The files and how they relate"). `*.xlsx` / `*.docx` are gitignored; the tool's working copies live in `kaohe-tool/data/inbox/`.
 2. **`kaohe-tool/`** — the delivered tool (FastAPI backend + no-framework frontend). It aggregates four source files into the 日考核 11 rows and writes a filled copy of the 总表, replacing manual cross-workbook copy-paste. **Delivery is Docker on the internal network (host port 8082); the PyInstaller `.exe` is legacy/local-only.**
 
-There is no build step, no lint config, and no pytest suite. Regression is three scripts: `verify_818.py`, `verify_fold.py`, `verify_week.py`. `prototype/` is a historical HTML prototype, not the delivered UI. `AGENTS.md` mirrors this file for Codex — keep both in sync when changing repository guidance.
+There is no build step and no lint config. Tests are stdlib `unittest` (168 cases):
+`cd kaohe-tool && python -m unittest discover -s tests`. `prototype/` is a historical HTML prototype, not the delivered UI. `AGENTS.md` mirrors this file for Codex — keep both in sync when changing repository guidance.
 
-Current delivery branch is **`feat/zero-touch-kaohe-loop`**; `main` does not contain the Docker/zero-touch work yet.
+Current 2.1.0 code is on **`feat/kaohe-platform-2.1`** (remote head `a12397f`, same as local HEAD). `main` and `feat/zero-touch-kaohe-loop` both sit at `36fbc1d` (the 欠料全集 merge) and do not contain the 2.1.0 platform changes yet.
 
 ## Run, deploy, verify (`kaohe-tool/`)
 
@@ -54,7 +56,7 @@ docker compose up -d --build    # only after code/dependency changes
 - Server update sequence: external-network window runs `git pull` (branch above) + `docker compose build`; back on the intranet run `docker compose up -d` (no `--build`).
 - Firewall must allow TCP 8082. `compose.yaml` maps `8082:8760`; the container listens on 8760.
 - **Single worker only** — never add `--workers`; `/api/aggregate` loads the ~24 MB MES file and is memory-heavy.
-- Data is mounted: `kaohe-tool/data/inbox` → `/app/inbox`, `kaohe-tool/data/output` → `/app/output`. `.dockerignore` excludes `data/`, `inbox/`, `output/`, `*.xlsx`.
+- Data is mounted: `kaohe-tool/data` → `/app/data`（`inbox/`、`output/`、`runs.jsonl`、`config.json` 都在其下）. `.dockerignore` excludes `data/`, `inbox/`, `output/`, `*.xlsx`.
 
 **Local development (not a delivery path)**
 ```bash
@@ -62,7 +64,7 @@ cd kaohe-tool
 pip install -r requirements.txt          # fastapi / uvicorn / openpyxl / python-multipart
 启动.bat                                  # = uvicorn on 127.0.0.1:8760
 ```
-Dev mode uses `kaohe-tool/inbox/` and `kaohe-tool/output/` (not `data/`), because `config.BASE_DIR` is the source directory rather than `/app`.
+Dev mode reads the same `kaohe-tool/data/inbox/`（`config.DEFAULT_WORKDIR`）; the `/app/data` path only exists inside the container.
 
 **Verification** (needs the 8/18 sample sources in `data/inbox/` or `inbox/`)
 ```bash
@@ -167,7 +169,7 @@ The target/write-back date **is** the master's filename date, via `config.filena
 
 ## The files and how they relate
 
-**中宇产能表`*.xlsx`** — the 总表 (master workbook). Filename carries its snapshot date; newer dated copies supersede older ones. The tool's live copy sits in `kaohe-tool/data/inbox/` (Docker) or `kaohe-tool/inbox/` (dev).
+**中宇产能表`*.xlsx`** — the 总表 (master workbook). Filename carries its snapshot date; newer dated copies supersede older ones. The tool's live copy sits in `kaohe-tool/data/inbox/`.
 - `订单明细` — the live order book, one row per work order. Header on **row 2**; row 1 holds merged 联络员 names. Col 5 = 工单号.
 - `日考核` — daily output vs. target, by 部门. Header row 1, columns E onward are one column per calendar date, punctuated by `第N周累计` / `月累计` / `月目标` / `月达成` roll-ups. The 部门 block (`注塑` … `小计`, then `SP组装`/`BC组装`/`LP组装`/`合计`) **repeats down the sheet, once per week** — `locate_blocks()` matches on column A == `部门` and the Monday in column E.
 - `已完成` — archive of closed orders, same column layout as 订单明细.
@@ -184,7 +186,7 @@ The target/write-back date **is** the master's filename date, via `config.filena
 
 **前制程计划-工作流.docx** — the process description that ties the above together. Read it first when the user's request is about *process* rather than a specific number.
 
-**Docs worth reading**: `docs/工作流程说明.md` (business rules), `docs/使用说明.md` + `kaohe-tool/使用说明.txt` (clerk instructions, 8082/Docker), `docs/反馈问题清单.md` (open questions from the clerk), `docs/项目审计方案.md` (six-dimension audit checklist), and `docs/superpowers/{specs,plans}/` (design and implementation history, including the zero-touch pipeline and Docker rollout).
+**Docs worth reading**: `docs/工作流程说明.md` (business rules, 2026-07 baseline), `docs/使用说明.md` + `kaohe-tool/docs/使用说明.txt` (clerk instructions, 8082/Docker), `docs/反馈问题清单.md` (open questions from the clerk), `docs/项目审计方案.md` (six-dimension audit checklist), and `docs/superpowers/{specs,plans}/` (design and implementation history, including the zero-touch pipeline and Docker rollout).
 
 ## Join keys and shared dimensions
 

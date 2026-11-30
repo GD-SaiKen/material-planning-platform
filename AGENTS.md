@@ -24,8 +24,9 @@
 >
 > **2026-11-06 工具已切换。** `kaohe-tool/` 现在是 E 盘「每日产能更新 HLH」1.3.0
 > （标准库 HTTP + `app/server` + `app/web` + Docker 8082，数据在 `kaohe-tool/data/`）。
-> 本文以下关于 FastAPI、11 行、`verify_818.py`、PyInstaller 的描述是 8/31 旧版的历史说明，
-> 不再代表当前代码。最新结构以 `kaohe-tool/README.md` 与 `kaohe-tool/docs/架构说明.md` 为准。
+> 本文以下（Run 方式、架构、目录路径、验证脚本等）均为 8/31 旧版的历史说明，
+> 不再代表当前代码；FastAPI、`server/`、`verify_818.py`、PyInstaller 只在历史语境里成立。
+> 最新结构以 `kaohe-tool/README.md` 与 `kaohe-tool/docs/架构说明.md` 为准。
 
 This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
 
@@ -38,7 +39,8 @@ Two kinds of things live here:
 1. **Business source files** — the 物控计划录入员's live Excel/Word records (see "The files and how they relate").
 2. **`kaohe-tool/`** — a delivered tool (FastAPI backend + no-framework frontend + PyInstaller `.exe`) that aggregates four source files into the 日考核 11 rows and writes a filled copy of the 总表, replacing manual cross-workbook copy-paste.
 
-There is no build, no test suite. Scripts outside `kaohe-tool/` are throwaway analysis tools unless the user asks to keep them.
+There is no build step. Tests live in `kaohe-tool/tests/` (168 stdlib `unittest` cases;
+run `cd kaohe-tool && python -m unittest discover -s tests`). Scripts outside `kaohe-tool/` are throwaway analysis tools unless the user asks to keep them.
 
 > Business rules (日考核 structure, daily targets, 达标 coloring, 联络员 mechanics) are detailed in `README.md` and `docs/工作流程说明.md`.
 
@@ -50,7 +52,7 @@ Zero-install tool for the clerk. Lives in `kaohe-tool/`.
 - Clerk: double-click `日考核工具.exe` (bundles Python) — starts the server and opens `http://127.0.0.1:8760`.
 - Dev/source: `启动.bat` (= `python -m uvicorn server.main:app --host 127.0.0.1 --port 8760`).
 - Dependencies: `pip install -r requirements.txt` (fastapi / uvicorn / openpyxl).
-- The clerk drops **four** source files into `kaohe-tool/data/inbox/` when running Docker (that folder is mounted as `/app/inbox` in the container). Web upload writes to the same place. `启动.bat` (dev only) still uses `kaohe-tool/inbox/`. `config.resolve_sources()` resolves each by filename glob, except **MES which is matched by content** (its new filename is a random hash — see gotcha below).
+- The clerk drops **four** source files into `kaohe-tool/data/inbox/` (Docker mounts `./data` → `/app/data`; dev reads the same folder). Web upload writes to the same place. `config.resolve_sources()` resolves each by filename glob, except **MES which is matched by content** (its new filename is a random hash — see gotcha below).
 
 **The four sources** (`config.resolve_sources()` → `{master, mes, tuyin, qlbg}`)
 - `master` = 中宇产能表`*.xlsx` (订单明细 + 日考核; its filename 8-digit date **is** the target/write-back date since 8/18).
@@ -108,7 +110,7 @@ python -m PyInstaller --onefile --name 日考核工具 --clean run.py
 
 ## The files and how they relate
 
-**中宇产能表`*.xlsx`** — the 总表 (master workbook). Filename carries its snapshot date; newer dated copies supersede older ones. The tool's live copy sits in `kaohe-tool/inbox/` (currently `20260818`); older snapshots live in the repo root.
+**中宇产能表`*.xlsx`** — the 总表 (master workbook). Filename carries its snapshot date; newer dated copies supersede older ones. The tool's live copy sits in `kaohe-tool/data/inbox/`; older snapshots live in the repo root.
 - `订单明细` — the live order book, one row per work order. Header on **row 2**; row 1 holds merged 联络员 names.
 - `日考核` — daily output vs. target, by 部门. Header row 1, columns E onward are one column per calendar date, punctuated by `第N周累计` / `月累计` / `月目标` / `月达成` roll-ups. The 部门 block (`注塑` … `小计`, then `SP组装`/`BC组装`/`LP组装`/`合计`) **repeats down the sheet, once per month** — do not assume a single contiguous table.
 - `已完成` — archive of closed orders, same column layout as `订单明细`.
@@ -116,12 +118,12 @@ python -m PyInstaller --onefile --name 日考核工具 --clean run.py
 
 **QLBG按人员RENA (57).xlsx** — ERP export, per-planner 欠料 (material shortage) view. Single sheet `sheet2`, header on **row 3**. Adds `需求来源` and `计划码` (F10 / F30 — the two plan codes the workflow doc calls out as the pair to export). Upstream feed into 订单明细.
 
-**MES.xlsx** — MES execution data, the actual-output side (also lives in `kaohe-tool/inbox/`).
+**MES.xlsx** — MES execution data, the actual-output side (also lives in `kaohe-tool/data/inbox/`).
 - `投产` — per-shift line output: 生产日期 / 班次 / 工作中心 / 工序 / 工单号 / 计划数量 / 当班完工 / 未完工数量 / 状态.
 - `入库` — warehouse receipts/issues by 工单号 and 品号.
 - `汇总` — pivot of 投产 vs 入库 giving **已投未入** (issued-but-not-received). Caveat: its numeric columns are date-formatted, so values render as bogus dates like `1900-10-26`. Read the underlying numbers, not the display.
 
-**齐套涂印V2 - 邮件.xlsx** — 涂装/印刷 transfer-to-assembly tracking, emailed out (also in `kaohe-tool/inbox/`). Single sheet, header band spans **rows 5–9**; data starts ~row 10. Holds parallel 涂装 and 印刷 blocks: 转料至仓库日期 + 齐套数, split by 含铝线轮 / 不含铝线轮.
+**齐套涂印V2 - 邮件.xlsx** — 涂装/印刷 transfer-to-assembly tracking, emailed out (also in `kaohe-tool/data/inbox/`). Single sheet, header band spans **rows 5–9**; data starts ~row 10. Holds parallel 涂装 and 印刷 blocks: 转料至仓库日期 + 齐套数, split by 含铝线轮 / 不含铝线轮.
 
 **前制程计划-工作流.docx** — the process description that ties the above together. Read it first when the user's request is about *process* rather than a specific number.
 

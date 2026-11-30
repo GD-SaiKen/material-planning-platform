@@ -60,7 +60,7 @@ Two kinds of things live here:
 There is no build step and no lint config. Tests are stdlib `unittest` (182 cases):
 `cd kaohe-tool && python -m unittest discover -s tests`. `prototype/` is a historical HTML prototype, not the delivered UI. `AGENTS.md` mirrors this file for Codex — keep both in sync when changing repository guidance.
 
-Current 2.1.x code is on **`feat/kaohe-platform-2.1`** (`a12397f` is the 2.1.0 baseline commit; the 2.1.1 backfill/fill hotfix and the 2.1.2 upload-audit/catchup hotfix sit on top). `main` and `feat/zero-touch-kaohe-loop` both sit at `36fbc1d` (the 欠料全集 merge) and do not contain the 2.1.x platform changes yet.
+Current 2.1.x code is on **`main`** (`1dda511`, the only branch; `a12397f` is the 2.1.0 baseline commit, the 2.1.1 backfill/fill hotfix and the 2.1.2 upload-audit/catchup hotfix sit on top). `1dda511` is a `-s ours` merge that brings `36fbc1d` (the 欠料全集 merge) into history while keeping the platform tree; the old `feat/kaohe-platform-2.1` and `feat/zero-touch-kaohe-loop` branches were removed on 2026-11-30. GitHub's default branch is `main`.
 
 ## Run, deploy, verify (`kaohe-tool/`)
 
@@ -71,7 +71,7 @@ docker compose up -d            # normal start; host 8082 -> container 8760
 docker compose up -d --build    # only after code/dependency changes
 ```
 - Open `http://<内网IP>:8082`. No login by design (access control is the intranet only).
-- Server update sequence: external-network window runs `git pull` (branch above) + `docker compose build`; back on the intranet run `docker compose up -d` (no `--build`).
+- Server update sequence: external-network window runs `git pull` on `main` + `docker compose build`; back on the intranet run `docker compose up -d` (no `--build`).
 - Firewall must allow TCP 8082. `compose.yaml` maps `8082:8760`; the container listens on 8760.
 - **Single worker only** — never add `--workers`; `/api/aggregate` loads the ~24 MB MES file and is memory-heavy.
 - Data is mounted: `kaohe-tool/data` → `/app/data`（`inbox/`、`output/`、`runs.jsonl`、`config.json` 都在其下）. `.dockerignore` excludes `data/`, `inbox/`, `output/`, `*.xlsx`.

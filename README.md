@@ -127,13 +127,16 @@ kaohe-tool/
 
 - 远程：`git@github.com:GD-SaiKen/material-planning-platform.git`（SSH；本机在 `~/.ssh/config`
   里用别名 `github.com-missing-materials`，配 `front_end_process_planning_deploy` 部署密钥）。
-- 分支现状：
+- 分支现状（2026-11-30 收敛为单分支）：
 
 | 分支（远端 head） | 头提交 | 说明 |
 |---|---|---|
-| `feat/kaohe-platform-2.1` | `a12397f` + 2.1.1/2.1.2 | 2.1.x 平台交付线（本机工作分支；`a12397f` 是 2.1.0 基线，2.1.1、2.1.2 在其后提交） |
-| `main` | `36fbc1d` | 与 `feat/zero-touch-kaohe-loop` 同点，停在「欠料全集合并」，未含 2.1.0 平台改动 |
-| `feat/zero-touch-kaohe-loop` | `36fbc1d` | 同上；本机同名分支与它已分叉（领先 16 / 落后 1） |
+| `main`（唯一分支，也是 GitHub 默认分支） | `1dda511` | 2.1.2 交付线。`1dda511` 是合并提交：一侧是 `36fbc1d`（欠料全集），另一侧是 2.0/2.1.x 平台线；工作树取平台线（`-s ours`），旧项目的 `demo/`、`agents/`、`skills/`、`_旧系统归档/` 等不进交付树，但仍在历史里可查 |
+| ~~`feat/kaohe-platform-2.1`~~ | 已并入 `main` | 2.0/2.1.0/2.1.1/2.1.2 的平台线，2026-11-30 删除（本地 + 远端） |
+| ~~`feat/zero-touch-kaohe-loop`~~ | 已并入 `main` | 停在 `36fbc1d` 的旧线，同日删除 |
+
+- 本地另有归档 tag `archive/codex-kaohe-release-safety`（8 月「出口安全」改造的 11 个未推送提交，
+  `700a1ba`），分支与 worktree 已删，需要时 `git switch -c <临时分支> archive/codex-kaohe-release-safety` 取回。
 
 - 不提交 `*.xlsx` / `*.docx` / `kaohe-tool/data/`（均在 `.gitignore`）。
 

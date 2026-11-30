@@ -1,4 +1,4 @@
-﻿# Docker 部署说明 · 物控计划平台 2.1.0
+# Docker 部署说明 · 物控计划平台 2.1.2
 
 目标：把网页版放到内网服务器上，同事用 `http://<服务器IP>:8082/` 访问。
 
@@ -82,7 +82,7 @@ docker compose up -d --build
 或者只更新镜像：
 
 ```bash
-docker build -t kaohe-tool:2.1.0 .
+docker build -t kaohe-tool:2.1.2 .
 KAOHE_PORT=8084 docker compose -p kaohe up -d
 ```
 
@@ -90,29 +90,61 @@ KAOHE_PORT=8084 docker compose -p kaohe up -d
 
 ```bash
 curl -s http://127.0.0.1:8084/api/health
-# {"ok":true,"name":"物控计划平台","version":"2.1.0",...}
+# {"ok":true,"name":"物控计划平台","version":"2.1.2",...}
 ```
+
+### 4.1 2.1.1 的离线增量构建（GZINFO 现网，2026-11-30）
+
+现网机没有外网，`FROM debian:latest` 拉不到基础镜像，所以 2.1.1 是用现网 2.1.0 镜像作基座、
+只覆盖 `app/` 构建的（`Dockerfile.2.1.0-base`）：
+
+```bash
+docker build --provenance=false --sbom=false -f Dockerfile.2.1.0-base -t kaohe-tool:2.1.1 ./源码
+# 再 docker compose up -d --force-recreate（compose.yaml 的 image 已改为 kaohe-tool:2.1.1）
+curl -s http://127.0.0.1:8084/api/health      # 期望 version=2.1.1
+```
+
+- **回滚**：`image:` 改回 `kaohe-tool:2.1.0` → `docker compose up -d --force-recreate`；
+  `data/` 格式兼容，不需要恢复数据。2.1.0 镜像保留即可。
+- **正式交付**（能联网的构建机）仍按 §5 用官方 `Dockerfile`（`FROM debian`）重建；
+  两条路径的产物要用同一份 `tests/` 与同一份真实四源各跑一遍再对账。
+
+### 4.2 2.1.2 的离线增量构建（GZINFO 现网，2026-11-30 12:38）
+
+同一天第二次增量：以现网 2.1.1 镜像作基座、只覆盖 `app/`（回传包带 `Dockerfile.2.1.1-base`）：
+
+```bash
+docker build --provenance=false --sbom=false -f Dockerfile.2.1.1-base -t kaohe-tool:2.1.2 ./源码
+# compose.yaml 的 image 已改为 kaohe-tool:2.1.2
+docker compose up -d --force-recreate
+curl -s http://127.0.0.1:8084/api/health      # 期望 version=2.1.2
+curl -s 'http://127.0.0.1:8084/api/uploads?limit=5'   # 上传审计可用
+```
+
+- **回滚**：`image:` 改回 `kaohe-tool:2.1.1` → `docker compose up -d --force-recreate`；
+  `data/` 格式兼容（新增的 `uploads.jsonl` 只是多一个文件），不需要恢复数据。
+- 切 2.1.2 前建议先 `zip`/`tar` 一份 `data/`（现网即 `backup\deploy_20261130\data.before-2.1.2.zip`）。
 
 ## 5. 离线部署（内网常用）
 
 在一台能联网、架构一致（linux/amd64）的机器上：
 
 ```bash
-docker build -t kaohe-tool:2.1.0 .
-docker save kaohe-tool:2.1.0 -o kaohe-tool-2.1.0.tar
-sha256sum kaohe-tool-2.1.0.tar > kaohe-tool-2.1.0.tar.sha256   # 只写哈希，别拼中文文件名
-gzip -9 kaohe-tool-2.1.0.tar          # 可选，体积大约减半
+docker build -t kaohe-tool:2.1.2 .
+docker save kaohe-tool:2.1.2 -o kaohe-tool-2.1.2.tar
+sha256sum kaohe-tool-2.1.2.tar > kaohe-tool-2.1.2.tar.sha256   # 只写哈希，别拼中文文件名
+gzip -9 kaohe-tool-2.1.2.tar          # 可选，体积大约减半
 ```
 
 > 校验文件只放「哈希」或「哈希 + 纯 ASCII 文件名」：早期版本把中文 tar 名写进
 > `.sha256`，跨系统编码丢失后变成 `??????-2.0.0.tar`，`sha256sum -c` 必然失败。
-> 目标机上用 `sha256sum kaohe-tool-2.1.0.tar` 与文件内容人工比对即可。
+> 目标机上用 `sha256sum kaohe-tool-2.1.2.tar` 与文件内容人工比对即可。
 
-把 `kaohe-tool-2.1.0.tar.gz` 拷到目标机：
+把 `kaohe-tool-2.1.2.tar.gz` 拷到目标机：
 
 ```bash
-gunzip kaohe-tool-2.1.0.tar.gz
-docker load -i kaohe-tool-2.1.0.tar
+gunzip kaohe-tool-2.1.2.tar.gz
+docker load -i kaohe-tool-2.1.2.tar
 
 mkdir -p /opt/kaohe/data
 docker run -d --name kaohe-tool --restart unless-stopped \
@@ -120,7 +152,7 @@ docker run -d --name kaohe-tool --restart unless-stopped \
   -v /opt/kaohe/data:/app/data \
   -e TZ=Asia/Shanghai \
   --log-driver json-file --log-opt max-size=50m --log-opt max-file=5 \
-  kaohe-tool:2.1.0
+  kaohe-tool:2.1.2
 ```
 
 访问 `http://<服务器IP>:8084/`。

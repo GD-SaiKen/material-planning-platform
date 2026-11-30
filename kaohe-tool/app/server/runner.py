@@ -11,8 +11,10 @@
 """
 from __future__ import annotations
 
+import datetime
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -61,6 +63,43 @@ def validate_files(workdir, files):
     return cleaned, None
 
 
+def _master_last_day(master_path):
+    """底稿文件名日期 = 考核日；最后写入日 = 文件名日期 - 1。
+
+    这是目录里 中宇产能表YYYYMMDD.xlsx 的既有约定，不依赖读工作簿。
+    """
+    match = re.search(r"(20\d{6})", os.path.basename(master_path or ""))
+    if not match:
+        return None
+    try:
+        day = datetime.datetime.strptime(match.group(1), "%Y%m%d").date()
+    except ValueError:
+        return None
+    return day - datetime.timedelta(days=1)
+
+
+def _catchup_days(master_path, today=None):
+    """返回从底稿次日到「昨天」的缺列日期（含周末，交给引擎按排班留空）。"""
+    last = _master_last_day(master_path)
+    if last is None:
+        return []
+    today = today or datetime.date.today()
+    target = today - datetime.timedelta(days=1)
+    if target <= last:
+        return []
+    days = []
+    day = last + datetime.timedelta(days=1)
+    while day <= target:
+        days.append(day)
+        day += datetime.timedelta(days=1)
+    return days
+
+
+def _out_name_for_day(day):
+    """写 day 这一列，产物名取考核日 = day + 1。"""
+    return "中宇产能表%s.xlsx" % (day + datetime.timedelta(days=1)).strftime("%Y%m%d")
+
+
 def build_command(cfg, files, options):
     """拼出子进程命令行与预期产物路径。"""
     args = _cli_base() + ["--inbox", cfg["workdir"]]
@@ -70,6 +109,12 @@ def build_command(cfg, files, options):
             args += [flag, files[key]]
 
     out_name = _safe_name((options or {}).get("out_name")) or ""
+    if not out_name and (options or {}).get("day"):
+        try:
+            day = datetime.datetime.strptime(str(options["day"])[:10], "%Y-%m-%d").date()
+            out_name = _out_name_for_day(day)
+        except ValueError:
+            out_name = ""
     if not out_name:
         from . import sources
 
@@ -119,18 +164,9 @@ def parse_payload(text):
     return None
 
 
-def run(cfg, files, options, timeout=None):
-    """执行一次生成。
-
-    返回 (payload, log_text, elapsed_seconds)。payload 一定是字典且带 ok 字段；
-    启动失败、超时、输出不可解析都会转成 {"ok": False, "error": ...}。
-    """
-    timeout = timeout or config.RUN_TIMEOUT
-    cleaned, error = validate_files(cfg["workdir"], files)
-    if error:
-        return {"ok": False, "error": error}, "", 0.0
-
-    args, out_path = build_command(cfg, cleaned, options)
+def _run_once(cfg, files, options, timeout):
+    """跑一天：返回 (payload, log_text, out_path, elapsed_seconds)。"""
+    args, out_path = build_command(cfg, files, options)
 
     env = os.environ.copy()
     # 管道默认走系统 ANSI 代码页（中文 Windows 是 GBK），强制 UTF-8 才能稳定解析 JSON
@@ -148,7 +184,7 @@ def run(cfg, files, options, timeout=None):
             creationflags=0x08000000 if os.name == "nt" else 0,
         )
     except (OSError, ValueError) as exc:
-        return {"ok": False, "error": "启动生成进程失败：%s" % exc}, "", time.time() - started
+        return {"ok": False, "error": "启动生成进程失败：%s" % exc}, "", out_path, time.time() - started
 
     try:
         raw, _ = proc.communicate(timeout=timeout)
@@ -163,7 +199,7 @@ def run(cfg, files, options, timeout=None):
             "ok": False,
             "error": "生成超时（超过 %d 分钟），已终止。请检查 Excel 是否卡在弹窗，或稍后重试。" % (timeout // 60),
             "raw": text[-2000:],
-        }, text, time.time() - started
+        }, text, out_path, time.time() - started
 
     elapsed = time.time() - started
     text = decode_output(raw)
@@ -180,7 +216,66 @@ def run(cfg, files, options, timeout=None):
 
     payload["_exitCode"] = proc.returncode
     payload["_outExists"] = bool(out_path and os.path.isfile(out_path))
-    return payload, text, elapsed
+    return payload, text, out_path, elapsed
+
+
+def _run_catchup(cfg, files, options, days, timeout, started):
+    """从底稿次日逐日补写到昨天；每次用上一天的产物作底稿。"""
+    current = dict(files)
+    logs = []
+    written = []
+    payload = None
+    out_path = ""
+    for day in days:
+        remain = timeout - (time.time() - started)
+        if remain <= 30:
+            return {"ok": False,
+                    "error": "追平超时：已补 %s，剩余日期请再点一次" % ("、".join(written) or "0 天")}, \
+                   "".join(logs), time.time() - started
+        opts = dict(options)
+        opts["day"] = day.strftime("%Y-%m-%d")
+        opts["out_name"] = _out_name_for_day(day)
+        opts["force"] = True
+        payload, text, out_path, _elapsed = _run_once(cfg, current, opts, remain)
+        logs.append("=== 追平 %s -> %s ===\n%s" % (day.strftime("%Y-%m-%d"),
+                                                  os.path.basename(out_path), text))
+        if not payload.get("ok"):
+            payload["error"] = "追平 %s 失败：%s" % (day.strftime("%Y-%m-%d"),
+                                                    payload.get("error") or "生成失败")
+            return payload, "".join(logs), time.time() - started
+        current = dict(current)
+        current["master"] = payload.get("输出") or out_path
+        written.append(day.strftime("%Y-%m-%d"))
+
+    if payload is None:
+        return {"ok": False, "error": "没有需要追平的日期"}, "", time.time() - started
+
+    payload["追平"] = {"日期": written, "最终产物": out_path}
+    payload.setdefault("警告", []).append(
+        "已追平断档：%s（共 %d 天）" % ("、".join(written), len(written)))
+    return payload, "".join(logs), time.time() - started
+
+
+def run(cfg, files, options, timeout=None):
+    """执行一次生成（可自动追平到昨天）。
+
+    返回 (payload, log_text, elapsed_seconds)。payload 一定是字典且带 ok 字段；
+    启动失败、超时、输出不可解析都会转成 {"ok": False, "error": ...}。
+    """
+    timeout = timeout or config.RUN_TIMEOUT
+    cleaned, error = validate_files(cfg["workdir"], files)
+    if error:
+        return {"ok": False, "error": error}, "", 0.0
+
+    options = dict(options or {})
+    started = time.time()
+    if options.get("catchup"):
+        days = _catchup_days(cleaned.get("master"))
+        if days:
+            return _run_catchup(cfg, cleaned, options, days, timeout, started)
+
+    payload, text, _out_path, _elapsed = _run_once(cfg, cleaned, options, timeout)
+    return payload, text, time.time() - started
 
 
 # ------------------------------------------------------------------ 2.0 模块引擎

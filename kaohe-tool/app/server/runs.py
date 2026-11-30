@@ -68,6 +68,25 @@ def append(entry, path=None, keep=None):
         return len(lines)
 
 
+def append_upload(name, size, sha256, target_dir, client="", module="", path=None):
+    """上传审计：只记元数据（文件名/大小/hash/目录/客户端），不记文件内容。"""
+    entry = {
+        "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "name": str(name or ""),
+        "size": int(size or 0),
+        "sha256": str(sha256 or ""),
+        "dir": str(target_dir or ""),
+        "client": str(client or ""),
+        "module": str(module or ""),
+    }
+    return append(entry, path=path or config.UPLOADS_PATH, keep=config.MAX_UPLOADS)
+
+
+def read_uploads(limit=100, path=None):
+    """按时间倒序返回最近的上传记录。"""
+    return read(module=None, limit=limit, path=path or config.UPLOADS_PATH)
+
+
 def read(module=None, limit=50, path=None):
     """按时间倒序返回最近 limit 条；module 为空表示不过滤。"""
     path = path or config.RUNS_PATH

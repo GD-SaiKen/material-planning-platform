@@ -18,7 +18,7 @@ import json
 import os
 
 APP_NAME = "物控计划平台"
-VERSION = "2.1.1"
+VERSION = "2.1.2"
 
 # 一次上传允许的最大体积（MES 导出约 24 MB，留足余量）
 MAX_UPLOAD_BYTES = 512 * 1024 * 1024
@@ -47,6 +47,9 @@ STATE_DIR = os.path.join(DATA_DIR, "state")
 RUNS_PATH = os.path.join(DATA_DIR, "runs.jsonl")
 MODULE_ROOT = os.path.join(BASE_DIR, "app", "engines")
 MAX_RUNS = 500
+# 上传审计：时间/文件名/大小/sha256/目录/客户端；只存元数据，不存工作簿内容
+UPLOADS_PATH = os.path.join(DATA_DIR, "uploads.jsonl")
+MAX_UPLOADS = 1000
 
 # 日欠料看板：模板随程序走，同步后的看板落 output/kanban/QLBG看板.html
 KANBAN_TEMPLATE = os.path.join(BASE_DIR, "app", "engines", "kanban", "template.html")

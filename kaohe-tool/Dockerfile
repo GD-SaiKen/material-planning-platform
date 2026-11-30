@@ -1,6 +1,6 @@
 # 物控计划平台 · 网页版镜像
 #
-#   docker build -t kaohe-tool:2.1.0 .
+#   docker build -t kaohe-tool:2.1.2 .
 #   docker compose up -d
 #
 # 基础镜像用 Debian（apt 提供 Python 3 + openpyxl），

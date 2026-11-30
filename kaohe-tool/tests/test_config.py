@@ -77,7 +77,7 @@ class ConfigPathTest(unittest.TestCase):
 class PlatformPathTest(unittest.TestCase):
     def test_name_and_version(self):
         self.assertEqual(config.APP_NAME, "物控计划平台")
-        self.assertEqual(config.VERSION, "2.1.1")
+        self.assertEqual(config.VERSION, "2.1.2")
 
     def test_state_and_runs_paths_live_under_data(self):
         self.assertEqual(config.STATE_DIR, os.path.join(config.DATA_DIR, "state"))

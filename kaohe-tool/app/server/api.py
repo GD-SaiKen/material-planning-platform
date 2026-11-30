@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 
@@ -260,7 +261,18 @@ def runs_index(cfg, query, body):
 # ------------------------------------------------------------------ POST
 
 
-def upload(cfg, query, body):
+def uploads_index(cfg, query, body):
+    try:
+        limit = int(query.get("limit") or 100)
+    except (TypeError, ValueError):
+        limit = 100
+    return Response.json({
+        "ok": True,
+        "uploads": runs.read_uploads(limit=max(1, min(limit, 500))),
+    })
+
+
+def upload(cfg, query, body, client=""):
     name = _safe_filename(query.get("name"))
     if not name:
         raise ApiError("只接受 .xlsx / .xlsm 文件")
@@ -288,7 +300,15 @@ def upload(cfg, query, body):
             pass
         raise ApiError("保存失败：%s（文件可能正被 Excel 打开，请关闭后重试）" % exc)
 
-    return Response.json({"ok": True, "path": target, "name": name, "size": len(body)})
+    digest = hashlib.sha256(body).hexdigest()
+    try:
+        runs.append_upload(name, len(body), digest, target_dir, client=client, module=key)
+    except (IOError, OSError):
+        # 审计失败不阻断上传
+        pass
+
+    return Response.json({"ok": True, "path": target, "name": name, "size": len(body),
+                          "sha256": digest})
 
 
 def _run_daily(cfg, payload):
@@ -379,14 +399,17 @@ ROUTES = {
     ("GET", "/api/download"): download,
     ("GET", "/api/open"): open_folder,
     ("GET", "/api/runs"): runs_index,
+    ("GET", "/api/uploads"): uploads_index,
     ("POST", "/api/upload"): upload,
     ("POST", "/api/run"): run,
     ("POST", "/api/preview"): preview,
 }
 
 
-def dispatch(cfg, method, path, query, body):
+def dispatch(cfg, method, path, query, body, client=""):
     handler = ROUTES.get((method, path))
     if handler is None:
         raise ApiError("未找到接口：%s" % path, 404)
+    if handler is upload:
+        return handler(cfg, query, body, client)
     return handler(cfg, query, body)

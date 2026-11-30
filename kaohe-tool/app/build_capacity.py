@@ -2397,6 +2397,19 @@ def main():
     if inb_last and inb_last < new_day:
         result["警告"] = result.get("警告", []) + [
             f"MES入库汇总透视只更新到 {ymd(inb_last)}，之后日期的补报未含在 S 列里"]
+
+    # 源表比本次写入日更新：提醒底稿可能落后（页面勾“追平断档”可自动补齐）
+    src_dates = [d for (d, _k) in mes.keys()] if mes else []
+    for _name, series in (tuyin or {}).items():
+        src_dates.extend(series.keys())
+    if inb_last:
+        src_dates.append(inb_last)
+    src_max = max(src_dates) if src_dates else None
+    if src_max and src_max > target:
+        result["警告"] = result.get("警告", []) + [
+            f"源表已到 {ymd(src_max)}，但本次只写到 {ymd(new_day)}（考核日 {ymd(target)}）；"
+            f"底稿可能落后，请先补底稿或勾选“追平断档”"]
+
     if sched_warn:
         result["警告"] = result.get("警告", []) + sched_warn
 

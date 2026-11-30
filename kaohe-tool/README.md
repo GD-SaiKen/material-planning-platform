@@ -5,7 +5,32 @@
 
 不打包 exe，不联网，数据全部留在本机/内网。
 
-> 当前版本 **2.1.0**：模块注册表 + 五个独立页面 + 五套引擎子进程接入 + 运行锁/运行记录。
+> 当前版本 **2.1.2**：模块注册表 + 五个独立页面 + 五套引擎子进程接入 + 运行锁/运行记录；
+> 2.1.1 加日考核日格黄/红底纹与公式缓存回填，2.1.2 加上传审计与「追平断档」。
+>
+> **2026-11-30 2.1.2（生产机同日第二次回传并入）**：
+> - **上传审计**：每次成功上传往 `data/uploads.jsonl` 追一条元数据
+>   （时间/文件名/大小/sha256/目录/客户端），保留最近 1000 条；`GET /api/uploads?limit=` 可查，
+>   上传响带 `sha256`。只记元数据、不记工作簿内容；审计写失败不阻断上传。
+>   **不追溯** 2.1.2 之前的历史上传。
+> - **追平断档**（页面「生成参数」，默认勾选）：`runner._catchup_days()` 按「底稿文件名日期 − 1」
+>   推出最后写入日，从次日逐日补到「昨天」；每天用前一天的产物当底稿、`--day` 指定列日期、
+>   产物名 = 该列日期 + 1，所以 11-27/28/29 三列依次产出 `20261128/29/30`。
+>   每天强制重写；累计超时只返回已完成的天数，提示再点一次。
+> - **源表超前告警**：引擎比较源表最大日期与本次考核日，源表更新时告警
+>   「源表已到 X，但本次只写到 Y；底稿可能落后，请先补底稿或勾选“追平断档”」。
+> - 服务层改动只在 `server/{api,http,modules,runner,runs,config}.py`；11 行算法一行未动。
+>   测试 173 → 182（`tests/test_catchup_212.py` 8 项、`tests/test_uploads_212.py` 2 项）。
+>
+> **2026-11-30 2.1.1（生产机应急回传并入）**：
+> - 日考核日格按「当日值 ≥ D 列每日目标套数」上黄 `FFFF00` / 红 `FF0000`；
+>   保存前只补「有数值且无实心底色」的格（小计/合计不着色，手工调过的颜色不覆盖）。
+> - `wb.save()` 之后用纯 Python 求值把「日考核」公式缓存写回 xlsx
+>   （`_FormulaParser` / `_FormulaEvaluator` / `inject_formula_caches`），公式本身保留；
+>   不重算的查看器（手机预览、WPS、第三方导入）不再看到历史列整片空白。
+>   **只回填「日考核」**，「订单明细」BC/BD 拼接列仍由 Excel 打开时重算。
+> - 求值器只支持 `单元格引用 / + - * / & / 括号 / SUM(区域)`；出现其它函数时该格静默不写缓存
+>   （失败只告警，不影响出数）。测试 168 → 173（`tests/test_daily_211.py`）。
 >
 > **2026-11-26 口径对齐（本次）**：
 > - 日考核引擎升级到 D 盘 **1.3.0（2026-11-25 口径）**——M 列直写月累计产出、
@@ -111,20 +136,21 @@
       assets/css/           base.css（结构）+ redesign.css（皮肤）+ app.css（工具）
       assets/js/            core.js / api.js / ui.js / app.js / module-page.js
       assets/js/views/      daily / reply / shortage / month_plan / kanban / sources / runs
-  data/                     运行后自动创建：inbox 源表、output 产物、config.json
+  data/                     运行后自动创建：inbox 源表、output 产物、config.json、
+                            runs.jsonl 运行记录、uploads.jsonl 上传审计（2.1.2 起）
   requirements.txt          唯一依赖 openpyxl
   启动.bat                  双击启动网页服务
   Dockerfile                网页版镜像（Debian + Python 3 + openpyxl + nodejs）
   compose.yaml              8082 -> 8760，./data 挂载
   compose.offline.yaml      目标机不重新构建、只加载镜像时用
-  tests/                    单元测试（168 项，stdlib unittest）
+  tests/                    单元测试（182 项，stdlib unittest）
   scripts/                  日常排障与数据修正脚本
   docs/
     架构说明.md              分层、接口、视图模型、设计系统、兼容性
     使用说明.txt
 ```
 
-`data/`（含 `config.json`）在项目根目录（不再藏在 `app/` 下），已加入 `.gitignore`。
+`data/`（含 `config.json`、`runs.jsonl`、`uploads.jsonl`）在项目根目录（不再藏在 `app/` 下），已加入 `.gitignore`。
 
 ## 运行（网页版）
 
@@ -230,7 +256,8 @@ python -m unittest discover -s tests -v
 | GET | `/api/state?module=` | 某模块的数据源状态；缺 `module` 时是 daily 旧结构 |
 | GET | `/api/sources` | 工作目录里的文件 + 被哪些模块使用 |
 | GET | `/api/scan?dir=` | 扫描（可切换工作目录，记入 config.json） |
-| POST | `/api/upload?name=&dir=` | 上传单个 xlsx（同目录覆盖） |
+| POST | `/api/upload?name=&dir=` | 上传单个 xlsx（同目录覆盖）；响应带 `sha256`，并落 `data/uploads.jsonl` |
+| GET | `/api/uploads?limit=` | 最近的上传记录（元数据，默认 100、上限 500） |
 | POST | `/api/run` | 运行；body `{module?, files, options}`，缺 module 走 daily |
 | POST | `/api/preview` | 试算；当前三个模块都未开放，返回 501 |
 | GET | `/api/runs?module=&limit=` | 运行记录（JSONL，保留 500 条） |

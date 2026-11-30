@@ -52,6 +52,17 @@
          + fmt.pad2(day.getDate()) + '.xlsx';
   }
 
+  function todayName() {
+    var now = new Date();
+    return '中宇产能表' + now.getFullYear() + fmt.pad2(now.getMonth() + 1)
+         + fmt.pad2(now.getDate()) + '.xlsx';
+  }
+
+  function catchupOn() {
+    var el = $('#optCatchup');
+    return !!(el && el.checked);
+  }
+
   function missingLabels() {
     var missing = [];
     for (var i = 0; i < state.slots.length; i++) {
@@ -61,7 +72,7 @@
   }
 
   function updateDerived() {
-    state.outputName = expectedOutputName(state.picked.master);
+    state.outputName = catchupOn() ? todayName() : expectedOutputName(state.picked.master);
     ui.renderReady(state);
     ui.renderDirHint(state);
     if (HLH.shell && HLH.shell.setBadge) {
@@ -206,6 +217,7 @@
         master: files.master,
         force: $('#optForce').checked,
         recalc: $('#optRecalc').checked,
+        catchup: catchupOn(),
         schedule: scheduleValue()
       }
     }, function (err, data) {

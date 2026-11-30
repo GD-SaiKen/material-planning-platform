@@ -22,6 +22,24 @@
 > `GET /kanban/board` 单独放宽 CSP）。测试 161 → 168；交付包见
 > `D:\U盘恢复数据_20261106\广东赛肯户外\KAOHE\物控计划平台-2.1.0`。
 >
+> **2026-11-30 2.1.1**：并入生产机 2026-11-30 的应急回传（8 个文件，服务层与 11 行算法未动）——
+> 日考核日格按「当日值 ≥ D 列每日目标」上黄 `FFFF00`/红 `FF0000`（小计/合计不着色、手工色不覆盖），
+> 并在 `wb.save()` 后用纯 Python 求值把「日考核」公式缓存写回 xlsx（公式保留；只回填日考核，
+> 「订单明细」BC/BD 仍靠 Excel 重算）。测试 168 → 173；并入记录见
+> `docs/superpowers/plans/2026-11-30-物控计划平台2.1.1并入记录.md`。
+> ⚠ 回传包里的 `docs/使用说明.txt`、`docs/架构说明.md` 是 1.3.0 旧版，**按 diff 合并，不要整目录覆盖**。
+>
+> **2026-11-30 2.1.2**：并入生产机同日第二次回传（15 个文件，11 行算法未动）——
+> · **上传审计**：每次成功上传往 `data/uploads.jsonl` 追一条元数据（时间/文件名/大小/sha256/目录/客户端），
+> 保留 1000 条；新增 `GET /api/uploads?limit=`，上传响应带 `sha256`。不追溯 2.1.2 之前的历史。
+> · **日期追平**：页面「生成参数」新增「追平断档」（默认勾选）。底稿落后时 `runner._catchup_days()`
+> 从底稿次日逐日补到「昨天」，每天用前一天的产物当底稿、产物名 = 该列日期 + 1；
+> 引擎在源表最大日期 > 考核日时输出「源表已到 X，但本次只写到 Y」告警（不勾追平也能看到）。
+> 测试 173 → 182（`tests/test_catchup_212.py`、`tests/test_uploads_212.py`）；并入记录见
+> `docs/superpowers/plans/2026-11-30-物控计划平台2.1.2并入记录.md`。
+> ⚠ 回传包里的 `README.md`、`docs/使用说明.txt`、`docs/架构说明.md`、`docs/部署说明-Docker.md`
+> 仍停在 2.1.0/2.1.1 时代，**只并入代码 diff，文档以本仓库为准**。
+>
 > **2026-11-06 工具已切换。** `kaohe-tool/` 现在是 E 盘「每日产能更新 HLH」1.3.0
 > （标准库 HTTP + `app/server` + `app/web` + Docker 8082，数据在 `kaohe-tool/data/`）。
 > 本文以下（Run 方式、架构、目录路径、验证脚本等）均为 8/31 旧版的历史说明，
@@ -39,10 +57,10 @@ Two kinds of things live here:
 1. **Business source files** — the 物控计划录入员's live Excel/Word records (see "The files and how they relate"). `*.xlsx` / `*.docx` are gitignored; the tool's working copies live in `kaohe-tool/data/inbox/`.
 2. **`kaohe-tool/`** — the delivered tool (FastAPI backend + no-framework frontend). It aggregates four source files into the 日考核 11 rows and writes a filled copy of the 总表, replacing manual cross-workbook copy-paste. **Delivery is Docker on the internal network (host port 8082); the PyInstaller `.exe` is legacy/local-only.**
 
-There is no build step and no lint config. Tests are stdlib `unittest` (168 cases):
+There is no build step and no lint config. Tests are stdlib `unittest` (182 cases):
 `cd kaohe-tool && python -m unittest discover -s tests`. `prototype/` is a historical HTML prototype, not the delivered UI. `AGENTS.md` mirrors this file for Codex — keep both in sync when changing repository guidance.
 
-Current 2.1.0 code is on **`feat/kaohe-platform-2.1`** (remote head `a12397f`, same as local HEAD). `main` and `feat/zero-touch-kaohe-loop` both sit at `36fbc1d` (the 欠料全集 merge) and do not contain the 2.1.0 platform changes yet.
+Current 2.1.x code is on **`feat/kaohe-platform-2.1`** (`a12397f` is the 2.1.0 baseline commit; the 2.1.1 backfill/fill hotfix and the 2.1.2 upload-audit/catchup hotfix sit on top). `main` and `feat/zero-touch-kaohe-loop` both sit at `36fbc1d` (the 欠料全集 merge) and do not contain the 2.1.x platform changes yet.
 
 ## Run, deploy, verify (`kaohe-tool/`)
 

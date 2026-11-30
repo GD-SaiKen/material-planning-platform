@@ -95,7 +95,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = self._read_body() if method == "POST" else b""
             if path.startswith("/api/"):
-                response = api.dispatch(self.config, method, path, query, body)
+                try:
+                    client = self.client_address[0]
+                except (AttributeError, IndexError, TypeError):
+                    client = ""
+                response = api.dispatch(self.config, method, path, query, body, client=client)
             else:
                 response = self._static(path)
         except api.ApiError as exc:

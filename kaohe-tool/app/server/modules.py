@@ -40,6 +40,8 @@ MODULES = {
         "options": [
             {"key": "force", "type": "checkbox", "label": "强制重算", "default": False},
             {"key": "recalc", "type": "checkbox", "label": "调用 Excel 重算", "default": True},
+            {"key": "catchup", "type": "checkbox", "label": "追平断档", "default": True,
+             "hint": "底稿落后时，自动逐日补到昨天"},
             {"key": "schedule", "type": "select", "label": "排班", "default": "double",
              "choices": [("double", "双休"), ("single", "单休")]},
         ],

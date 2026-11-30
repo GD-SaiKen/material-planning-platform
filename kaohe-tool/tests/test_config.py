@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """config.json 的跨环境路径处理。
 
 Docker 容器写的是 /app/data/inbox；同一份 data/config.json 被 Windows 源码运行时，
@@ -77,7 +77,7 @@ class ConfigPathTest(unittest.TestCase):
 class PlatformPathTest(unittest.TestCase):
     def test_name_and_version(self):
         self.assertEqual(config.APP_NAME, "物控计划平台")
-        self.assertEqual(config.VERSION, "2.1.0")
+        self.assertEqual(config.VERSION, "2.1.1")
 
     def test_state_and_runs_paths_live_under_data(self):
         self.assertEqual(config.STATE_DIR, os.path.join(config.DATA_DIR, "state"))

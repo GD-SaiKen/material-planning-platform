@@ -24,12 +24,15 @@ import re
 import shutil
 import subprocess
 import sys
-from datetime import date, datetime, timedelta
+import zipfile
+from datetime import date, datetime, time as dt_time, timedelta
 from copy import copy
+from xml.sax.saxutils import escape
 
 import warnings
 
 import openpyxl
+from openpyxl.utils.datetime import to_excel
 
 warnings.filterwarnings("ignore")
 
@@ -1225,6 +1228,351 @@ def excel_recalc(path):
         return False
 
 
+# ---------------------------------------------------------------- 日格底纹 + 公式缓存
+
+FILL_OK = "FFFFFF00"   # 当日值 ≥ 每日目标套数
+FILL_NG = "FFFF0000"   # 未达标
+
+
+def fill_by_target(cell, value, target):
+    """按「当日值 ≥ 每日目标套数」给日格上黄/红底纹；无值/目标无效时不动。"""
+    try:
+        v = float(value)
+        t = float(target)
+    except (TypeError, ValueError):
+        return False
+    cell.fill = openpyxl.styles.PatternFill(
+        "solid", fgColor=(FILL_OK if v >= t else FILL_NG))
+    return True
+
+
+def target_of(ws_v, row):
+    return to_int(ws_v.cell(row, 4).value)
+
+
+def backfill_day_fills(kb, kb_v, blocks):
+    """把日列里「有数值但无黄/红底纹」的部门格补齐；已有底色不动。
+
+    覆盖两类场景：本次新写的日列，以及底稿里历史列漏色的格。
+    """
+    n = 0
+    for blk in blocks:
+        for _name, row in blk["rows"].items():
+            proj = norm(kb.cell(row, 2).value)
+            if proj not in ("配套数量", "产出数量"):
+                continue
+            target = target_of(kb_v, row)
+            if target is None:
+                continue
+            for di in range(DAY_COUNT):
+                cell = kb.cell(row, DAY_FIRST_COL + di)
+                if cell.fill is not None and cell.fill.patternType == "solid":
+                    continue
+                v = to_int(kb_v.cell(row, DAY_FIRST_COL + di).value)
+                if v is None:
+                    continue
+                if fill_by_target(cell, v, target):
+                    n += 1
+    return n
+
+
+# 本工作簿只用到：单元格引用、+ - * / &、括号、SUM(区域)。
+_RANGE_RE = re.compile(r"^\$?([A-Z]{1,3})\$?(\d+):\$?([A-Z]{1,3})\$?(\d+)")
+_CELLREF_RE = re.compile(r"^\$?([A-Z]{1,3})\$?(\d+)")
+_FUNC_RE = re.compile(r"^([A-Za-z]+)\(")
+_NUMBER_RE = re.compile(r"^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
+
+
+class _DivZero(Exception):
+    pass
+
+
+def _is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _col_number(letters):
+    n = 0
+    for ch in letters:
+        n = n * 26 + (ord(ch) - 64)
+    return n
+
+
+def _excel_serial(v):
+    if isinstance(v, (datetime, date, dt_time)):
+        return float(to_excel(v))
+    return v
+
+
+class _FormulaParser:
+    """算术公式解析器；每次实例化，避免递归求值时状态互相覆盖。"""
+
+    def __init__(self, ev, text):
+        self.ev = ev
+        self.s = text
+        self.i = 0
+
+    def peek(self):
+        while self.i < len(self.s) and self.s[self.i] in " \t":
+            self.i += 1
+        return self.s[self.i] if self.i < len(self.s) else ""
+
+    def eat(self, ch):
+        if self.peek() == ch:
+            self.i += 1
+            return True
+        return False
+
+    def parse(self):
+        v = self.concat()
+        if self.peek():
+            raise ValueError("trailing %r" % self.s[self.i:])
+        return v
+
+    def concat(self):
+        left = self.add()
+        while self.peek() == "&":
+            self.i += 1
+            right = self.add()
+            left = ("" if left is None else str(left)) + \
+                   ("" if right is None else str(right))
+        return left
+
+    def add(self):
+        left = self.mul()
+        while True:
+            op = self.peek()
+            if op not in ("+", "-"):
+                return left
+            self.i += 1
+            left = self.arith(left, self.mul(), op)
+
+    def mul(self):
+        left = self.unary()
+        while True:
+            op = self.peek()
+            if op not in ("*", "/"):
+                return left
+            self.i += 1
+            left = self.arith(left, self.unary(), op)
+
+    def unary(self):
+        if self.eat("+"):
+            return self.unary()
+        if self.eat("-"):
+            v = self.unary()
+            return None if v is None else -self.num(v)
+        return self.primary()
+
+    def arith(self, a, b, op):
+        if op == "/":
+            bn = 0 if b is None else self.num(b)
+            if bn is None or bn == 0:
+                raise _DivZero()
+            an = 0 if a is None else self.num(a)
+            return None if an is None else an / bn
+        if a is None and b is None:
+            return None
+        a = 0 if a is None else self.num(a)
+        b = 0 if b is None else self.num(b)
+        if a is None or b is None:
+            return None
+        if op == "+":
+            return a + b
+        if op == "-":
+            return a - b
+        return a * b
+
+    def num(self, v):
+        if isinstance(v, (datetime, date, dt_time)):
+            return float(to_excel(v))
+        if isinstance(v, bool):
+            return 1 if v else 0
+        if _is_number(v):
+            return v
+        if isinstance(v, str):
+            try:
+                return float(v)
+            except ValueError:
+                return None
+        return None
+
+    def primary(self):
+        if self.peek() == "(":
+            self.i += 1
+            v = self.concat()
+            if not self.eat(")"):
+                raise ValueError("missing )")
+            return v
+        m = _FUNC_RE.match(self.s[self.i:])
+        if m and m.group(1).upper() == "SUM":
+            self.i += len(m.group(0))
+            total = 0.0
+            while True:
+                rg = _RANGE_RE.match(self.s[self.i:])
+                if not rg:
+                    raise ValueError("SUM arg")
+                self.i += len(rg.group(0))
+                c1, r1, c2, r2 = rg.group(1), int(rg.group(2)), rg.group(3), int(rg.group(4))
+                for row in self.ev.ws.iter_rows(min_row=min(r1, r2), max_row=max(r1, r2),
+                                                min_col=_col_number(c1), max_col=_col_number(c2)):
+                    for cell in row:
+                        x = self.ev.cell(cell.coordinate)
+                        if isinstance(x, (datetime, date, dt_time)):
+                            total += float(to_excel(x))
+                        elif _is_number(x):
+                            total += x
+                if self.eat(","):
+                    continue
+                if not self.eat(")"):
+                    raise ValueError("SUM missing )")
+                return total
+        m = _CELLREF_RE.match(self.s[self.i:])
+        if m:
+            self.i += len(m.group(0))
+            return self.ev.cell(m.group(1) + m.group(2))
+        m = _NUMBER_RE.match(self.s[self.i:])
+        if m:
+            self.i += len(m.group(0))
+            return float(m.group(0))
+        raise ValueError("unexpected %r" % self.s[self.i:])
+
+
+class _FormulaEvaluator:
+    def __init__(self, ws):
+        self.ws = ws
+        self.memo = {}
+        self.visiting = set()
+
+    def cell(self, ref):
+        if ref in self.memo:
+            return self.memo[ref]
+        if ref in self.visiting:
+            return None
+        v = self.ws[ref].value
+        if isinstance(v, str) and v.startswith("="):
+            self.visiting.add(ref)
+            try:
+                r = _FormulaParser(self, v[1:]).parse()
+            finally:
+                self.visiting.discard(ref)
+            self.memo[ref] = r
+            return r
+        return v
+
+    def all_formulas(self):
+        out = {}
+        for row in self.ws.iter_rows():
+            for c in row:
+                if not (isinstance(c.value, str) and c.value.startswith("=")):
+                    continue
+                try:
+                    out[c.coordinate] = self.cell(c.coordinate)
+                except _DivZero:
+                    out[c.coordinate] = ("ERR", "#DIV/0!")
+                except Exception:
+                    out[c.coordinate] = None
+        return out
+
+
+_CELL_XML_RE = re.compile(r'<c r="([A-Z]{1,3}[0-9]+)"([^>]*?)>(.*?)</c>', re.S)
+_V_CACHE_RE = re.compile(r"<v>[^<]+</v>")
+_EMPTY_V_RE = re.compile(r"<v\s*/>|<v></v>")
+
+
+def _sheet_xml_paths(zf):
+    wbxml = zf.read("xl/workbook.xml").decode("utf-8")
+    rels = zf.read("xl/_rels/workbook.xml.rels").decode("utf-8")
+    rmap = {}
+    for m in re.finditer(r"<Relationship\b[^>]*/>", rels):
+        tag = m.group(0)
+        idm = re.search(r'\bId="([^"]+)"', tag)
+        tm = re.search(r'\bTarget="([^"]+)"', tag)
+        if idm and tm:
+            rmap[idm.group(1)] = tm.group(1)
+    out = {}
+    for m in re.finditer(r"<sheet\b[^>]*/>", wbxml):
+        tag = m.group(0)
+        nm = re.search(r'\bname="([^"]+)"', tag)
+        rid = re.search(r'\br:id="([^"]+)"', tag)
+        if not (nm and rid):
+            continue
+        target = rmap.get(rid.group(1))
+        if not target:
+            continue
+        if target.startswith("/"):
+            target = target.lstrip("/")
+        elif not target.startswith("xl/"):
+            target = "xl/" + target
+        out[nm.group(1)] = target
+    return out
+
+
+def _fmt_number(v):
+    if isinstance(v, int):
+        return str(v)
+    if float(v).is_integer() and abs(v) < 1e15:
+        return str(int(v))
+    return repr(float(v))
+
+
+def inject_formula_caches(path, wb, sheet_name="日考核"):
+    """openpyxl 保存会丢公式缓存；用纯 Python 求值把 <v> 回填进 xlsx XML。
+
+    只处理指定 sheet，保留公式本身。返回回填格数。
+    """
+    ws = wb[sheet_name]
+    values = _FormulaEvaluator(ws).all_formulas()
+    if not values:
+        return 0
+    with zipfile.ZipFile(path) as zf:
+        target = _sheet_xml_paths(zf).get(sheet_name)
+        if not target:
+            return 0
+        items = [(info, zf.read(info.filename)) for info in zf.infolist()]
+    blobs = {info.filename: data for info, data in items}
+    if target not in blobs:
+        return 0
+    xml = blobs[target].decode("utf-8")
+    hit = [0]
+
+    def repl(m):
+        ref, attrs, body = m.group(1), m.group(2), m.group(3)
+        if "<f" not in body or _V_CACHE_RE.search(body):
+            return m.group(0)
+        body = _EMPTY_V_RE.sub("", body)
+        val = values.get(ref)
+        if isinstance(val, tuple):
+            attrs += ' t="e"'
+            body += "<v>%s</v>" % escape(str(val[1]))
+        elif isinstance(val, str):
+            attrs += ' t="str"'
+            body += "<v>%s</v>" % escape(val)
+        elif _is_number(val):
+            body += "<v>%s</v>" % _fmt_number(val)
+        else:
+            return m.group(0)
+        hit[0] += 1
+        return '<c r="%s"%s>%s</c>' % (ref, attrs, body)
+
+    new_xml = _CELL_XML_RE.sub(repl, xml)
+    if not hit[0]:
+        return 0
+    tmp = path + ".tmp"
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+            for info, data in items:
+                zout.writestr(info, new_xml.encode("utf-8") if info.filename == target else data)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+    return hit[0]
+
+
 # ---------------------------------------------------------------- inbox 自动查找
 
 def _pick_latest(folder, pattern):
@@ -1496,6 +1844,10 @@ def run_backfill(args):
 
     out = args.out or master
     wb.save(out)
+    try:
+        result["公式缓存回填"] = inject_formula_caches(out, wb, "日考核")
+    except Exception as exc:
+        result.setdefault("警告", []).append(f"公式缓存回填失败：{exc}")
     if not args.no_recalc:
         result["Excel重算"] = "成功" if excel_recalc(os.path.abspath(out)) else "失败"
     print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -1607,12 +1959,19 @@ def run_refresh(args):
                     kb.cell(r, 19).value = sc
                     refreshed[f"{key}组装_入库汇总"] = sc
 
+    filled = backfill_day_fills(kb, kb_v, blocks)
     wb.save(out)
     res = {"ok": True, "模式": "刷新", "源表": src, "输出": out,
            "基准日期": ymd(new_day), "Z列公式修复数": len(z_fixed),
            "Z列明细": z_fixed[:10] if len(z_fixed) > 10 else z_fixed,
            "刷新值": refreshed,
            "入库汇总_透视最后日期": ymd(inb_last) if inb_last else None}
+    if filled:
+        res["补齐底纹"] = filled
+    try:
+        res["公式缓存回填"] = inject_formula_caches(out, wb, "日考核")
+    except Exception as exc:
+        res.setdefault("警告", []).append(f"公式缓存回填失败：{exc}")
     warns = [w for w in (tuyin_err, mes_month_err, inb_err) if w]
     if warns:
         res["警告"] = warns
@@ -1824,6 +2183,9 @@ def main():
         kb.cell(r, day_col).value = f"={openpyxl.utils.get_column_letter(cum_col)}{r}" \
             + (f"-{openpyxl.utils.get_column_letter(prev_ref_col)}{prev_row}"
                if prev_ref_col else "")
+        # 当日值 = 累计 − 上一个有累计值的列；按目标上黄/红（2.1.1）
+        day_value = cum if prev is None else (cum - prev)
+        fill_by_target(kb.cell(r, day_col), day_value, target_of(kb_v, r))
         # 本列表头覆盖的 ERP 导入日：周末的增量归到下一个周一那列，这里显式留痕
         covered = covered_import_dates(prev_date, new_day, args.schedule)
         result["累计落后"][name] = {"套数": -(need - cum), "应完成": need, "已完成": cum,
@@ -1857,6 +2219,7 @@ def main():
             continue
         kb.cell(r, day_col).value = v
         kb.cell(r, cum_col).value = (prev or 0) + v
+        fill_by_target(kb.cell(r, day_col), v, target_of(kb_v, r))
         result["涂印"][name] = {"当日": v, "累计": (prev or 0) + v, "月累计": m_cum or None,
                               "前一日累计": prev,
                               "前一日累计列": openpyxl.utils.get_column_letter(prev_ref_col)
@@ -1906,6 +2269,7 @@ def main():
             r = ob["rows"][norm(name)]
             if a:
                 kb.cell(r, day_col).value = a["done"]
+                fill_by_target(kb.cell(r, day_col), a["done"], target_of(kb_v, r))
                 result["产出"][name] = {"完工": a["done"], "计划": a["plan"],
                                       "达成率": round(a["done"] * 100.0 / a["plan"], 1) if a["plan"] else None}
             else:
@@ -2005,7 +2369,18 @@ def main():
         ],
     })
 
+    # 底稿里历史列漏色的格补齐（例如底稿是工具产物、后接列没上色）
+    filled = backfill_day_fills(kb, kb_v, blocks)
+    if filled:
+        result["补齐底纹"] = filled
+
     wb.save(out)
+
+    # openpyxl 保存会丢公式缓存；回填后不重算的查看器也能看到历史值（2.1.1）
+    try:
+        result["公式缓存回填"] = inject_formula_caches(out, wb, "日考核")
+    except Exception as exc:
+        result.setdefault("警告", []).append(f"公式缓存回填失败：{exc}")
 
     if not args.no_recalc:
         result["Excel重算"] = "成功" if excel_recalc(os.path.abspath(out)) else "失败（公式缓存值可能为空，用 Excel 打开会自动重算）"

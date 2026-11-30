@@ -18,7 +18,7 @@ import json
 import os
 
 APP_NAME = "物控计划平台"
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 
 # 一次上传允许的最大体积（MES 导出约 24 MB，留足余量）
 MAX_UPLOAD_BYTES = 512 * 1024 * 1024

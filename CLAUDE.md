@@ -60,7 +60,7 @@ Two kinds of things live here:
 There is no build step and no lint config. Tests are stdlib `unittest` (182 cases):
 `cd kaohe-tool && python -m unittest discover -s tests`. `prototype/` is a historical HTML prototype, not the delivered UI. `AGENTS.md` mirrors this file for Codex — keep both in sync when changing repository guidance.
 
-Current 2.1.x code is on **`main`** (`1dda511`, the only branch; `a12397f` is the 2.1.0 baseline commit, the 2.1.1 backfill/fill hotfix and the 2.1.2 upload-audit/catchup hotfix sit on top). `1dda511` is a `-s ours` merge that brings `36fbc1d` (the 欠料全集 merge) into history while keeping the platform tree; the old `feat/kaohe-platform-2.1` and `feat/zero-touch-kaohe-loop` branches were removed on 2026-11-30. GitHub's default branch is `main`.
+Current 2.1.x code is on **`main`** (the only branch; `a12397f` is the 2.1.0 baseline commit, the 2.1.1 backfill/fill hotfix and the 2.1.2 upload-audit/catchup hotfix sit on top). `1dda511` is the `-s ours` merge that brings `36fbc1d` (the 欠料全集 merge) into history while keeping the platform tree; the old `feat/kaohe-platform-2.1` and `feat/zero-touch-kaohe-loop` branches were removed on 2026-11-30. GitHub's default branch is `main`.
 
 ## Run, deploy, verify (`kaohe-tool/`)
 

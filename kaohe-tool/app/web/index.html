@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>物控计划平台 · 前制程</title>
 <meta name="description" content="物控计划平台：每日产能更新、月计划回填、前车间欠料分析、采购欠料回复、日欠料看板。">
@@ -9,11 +10,12 @@
 <link rel="stylesheet" href="assets/css/base.css">
 <link rel="stylesheet" href="assets/css/redesign.css">
 <link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/ie11.css">
 <script src="assets/js/core.js"></script>
 </head>
 <body class="redesign">
 
-<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
 <symbol id="lucide-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
 <symbol id="lucide-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
 <symbol id="lucide-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
@@ -42,36 +44,36 @@
 <div id="app">
   <aside class="sidebar" id="sidebar">
     <div class="logo">
-      <div class="logo-icon"><svg class="ql-ico brand-ico" aria-hidden="true"><use href="#lucide-factory"></use></svg></div>
+      <div class="logo-icon"><svg class="ql-ico brand-ico" aria-hidden="true"><use href="#lucide-factory" xlink:href="#lucide-factory"></use></svg></div>
       <div class="logo-text"><strong>物控计划平台</strong><span>前制程 · 计划 · 齐套 · 欠料</span></div>
     </div>
 
     <nav class="menu">
       <div class="menu-group"><span class="mg-dot"></span>计划</div>
       <a class="menu-item active" href="#/daily" data-nav="daily">
-        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart"></use></svg></span>
+        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart" xlink:href="#lucide-chart"></use></svg></span>
         <span class="mi-label">每日产能更新</span>
         <span class="mi-badge" id="menuReadyBadge">0/4</span>
       </a>
       <a class="menu-item" href="#/month-plan" data-nav="month-plan">
-        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-calendar"></use></svg></span>
+        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-calendar" xlink:href="#lucide-calendar"></use></svg></span>
         <span class="mi-label">月计划回填</span>
         <span class="mi-badge"></span>
       </a>
 
       <div class="menu-group"><span class="mg-dot"></span>欠料</div>
       <a class="menu-item" href="#/shortage" data-nav="shortage">
-        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-package"></use></svg></span>
+        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-package" xlink:href="#lucide-package"></use></svg></span>
         <span class="mi-label">前车间欠料分析</span>
         <span class="mi-badge"></span>
       </a>
       <a class="menu-item" href="#/reply" data-nav="reply">
-        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-reply"></use></svg></span>
+        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-reply" xlink:href="#lucide-reply"></use></svg></span>
         <span class="mi-label">采购欠料回复</span>
         <span class="mi-badge"></span>
       </a>
       <a class="menu-item" href="#/kanban" data-nav="kanban">
-        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart"></use></svg></span>
+        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart" xlink:href="#lucide-chart"></use></svg></span>
         <span class="mi-label">日欠料看板</span>
         <span class="mi-badge"></span>
       </a>
@@ -79,12 +81,12 @@
       <div class="menu-section"></div>
       <div class="menu-group"><span class="mg-dot"></span>共享工具</div>
       <a class="menu-item" href="#/sources" data-nav="sources">
-        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-inbox"></use></svg></span>
+        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-inbox" xlink:href="#lucide-inbox"></use></svg></span>
         <span class="mi-label">数据源</span>
         <span class="mi-badge"></span>
       </a>
       <a class="menu-item" href="#/runs" data-nav="runs">
-        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-history"></use></svg></span>
+        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-history" xlink:href="#lucide-history"></use></svg></span>
         <span class="mi-label">运行记录</span>
         <span class="mi-badge"></span>
       </a>
@@ -92,7 +94,7 @@
       <div class="menu-section"></div>
       <div class="menu-group"><span class="mg-dot"></span>状态</div>
       <div class="menu-item">
-        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-server"></use></svg></span>
+        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-server" xlink:href="#lucide-server"></use></svg></span>
         <span class="mi-label">本机服务</span>
         <span class="mi-badge ok" id="menuServerState">连接中</span>
       </div>
@@ -135,7 +137,7 @@
   <div class="page" data-module="daily">
     <div class="page-hd">
       <div>
-        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart"></use></svg>每日产能更新</h1>
+        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart" xlink:href="#lucide-chart"></use></svg>每日产能更新</h1>
         <p class="page-sub">四份源表 → 次日《中宇产能表》 · 齐料 / 涂印 / SP · BC · LP 产出与达成率</p>
       </div>
       <div class="btn-row"><span class="tag tag-plain" id="todayTag">—</span></div>
@@ -143,7 +145,7 @@
 
     <div class="card" id="card-dir">
       <div class="card-hd">
-        <div class="ch-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-folder"></use></svg>工作目录</div>
+        <div class="ch-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-folder" xlink:href="#lucide-folder"></use></svg>工作目录</div>
         <span class="tag tag-blue">第 1 步</span>
       </div>
       <div class="card-bd">
@@ -153,7 +155,7 @@
             <input class="input" id="dirInput" type="text" autocomplete="off" spellcheck="false" placeholder="例如 D:\kaohe\data\inbox">
           </div>
           <button class="btn" id="btnScan" type="button">
-            <svg class="ql-ico" aria-hidden="true"><use href="#lucide-refresh"></use></svg>扫描
+            <svg class="ql-ico" aria-hidden="true"><use href="#lucide-refresh" xlink:href="#lucide-refresh"></use></svg>扫描
           </button>
         </div>
         <p class="help" id="dirHint">按回车也可以扫描。首次运行会自动定位到安装目录下的 data\inbox。</p>
@@ -162,7 +164,7 @@
 
     <div class="card" id="sources">
       <div class="card-hd">
-        <div class="ch-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-file-spreadsheet"></use></svg>源文件</div>
+        <div class="ch-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-file-spreadsheet" xlink:href="#lucide-file-spreadsheet"></use></svg>源文件</div>
         <span class="tag" id="readyText"><span class="dot" id="readyDot"></span><span id="readyLabel">正在识别…</span></span>
       </div>
       <div class="card-bd"><div id="sourceList"></div></div>
@@ -170,7 +172,7 @@
 
     <div class="card" id="card-run">
       <div class="card-hd">
-        <div class="ch-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-play"></use></svg>生成参数</div>
+        <div class="ch-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-play" xlink:href="#lucide-play"></use></svg>生成参数</div>
         <span class="tag tag-blue">第 2 步</span>
       </div>
       <div class="card-bd">
@@ -201,7 +203,7 @@
 
         <div class="run-row">
           <button class="btn btn-primary btn-lg" id="btnRun" type="button" disabled>
-            <svg class="ql-ico" aria-hidden="true"><use href="#lucide-play"></use></svg>开始生成
+            <svg class="ql-ico" aria-hidden="true"><use href="#lucide-play" xlink:href="#lucide-play"></use></svg>开始生成
           </button>
           <p class="run-status" id="runStatus" role="status" aria-live="polite">等待扫描</p>
         </div>
@@ -220,13 +222,13 @@
         </div>
         <div class="btn-row result-actions">
           <a class="btn btn-download" id="btnDownload" href="#" download>
-            <svg class="ql-ico" aria-hidden="true"><use href="#lucide-download"></use></svg>下载产能表
+            <svg class="ql-ico" aria-hidden="true"><use href="#lucide-download" xlink:href="#lucide-download"></use></svg>下载产能表
           </a>
           <button class="btn" id="btnOpenDir" type="button">
-            <svg class="ql-ico" aria-hidden="true"><use href="#lucide-folder"></use></svg>打开文件夹
+            <svg class="ql-ico" aria-hidden="true"><use href="#lucide-folder" xlink:href="#lucide-folder"></use></svg>打开文件夹
           </button>
           <button class="btn" id="btnForce" type="button" hidden>
-            <svg class="ql-ico" aria-hidden="true"><use href="#lucide-refresh"></use></svg>强制重算
+            <svg class="ql-ico" aria-hidden="true"><use href="#lucide-refresh" xlink:href="#lucide-refresh"></use></svg>强制重算
           </button>
         </div>
       </div>
@@ -255,7 +257,7 @@
   <div class="page" data-module="month-plan">
     <div class="page-hd">
       <div>
-        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-calendar"></use></svg>月计划回填</h1>
+        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-calendar" xlink:href="#lucide-calendar"></use></svg>月计划回填</h1>
         <p class="page-sub">MES 实际投产 / 入库 → LP、BC 两张组装月计划：明细页按工单、汇总页按车间按天。</p>
       </div>
       <div class="btn-row"><span class="tag tag-plain" id="mpToday">—</span></div>
@@ -268,7 +270,7 @@
   <div class="page" data-module="shortage">
     <div class="page-hd">
       <div>
-        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-package"></use></svg>前车间欠料分析</h1>
+        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-package" xlink:href="#lucide-package"></use></svg>前车间欠料分析</h1>
         <p class="page-sub">注塑件欠料跟进 → 涂装 / 组装两张料号级汇总 + 处理方案 + 对比结论。</p>
       </div>
       <div class="btn-row"><span class="tag tag-plain" id="shToday">—</span></div>
@@ -281,7 +283,7 @@
   <div class="page" data-module="reply">
     <div class="page-hd">
       <div>
-        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-reply"></use></svg>采购欠料回复</h1>
+        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-reply" xlink:href="#lucide-reply"></use></svg>采购欠料回复</h1>
         <p class="page-sub">采购交期 → QLBG 欠料的 8 个「回复确认」列，出当天可下发的 RENA 表。</p>
       </div>
       <div class="btn-row"><span class="tag tag-plain" id="rpToday">—</span></div>
@@ -294,13 +296,13 @@
   <div class="page" data-module="kanban">
     <div class="page-hd">
       <div>
-        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart"></use></svg>日欠料看板</h1>
+        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart" xlink:href="#lucide-chart"></use></svg>日欠料看板</h1>
         <p class="page-sub">QLBG 欠料表 → 看板：齐套分析 / 车间明细 / 人员跟进 / 交期风险 / 单料解锁 / 涂印跟进。</p>
       </div>
       <div class="btn-row">
         <span class="tag tag-plain" id="kbToday">—</span>
         <a class="btn" href="/kanban/board" target="_blank" rel="noopener">
-          <svg class="ql-ico" aria-hidden="true"><use href="#lucide-arrow"></use></svg>新窗口打开
+          <svg class="ql-ico" aria-hidden="true"><use href="#lucide-arrow" xlink:href="#lucide-arrow"></use></svg>新窗口打开
         </a>
       </div>
     </div>
@@ -312,7 +314,7 @@
   <div class="page" data-module="sources">
     <div class="page-hd">
       <div>
-        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-inbox"></use></svg>数据源</h1>
+        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-inbox" xlink:href="#lucide-inbox"></use></svg>数据源</h1>
         <p class="page-sub">一个工作目录，所有页面共用；按模块查看槽位、上传或覆盖同名文件。</p>
       </div>
       <div class="btn-row"><span class="tag tag-plain" id="srcDirTag">—</span></div>
@@ -325,7 +327,7 @@
   <div class="page" data-module="runs">
     <div class="page-hd">
       <div>
-        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-history"></use></svg>运行记录</h1>
+        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-history" xlink:href="#lucide-history"></use></svg>运行记录</h1>
         <p class="page-sub">每次运行的时间、模块、结果、耗时与产物；失败也留一行。</p>
       </div>
       <div class="btn-row"><span class="tag tag-plain" id="runsCount">—</span></div>
@@ -338,7 +340,7 @@
   <div class="page" data-module="pending">
     <div class="page-hd">
       <div>
-        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-box"></use></svg><span id="pdTitle">模块未就绪</span></h1>
+        <h1 class="page-title"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-box" xlink:href="#lucide-box"></use></svg><span id="pdTitle">模块未就绪</span></h1>
         <p class="page-sub" id="pdSub">该模块的引擎或样本尚未到位。</p>
       </div>
       <div class="btn-row"><span class="tag tag-plain" id="pdTag">未就绪</span></div>

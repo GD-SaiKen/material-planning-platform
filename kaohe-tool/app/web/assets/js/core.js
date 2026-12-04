@@ -5,6 +5,12 @@
   'use strict';
 
   var HLH = window.HLH = window.HLH || {};
+  var isIE11 = !!window.MSInputMethodContext && !!document.documentMode;
+
+  HLH.browser = { isIE11: isIE11 };
+  if (isIE11) {
+    document.documentElement.className += document.documentElement.className ? ' ie11' : 'ie11';
+  }
 
   function $(selector, root) {
     return (root || document).querySelector(selector);
@@ -120,7 +126,8 @@
 
   // white-blue 图标：统一走 index.html 里的 Lucide sprite
   function icon(name) {
-    return '<svg class="ql-ico" aria-hidden="true"><use href="#lucide-' + name + '"></use></svg>';
+    return '<svg class="ql-ico" aria-hidden="true"><use href="#lucide-' + name
+      + '" xlink:href="#lucide-' + name + '"></use></svg>';
   }
 
   HLH.icon = icon;

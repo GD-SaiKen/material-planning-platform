@@ -240,11 +240,12 @@ python -m unittest discover -s tests -v
 
 前端刻意保持：
 
-- **无构建**：纯 HTML/CSS/ES5 + XHR，由本机服务静态托管
+- **无运行时构建**：纯 HTML/CSS/ES5 + XHR，由本机服务静态托管；IE11 回退样式由 `scripts/generate_ie11_css.py` 可重复生成
 - **无外网**：不加载 Google Fonts / CDN，字体全部系统栈
-- **图标统一**：Lucide sprite，全站零 emoji，不引第二套图标库
+- **图标统一**：Lucide sprite，全站零 emoji、不引第二套图标库；同时写 `href` / `xlink:href`
 - **无内联脚本/样式**：配合 CSP `script-src 'self'`
-- **现代浏览器**：Chrome / Edge / Safari；IE11 不再支持（CSS 变量 / grid）
+- **浏览器**：Chrome / Edge / Safari；IE11 支持主平台的扫描、上传、生成、运行记录与下载
+- **看板边界**：交互式日欠料看板使用现代 JavaScript 和浏览器端大文件解析，IE11 明确降级并提示改用 Edge / Chrome
 - **移动端**：≤760px 侧栏变抽屉、表格横向滚动、按钮触控 ≥44px
 
 ## 接口

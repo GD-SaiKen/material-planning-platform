@@ -35,6 +35,8 @@ STATIC_TYPES = {
 }
 
 SECURITY_HEADERS = {
+    # 强制 IE11 使用当前安装的最高文档模式，避免内网站点兼容性视图降级。
+    "X-UA-Compatible": "IE=edge",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
@@ -43,6 +45,19 @@ SECURITY_HEADERS = {
         "font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     ),
 }
+
+def _download_disposition(filename):
+    """同时提供旧版浏览器可用的 ASCII 名和 RFC 5987 UTF-8 名。"""
+    name = os.path.basename(filename or "download")
+    stem, ext = os.path.splitext(name)
+    ascii_stem = "".join(ch if ch.isascii() and (ch.isalnum() or ch in "-_. ") else "_"
+                         for ch in stem).strip(" ._")
+    ascii_ext = "".join(ch for ch in ext if ch.isascii() and (ch.isalnum() or ch == "."))
+    fallback = (ascii_stem or "download") + ascii_ext
+    fallback = fallback.replace("\\", "_").replace('"', "_")
+    encoded = quote(name, safe="")
+    return "attachment; filename=\"%s\"; filename*=UTF-8''%s" % (fallback, encoded)
+
 
 NOT_FOUND_HTML = """<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>页面不存在</title>
@@ -83,6 +98,10 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------------- 入口
     def do_GET(self):
+        self._handle("GET")
+
+    def do_HEAD(self):
+        # HEAD 与 GET 使用相同路由和响应头，仅由发送层省略响应体。
         self._handle("GET")
 
     def do_POST(self):
@@ -160,10 +179,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", response.content_type)
         self.send_header("Content-Length", str(size))
-        self.send_header(
-            "Content-Disposition",
-            "attachment; filename*=UTF-8''" + quote(response.filename),
-        )
+        self.send_header("Content-Disposition", _download_disposition(response.filename))
         self._common_headers("no-store")
         self.end_headers()
         if self.command == "HEAD":

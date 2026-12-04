@@ -27,6 +27,8 @@ class HttpTest(unittest.TestCase):
                               ["生产日期", "工作中心", "当班完工"])
         with open(os.path.join(cls.outdir, "out.xlsx"), "wb") as f:
             f.write(b"fake-xlsx-bytes")
+        with open(os.path.join(cls.outdir, "产能表.xlsx"), "wb") as f:
+            f.write(b"chinese-name-bytes")
 
         cls.cfg = {"workdir": cls.workdir, "outdir": cls.outdir}
         # daily 运行会写运行记录：重定向到临时目录，别污染仓库 data/runs.jsonl
@@ -65,6 +67,16 @@ class HttpTest(unittest.TestCase):
         self.assertIn("text/html", headers["Content-Type"])
         self.assertIn("四份源表", body.decode("utf-8"))
         self.assertIn("Content-Security-Policy", headers)
+        self.assertEqual(headers["X-UA-Compatible"], "IE=edge")
+
+    def test_head_static_uses_get_headers_without_body(self):
+        get_status, get_headers, get_body = self.request("GET", "/assets/css/base.css")
+        status, headers, body = self.request("HEAD", "/assets/css/base.css")
+        self.assertEqual(status, get_status)
+        self.assertEqual(headers["Content-Type"], get_headers["Content-Type"])
+        self.assertEqual(headers["Content-Length"], str(len(get_body)))
+        self.assertEqual(headers["X-UA-Compatible"], "IE=edge")
+        self.assertEqual(body, b"")
 
     def test_kanban_board_allows_inline_and_iframe(self):
         # 看板是自带 xlsx.js + 内联脚本的单文件页：CSP 必须放宽，且允许同源 iframe
@@ -112,6 +124,15 @@ class HttpTest(unittest.TestCase):
         self.assertIn("canRecalcExcel", data)
         self.assertIn("canOpenFolder", data)
 
+    def test_head_api_uses_get_headers_without_body(self):
+        get_status, get_headers, get_body = self.request("GET", "/api/health")
+        status, headers, body = self.request("HEAD", "/api/health")
+        self.assertEqual(status, get_status)
+        self.assertEqual(headers["Content-Type"], get_headers["Content-Type"])
+        self.assertEqual(headers["Content-Length"], str(len(get_body)))
+        self.assertEqual(headers["X-UA-Compatible"], "IE=edge")
+        self.assertEqual(body, b"")
+
     def test_health_is_access_logged_with_client_ip(self):
         # 1.3.1 口径：每条请求 INFO，带客户端 IP；查询串不落日志（可能带业务文件名）。
         with self.assertLogs("hlh.http", level="INFO") as captured:
@@ -156,7 +177,27 @@ class HttpTest(unittest.TestCase):
         status, headers, body = self.request("GET", "/api/download?name=out.xlsx")
         self.assertEqual(status, 200)
         self.assertEqual(body, b"fake-xlsx-bytes")
-        self.assertIn("attachment", headers["Content-Disposition"])
+        disposition = headers["Content-Disposition"]
+        self.assertIn("attachment", disposition)
+        self.assertIn('filename="out.xlsx"', disposition)
+        self.assertIn("filename*=UTF-8''out.xlsx", disposition)
+
+    def test_download_chinese_name_has_ascii_and_utf8_filenames(self):
+        status, headers, body = self.request(
+            "GET", "/api/download?name=%E4%BA%A7%E8%83%BD%E8%A1%A8.xlsx")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, b"chinese-name-bytes")
+        disposition = headers["Content-Disposition"]
+        self.assertIn('filename="download.xlsx"', disposition)
+        self.assertIn("filename*=UTF-8''%E4%BA%A7%E8%83%BD%E8%A1%A8.xlsx", disposition)
+
+    def test_head_download_has_length_and_no_body(self):
+        status, headers, body = self.request("HEAD", "/api/download?name=out.xlsx")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Content-Length"], str(len(b"fake-xlsx-bytes")))
+        self.assertIn('filename="out.xlsx"', headers["Content-Disposition"])
+        self.assertEqual(headers["X-UA-Compatible"], "IE=edge")
+        self.assertEqual(body, b"")
 
     def test_download_traversal_blocked(self):
         status, data = self.get_json("/api/download?name=../config.json")

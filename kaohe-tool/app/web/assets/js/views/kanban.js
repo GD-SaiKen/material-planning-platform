@@ -22,6 +22,19 @@
   }
 
   function mount(root) {
+    if (HLH.browser && HLH.browser.isIE11) {
+      var legacyBody = root.querySelector('#kbBody');
+      if (legacyBody) {
+        legacyBody.innerHTML = '<div class="card"><div class="card-hd"><div class="ch-title">'
+          + HLH.icon('info') + '浏览器兼容提示</div></div><div class="card-bd">'
+          + '<div class="alert alert-warn"><div class="alert-title">IE11 不支持交互式日欠料看板</div>'
+          + '<p>平台的扫描、上传、生成、运行记录和文件下载仍可使用。看板包含大文件解析与现代图表能力，请改用 Microsoft Edge 或 Chrome 打开。</p></div>'
+          + '<div class="btn-row"><a class="btn" href="/kanban/board" target="_blank" rel="noopener">'
+          + HLH.icon('arrow') + '在兼容浏览器中打开看板</a></div></div></div>';
+      }
+      return;
+    }
+
     HLH.modulePage.mount(root, 'kanban', {
       bodyId: 'kbBody',
       resultId: 'kbResult',

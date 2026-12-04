@@ -60,6 +60,21 @@ class FrontendTest(unittest.TestCase):
         self.assertIn("assets/js/components.js", html)
         self.assertIn('id="view"', html)
 
+    def test_ie11_shell_compatibility_is_wired(self):
+        html = self.read("index.html")
+        self.assertIn('http-equiv="X-UA-Compatible" content="IE=edge"', html)
+        self.assertIn("assets/css/ie11.css", html)
+        self.assertIn("xmlns:xlink=", html)
+        self.assertIn("xlink:href=", html)
+        self.assertTrue(os.path.isfile(os.path.join(WEB, "assets", "css", "ie11.css")))
+
+    def test_ie11_css_has_no_runtime_custom_properties(self):
+        css = self.read("assets", "css", "ie11.css")
+        self.assertIn("AUTO-GENERATED", css)
+        self.assertNotRegex(css, r"var\(\s*--")
+        self.assertIn("display:-ms-flexbox", css)
+        self.assertIn(".ie11 .source-row", css)
+
     # ------------------------------------------------------------- 模板
 
     def test_templates_cover_all_routes(self):
@@ -81,7 +96,7 @@ class FrontendTest(unittest.TestCase):
     def test_daily_view_keeps_required_ids(self):
         html = self.read("index.html")
         for node in ("dirInput", "btnScan", "sourceList", "readyLabel", "optForce",
-                     "optRecalc", "schDouble", "schSingle", "btnRun", "runStatus",
+                     "optRecalc", "optCatchup", "schDouble", "schSingle", "btnRun", "runStatus",
                      "runProgress", "errorBox", "result", "kpiRow", "btnDownload",
                      "btnOpenDir", "btnForce", "detail", "detailBody", "todayTag"):
             self.assertIn('id="%s"' % node, html, node)
@@ -104,6 +119,18 @@ class FrontendTest(unittest.TestCase):
             self.assertNotRegex(source, r"(^|\W)let\s", label)
             self.assertNotRegex(source, r"(^|\W)const\s", label)
             self.assertNotIn("`", source, label)
+
+    def test_ie11_template_and_kanban_fallbacks(self):
+        core = self.read("assets", "js", "core.js")
+        router = self.read("assets", "js", "router.js")
+        kanban = self.read("assets", "js", "views", "kanban.js")
+        self.assertIn("document.documentMode", core)
+        self.assertIn("function templateClone", router)
+        self.assertIn("if (tpl.content)", router)
+        self.assertIn("document.createDocumentFragment", router)
+        self.assertIn("HLH.browser.isIE11", kanban)
+        self.assertIn("IE11 不支持交互式日欠料看板", kanban)
+        self.assertIn("return;", kanban)
 
     def test_daily_controller_moved_to_view(self):
         view = self.read("assets", "js", "views", "daily.js")

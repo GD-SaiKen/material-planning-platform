@@ -65,6 +65,21 @@
     return document.getElementById('tpl-' + key) || document.getElementById('tpl-pending');
   }
 
+  function templateClone(tpl) {
+    if (tpl.content) {
+      return tpl.content.cloneNode(true);
+    }
+    // IE11 treats <template> children as ordinary DOM nodes and has no .content.
+    // Parse its serialized innerHTML in a detached element instead.
+    var box = document.createElement('div');
+    var fragment = document.createDocumentFragment();
+    box.innerHTML = tpl.innerHTML;
+    while (box.firstChild) {
+      fragment.appendChild(box.firstChild);
+    }
+    return fragment;
+  }
+
   function mount(key) {
     var view = views[key] || views.pending;
     var tpl = templateFor(key);
@@ -76,7 +91,7 @@
     }
 
     host.innerHTML = '';
-    host.appendChild(tpl.content.cloneNode(true));
+    host.appendChild(templateClone(tpl));
     current = { key: key, view: view };
     HLH.router.key = key;
 

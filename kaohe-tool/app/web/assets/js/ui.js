@@ -39,7 +39,7 @@
   function syncRunButton() {
     var btn = $('#btnRun');
     if (!btn) { return; }
-    btn.disabled = running || !readyAll;
+    btn.disabled = running || !readyAll || (HLH.runState && HLH.runState.isBusy());
     btn.innerHTML = running
       ? '正在生成…'
       : icon('play') + '开始生成';

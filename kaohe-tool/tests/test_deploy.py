@@ -27,7 +27,7 @@ class DockerTest(unittest.TestCase):
         self.assertIn("${KAOHE_PORT:-8082}:8760", text)
         self.assertIn("./data:/app/data", text)
         self.assertIn("restart: unless-stopped", text)
-        self.assertIn("kaohe-tool:2.1.2", text)
+        self.assertIn("kaohe-tool:2.1.3", text)
 
     def test_compose_does_not_hardcode_container_name(self):
         # 目标机现网栈项目名是 kaohe；写死 container_name 会再起一个容器并抢端口。
@@ -46,7 +46,7 @@ class DockerTest(unittest.TestCase):
     def test_offline_compose_uses_prebuilt_image(self):
         text = read("compose.offline.yaml")
         self.assertNotIn("build:", text)
-        self.assertIn("kaohe-tool:2.1.2", text)
+        self.assertIn("kaohe-tool:2.1.3", text)
         self.assertIn("${KAOHE_PORT:-8082}:8760", text)
 
     def test_dockerignore_keeps_runtime_data_out(self):

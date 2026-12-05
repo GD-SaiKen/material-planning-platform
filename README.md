@@ -1,6 +1,6 @@
 # 物控计划平台（前制程 · 计划 · 齐套 · 欠料）
 
-> **版本 2.1.2**（2026-11-30）｜GitHub：`GD-SaiKen/material-planning-platform`（私有）
+> **版本 2.1.3**（2026-12-05）｜GitHub：`GD-SaiKen/material-planning-platform`（私有）
 > 仓库 2026-11-30 由 `missing-materials-for-full-set` 更名，更早名为 `Front-end-process-planning-workflow`。
 > 本文按 2.1.2 的代码实况重写；2026-07 的业务调研、8 月的 1.x 实现说明只作历史，见 `docs/superpowers/`。
 > **2.1.1 是生产机 2026-11-30 的应急回传并入**：只修两件事——日考核日格黄/红底纹、保存后回填公式缓存
@@ -9,6 +9,7 @@
 > **2.1.2 是同一天的第二次回传并入**：上传审计（`data/uploads.jsonl` + `GET /api/uploads`）与
 > 「追平断档」（底稿落后时逐日补到昨天，产物 `中宇产能表<列日期+1>`）；11 行算法仍未动。
 > 证据见 [`docs/superpowers/plans/2026-11-30-物控计划平台2.1.2并入记录.md`](docs/superpowers/plans/2026-11-30-物控计划平台2.1.2并入记录.md)。
+> **2.1.3 修复生成期间切换页面后进度与结果丢失**：运行会话跨页面保留，返回页面后恢复生成状态、结果或错误；主平台继续兼容 IE11。
 
 中宇 / 赛肯户外前制程（注塑 / 五金 / 精机 / 涂装 / 印刷 / 外采）的排产与齐套跟踪工作区。
 平台把 ERP 欠料、MES 产出、涂印齐套等源表汇总成次日的《中宇产能表》，
@@ -65,7 +66,7 @@ Windows 也可双击 `启动.bat`；`--host 0.0.0.0 --port 8082 --no-browser` �
 
 ```bash
 cd kaohe-tool
-python -m unittest discover -s tests -v      # 182 项，约 5s
+python -m unittest discover -s tests -v      # 190 项
 ```
 
 覆盖：源文件识别与排序、产物日期推断、周末列口径、引擎 JSON 契约、模块注册与视图、
@@ -83,7 +84,7 @@ kaohe-tool/
     web/                   无构建 ES5 前端：index.html + assets/{css,js}
   data/                    inbox / output / state / runs.jsonl / config.json（gitignore）
   docs/                    架构说明、部署说明、使用说明
-  tests/                   单元测试（182）
+  tests/                   单元测试（190）
   Dockerfile / compose.yaml / compose.offline.yaml
 ```
 

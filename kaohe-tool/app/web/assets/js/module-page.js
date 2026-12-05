@@ -13,8 +13,6 @@
   var esc = fmt.esc;
   var icon = HLH.icon;
 
-  var busy = false;
-
   function el(root, selector) { return root ? root.querySelector(selector) : null; }
 
   function optionField(opt) {
@@ -193,6 +191,13 @@
 
     var body = el(root, '#' + cfg.bodyId);
     var state = { dir: '', picked: {}, candidates: {}, slots: [], options: [] };
+    var mounted = true;
+    var loadSequence = 0;
+    var uploadSequence = 0;
+    var timerId = null;
+    var runUnsubscribe = null;
+    var readyForRun = false;
+    var engineReady = true;
 
     body.innerHTML = comp.card('数据源', '<div id="mp-sources">加载中…</div>',
                        { icon: 'folder', tag: '第 1 步' })
@@ -220,6 +225,8 @@
       state.picked = data.picked || {};
       state.candidates = data.candidates || {};
       state.options = data.options || (spec && spec.options) || [];
+      readyForRun = data.ready !== false;
+      engineReady = data.engineReady !== false;
       el(root, '#mp-sources').innerHTML = slotsHtml(state.slots, state.picked, state.candidates);
 
       var params = '';
@@ -228,15 +235,72 @@
       }
       el(root, '#mp-params').innerHTML = params || '<p class="help">本模块没有额外参数。</p>';
 
-      var ready = data.ready !== false;
+      var ready = readyForRun;
       var btn = el(root, '#mp-run');
-      if (btn) { btn.disabled = !ready || data.engineReady === false || busy; }
+      if (btn) {
+        btn.disabled = !ready || !engineReady
+          || (HLH.runState && HLH.runState.isBusy());
+      }
       setStatus(root, data.engineReady === false ? '引擎未安装，暂不能运行'
         : (ready ? '源文件已就绪' : '还缺：' + missingText()), ready ? 'ok' : 'err');
+      renderTask(HLH.runState.get(key), HLH.runState.active());
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function startTimer(task) {
+      stopTimer();
+      timerId = window.setInterval(function () {
+        if (!mounted || !task || task.status !== 'running') {
+          stopTimer();
+          return;
+        }
+        setStatus(root, '正在运行 · 已用时 ' + fmt.duration(
+          (new Date().getTime() - task.startedAt) / 1000), 'busy');
+      }, 1000);
+      setStatus(root, '正在运行 · 已用时 ' + fmt.duration(
+        (new Date().getTime() - task.startedAt) / 1000), 'busy');
+    }
+
+    function renderTask(task, activeTask) {
+      var btn = el(root, '#mp-run');
+      if (task && task.status === 'running') {
+        if (btn) { btn.disabled = true; }
+        startTimer(task);
+        return;
+      }
+
+      stopTimer();
+      if (btn) { btn.disabled = !readyForRun || !engineReady || !!activeTask; }
+      if (task && task.status === 'error') {
+        var error = task.error || task.result || {};
+        setStatus(root, '运行失败', 'err');
+        renderResult(root, {
+          ok: false,
+          error: error.message || error.error || '运行失败',
+          log: error.log
+        }, cfg);
+      } else if (task && task.status === 'success' && task.result) {
+        setStatus(root, '完成 · 用时 ' + fmt.duration(task.result.elapsed), 'ok');
+        renderResult(root, task.result, cfg);
+      }
+      if (activeTask && (!task || activeTask.id !== task.id)) {
+        setStatus(root, '其他模块正在运行，请等待完成', 'busy');
+      } else if (!task && !activeTask) {
+        setStatus(root, readyForRun ? '源文件已就绪' : '还缺：' + missingText(),
+          readyForRun ? 'ok' : 'err');
+      }
     }
 
     function load() {
+      var sequence = ++loadSequence;
       api.moduleState(key, function (err, data) {
+        if (!mounted || sequence !== loadSequence) { return; }
         if (err) {
           el(root, '#mp-sources').innerHTML =
             comp.errorBanner(err.message || '读取数据源失败');
@@ -247,30 +311,21 @@
     }
 
     function run() {
-      if (busy) { return; }
-      busy = true;
-      var btn = el(root, '#mp-run');
-      if (btn) { btn.disabled = true; }
-      HLH.busy = true;
-      setStatus(root, '正在运行…', 'busy');
-      el(root, '#' + cfg.resultId).innerHTML = '';
-
-      api.moduleRun(key, {
+      if (HLH.runState.isBusy()) {
+        setStatus(root, '已有任务正在运行，请等待完成', 'busy');
+        return;
+      }
+      var payload = {
         files: state.picked,
         options: readOptions({ options: state.options })
-      }, function (err, view) {
-        busy = false;
-        HLH.busy = false;
-        if (btn) { btn.disabled = false; }
-        if (err) {
-          setStatus(root, '运行失败', 'err');
-          renderResult(root, { ok: false, error: err.message, log: err.log }, cfg);
-          return;
-        }
-        setStatus(root, view.ok ? '完成 · 用时 ' + fmt.duration(view.elapsed) : '运行失败',
-                  view.ok ? 'ok' : 'err');
-        renderResult(root, view, cfg);
+      };
+      el(root, '#' + cfg.resultId).innerHTML = '';
+      var task = HLH.runState.start(key, payload, function (done) {
+        api.moduleRun(key, payload, done);
       });
+      if (!task) {
+        setStatus(root, '已有任务正在运行，请等待完成', 'busy');
+      }
     }
 
     dom.on(el(root, '#mp-run'), 'click', run);
@@ -281,16 +336,21 @@
       if (target.tagName === 'SELECT') {
         state.picked[target.getAttribute('data-slot')] = target.value;
         var btn = el(root, '#mp-run');
-        if (btn) { btn.disabled = busy || missingText() !== ''; }
+        if (btn) {
+          btn.disabled = (HLH.runState && HLH.runState.isBusy())
+            || missingText() !== '';
+        }
         setStatus(root, missingText() ? '还缺：' + missingText() : '源文件已就绪',
                   missingText() ? 'err' : 'ok');
       } else if (target.type === 'file') {
         var file = target.files && target.files[0];
         var slot = target.getAttribute('data-upload');
+        var uploadId = ++uploadSequence;
         target.value = '';
         if (!file) { return; }
         setStatus(root, '正在上传 ' + file.name + ' …', 'busy');
         api.upload(file, state.dir, null, function (err, data) {
+          if (!mounted || uploadId !== uploadSequence) { return; }
           if (err) { setStatus(root, err.message || '上传失败', 'err'); return; }
           state.picked[slot] = data.path;
           load();
@@ -298,12 +358,33 @@
       }
     });
 
+    runUnsubscribe = HLH.runState.subscribe(key, renderTask);
     load();
-    HLH.modulePage.current = { root: root, key: key, reload: load };
+    HLH.modulePage.current = {
+      root: root,
+      key: key,
+      reload: load,
+      cleanup: function () {
+        mounted = false;
+        loadSequence++;
+        uploadSequence++;
+        stopTimer();
+        if (runUnsubscribe) {
+          runUnsubscribe();
+          runUnsubscribe = null;
+        }
+      }
+    };
   }
 
   HLH.modulePage = {
     mount: mount,
-    current: null
+    current: null,
+    unmount: function () {
+      if (HLH.modulePage.current && HLH.modulePage.current.cleanup) {
+        HLH.modulePage.current.cleanup();
+      }
+      HLH.modulePage.current = null;
+    }
   };
 }(window, document));

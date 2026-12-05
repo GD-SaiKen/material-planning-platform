@@ -110,9 +110,9 @@
   }
 
   // 恢复后重载当前路由：daily 会重新扫描，其它模块会重新取状态。
-  // 正在生成（HLH.busy）时不打断，等下一轮心跳再补。
+  // 正在生成时不打断，等下一轮心跳再补。
   function recoverView() {
-    if (HLH.busy) { return; }
+    if (HLH.runState && HLH.runState.isBusy()) { return; }
     loadModules(function () {
       if (HLH.router && HLH.router.refresh) { HLH.router.refresh(); }
     });
@@ -144,7 +144,9 @@
     });
 
     window.onbeforeunload = function () {
-      if (HLH.busy) { return '正在运行，离开会中断查看结果。'; }
+      if (HLH.runState && HLH.runState.isBusy()) {
+        return '正在运行，离开会中断查看结果。';
+      }
       return undefined;
     };
   }

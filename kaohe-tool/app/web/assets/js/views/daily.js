@@ -23,8 +23,11 @@
 
   var root = null;
   var timerId = null;
-  var startedAt = 0;
   var running = false;
+  var viewGeneration = 0;
+  var scanSequence = 0;
+  var uploadSequence = 0;
+  var runUnsubscribe = null;
 
   function $(selector) { return root ? root.querySelector(selector) : null; }
 
@@ -94,8 +97,11 @@
   }
 
   function scan(keepPicks, done) {
+    var generation = viewGeneration;
+    var sequence = ++scanSequence;
     ui.setStatus('正在扫描工作目录…', 'busy');
     api.scan(state.dir, function (err, data) {
+      if (generation !== viewGeneration || sequence !== scanSequence) { return; }
       if (err) {
         ui.setStatus(err.message || '扫描失败', 'err');
         if (done) { done(err); }
@@ -135,11 +141,14 @@
       } else {
         ui.setStatus('四份源文件已识别', 'ok');
       }
+      renderRunState(HLH.runState.get('daily'), HLH.runState.active());
       if (done) { done(null); }
     });
   }
 
   function uploadFile(input) {
+    var generation = viewGeneration;
+    var uploadId = ++uploadSequence;
     var key = input.getAttribute('data-upload');
     var file = input.files && input.files[0];
     input.value = '';
@@ -154,8 +163,10 @@
     ui.setProgress(key, 0);
 
     api.upload(file, state.dir, function (ratio) {
+      if (generation !== viewGeneration || uploadId !== uploadSequence) { return; }
       ui.setProgress(key, ratio);
     }, function (err, data) {
+      if (generation !== viewGeneration || uploadId !== uploadSequence) { return; }
       ui.setProgress(key, null);
       if (err) {
         ui.setStatus(err.message || '上传失败', 'err');
@@ -177,13 +188,18 @@
     return single && single.checked ? 'single' : 'double';
   }
 
-  function startTimer() {
-    startedAt = new Date().getTime();
+  function startTimer(task) {
     stopTimer();
     timerId = window.setInterval(function () {
-      var seconds = (new Date().getTime() - startedAt) / 1000;
+      if (!task || task.status !== 'running' || root === null) {
+        stopTimer();
+        return;
+      }
+      var seconds = (new Date().getTime() - task.startedAt) / 1000;
       ui.setStatus('正在生成 · 已用时 ' + fmt.duration(seconds), 'busy');
     }, 1000);
+    ui.setStatus('正在生成 · 已用时 ' + fmt.duration(
+      (new Date().getTime() - task.startedAt) / 1000), 'busy');
   }
 
   function stopTimer() {
@@ -193,8 +209,46 @@
     }
   }
 
+  function renderRunState(task, activeTask) {
+    if (task && task.status === 'running') {
+      running = true;
+      ui.setBusy(true);
+      startTimer(task);
+      return;
+    }
+
+    running = false;
+    stopTimer();
+    ui.setBusy(false);
+    if (task && task.status === 'error') {
+      var error = task.error || task.result || {};
+      ui.showError(error.message || error.error || '生成失败', error.log);
+      ui.setStatus('生成失败', 'err');
+    } else if (task && task.status === 'success' && task.result) {
+      state.result = task.result;
+      ui.renderResult(task.result);
+      ui.renderDetail(task.result);
+      if (task.result.skipped) {
+        ui.setStatus('产物已存在，未重算', 'err');
+      } else {
+        ui.setStatus('生成完成 · 用时 ' + fmt.duration(task.result.elapsed), 'ok');
+      }
+    }
+    if (activeTask && activeTask.key !== 'daily') {
+      ui.setStatus('其他模块正在运行，请等待完成', 'busy');
+    } else if (!task && !activeTask) {
+      var missing = missingLabels();
+      ui.setStatus(missing.length ? '还缺：' + missing.join('、') : '四份源文件已识别',
+        missing.length ? 'err' : 'ok');
+    }
+    ui.renderReady(state);
+  }
+
   function run() {
-    if (running) { return; }
+    if (running || (HLH.runState && HLH.runState.isBusy())) {
+      ui.setStatus('已有任务正在运行，请等待完成', 'busy');
+      return;
+    }
 
     var files = copyPicked(state.picked);
     if (!files.master) {
@@ -205,13 +259,7 @@
     }
 
     ui.clearError();
-    running = true;
-    HLH.busy = true;
-    ui.setBusy(true);
-    ui.setStatus('正在生成 · 已用时 0 秒', 'busy');
-    startTimer();
-
-    api.run({
+    var payload = {
       files: files,
       options: {
         master: files.master,
@@ -220,35 +268,15 @@
         catchup: catchupOn(),
         schedule: scheduleValue()
       }
-    }, function (err, data) {
-      running = false;
-      HLH.busy = false;
-      stopTimer();
-      ui.setBusy(false);
-
-      if (err) {
-        ui.showError(err.message || '生成失败', err.log);
-        ui.setStatus('生成失败', 'err');
-        return;
-      }
-
-      if (!data.ok) {
-        ui.showError(data.error || '生成失败', data.log);
-        ui.setStatus('生成失败', 'err');
-        return;
-      }
-
-      state.result = data;
-      ui.renderResult(data);
-      ui.renderDetail(data);
-
-      if (data.skipped) {
-        ui.setStatus('产物已存在，未重算', 'err');
-      } else {
-        ui.setStatus('生成完成 · 用时 ' + fmt.duration(data.elapsed), 'ok');
-      }
-      ui.scrollToResult();
+    };
+    var task = HLH.runState.start('daily', payload, function (done) {
+      api.run(payload, done);
     });
+    if (!task) {
+      ui.setStatus('已有任务正在运行，请等待完成', 'busy');
+      return;
+    }
+    ui.scrollToResult();
   }
 
   function bind() {
@@ -314,18 +342,27 @@
   }
 
   function mount(container) {
+    viewGeneration++;
     root = container;
     bind();
     setToday();
     applyCapabilities();
     ui.renderSources({ picked: {}, candidates: {} });
+    if (runUnsubscribe) { runUnsubscribe(); }
+    runUnsubscribe = HLH.runState.subscribe('daily', renderRunState);
     scan(false);
   }
 
   function unmount() {
+    viewGeneration++;
+    uploadSequence++;
     stopTimer();
+    if (runUnsubscribe) {
+      runUnsubscribe();
+      runUnsubscribe = null;
+    }
+    ui.setBusy(false);
     running = false;
-    HLH.busy = false;
     root = null;
   }
 

@@ -20,5 +20,5 @@
     });
   }
 
-  views['month-plan'] = { mount: mount, unmount: function () { HLH.modulePage.current = null; } };
+  views['month-plan'] = { mount: mount, unmount: function () { HLH.modulePage.unmount(); } };
 }(window, document));

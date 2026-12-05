@@ -66,7 +66,7 @@
   views.kanban = {
     mount: mount,
     unmount: function () {
-      HLH.modulePage.current = null;
+      HLH.modulePage.unmount();
       frame = null;
     }
   };

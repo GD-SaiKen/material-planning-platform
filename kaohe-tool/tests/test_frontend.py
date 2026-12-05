@@ -237,6 +237,19 @@ class FrontendTest(unittest.TestCase):
         self.assertIn("btn.disabled = true", page)
         self.assertIn("正在运行", page)
 
+    def test_run_state_survives_view_unmount(self):
+        state = self.read("assets", "js", "run-state.js")
+        daily = self.read("assets", "js", "views", "daily.js")
+        page = self.read("assets", "js", "module-page.js")
+        self.assertIn("var records = {};", state)
+        self.assertIn("id: key +", state)
+        self.assertIn("records[key] !== task", state)
+        self.assertIn("HLH.runState.subscribe('daily'", daily)
+        self.assertNotIn("HLH.busy = false;", daily)
+        self.assertIn("HLH.modulePage.unmount();", self.read("assets", "js", "views", "reply.js"))
+        self.assertIn("HLH.runState.start(key", page)
+        self.assertIn("mounted = false;", page)
+
 
 if __name__ == "__main__":
     unittest.main()

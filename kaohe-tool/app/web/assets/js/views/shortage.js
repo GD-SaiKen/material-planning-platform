@@ -20,5 +20,5 @@
     });
   }
 
-  views.shortage = { mount: mount, unmount: function () { HLH.modulePage.current = null; } };
+  views.shortage = { mount: mount, unmount: function () { HLH.modulePage.unmount(); } };
 }(window, document));

@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="assets/css/base.css">
 <link rel="stylesheet" href="assets/css/redesign.css">
 <link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/workbench.css">
 <link rel="stylesheet" href="assets/css/ie11.css">
 <script src="assets/js/core.js"></script>
 <script src="assets/js/run-state.js"></script>
@@ -51,6 +52,10 @@
 
     <nav class="menu">
       <div class="menu-group"><span class="mg-dot"></span>计划</div>
+      <a class="menu-item" href="#/workbench" data-nav="workbench">
+        <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-calendar" xlink:href="#lucide-calendar"></use></svg></span>
+        <span class="mi-label">计划工作台</span>
+      </a>
       <a class="menu-item active" href="#/daily" data-nav="daily">
         <span class="mi-icon"><svg class="ql-ico" aria-hidden="true"><use href="#lucide-chart" xlink:href="#lucide-chart"></use></svg></span>
         <span class="mi-label">每日产能更新</span>
@@ -293,6 +298,25 @@
   </div>
 </template>
 
+<template id="tpl-workbench">
+  <section class="page wb" id="workbenchPage">
+    <div class="page-hd"><div><h1 class="page-title">计划工作台</h1>
+      <p class="page-sub">主计划与 MRP 提供需求，采购和自制车间反馈进度，组装按工单核对齐套。</p></div>
+      <a class="btn" href="#/kanban">同步日欠料看板</a></div>
+    <div class="wb-flow" aria-label="计划流程">
+      <div><strong>主计划 / MRP</strong><span>上游依据 · ERP 与计划表</span></div>
+      <div><strong>采购 / 自制跟进</strong><span>欠料明细 · 涂装与印刷反馈</span></div>
+      <div><strong>组装齐套</strong><span>按工单核对上线日期与齐套状态</span></div>
+    </div>
+    <section class="card"><div class="card-hd"><h2 class="ch-title">工单跟进</h2><button class="btn btn-sm" type="button" id="wbRefresh">刷新</button></div>
+      <div class="card-bd"><p id="wbSource" role="status">正在读取已同步的看板…</p>
+        <div class="wb-tools"><label>查找工单或料号 <input id="wbSearch" type="search"></label>
+          <label>欠料跟进人 <select id="wbOwner"><option value="">全部</option></select></label></div>
+        <div id="wbOrders"></div></div></section>
+    <section id="wbDetail" aria-live="polite"></section>
+  </section>
+</template>
+
 <template id="tpl-kanban">
   <div class="page" data-module="kanban">
     <div class="page-hd">
@@ -360,6 +384,7 @@
 <script src="assets/js/views/runs.js"></script>
 <script src="assets/js/views/reply.js"></script>
 <script src="assets/js/views/kanban.js"></script>
+<script src="assets/js/views/workbench.js"></script>
 <script src="assets/js/views/shortage.js"></script>
 <script src="assets/js/views/month_plan.js"></script>
 <script src="assets/js/router.js"></script>

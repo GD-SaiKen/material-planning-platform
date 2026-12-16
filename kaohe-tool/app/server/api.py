@@ -18,7 +18,7 @@ import json
 import os
 
 from . import (adapters, config, modules, module_views, runner, runlock,
-               runs, sources)
+               runs, sources, workbench)
 from .paths import within
 
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -389,7 +389,25 @@ def preview(cfg, query, body):
     return _run_module(cfg, key, payload, preview=True)
 
 
+def workbench_state(cfg, query, body):
+    if "order" in query:
+        return Response.json({"ok": True, "history": workbench.history(query["order"])})
+    return Response.json(dict(ok=True, **workbench.snapshot(cfg)))
+
+
+def workbench_feedback(cfg, query, body):
+    if len(body) > 16384:
+        raise ApiError("跟进记录过长", 413)
+    try:
+        workbench.append(cfg, json.loads(body.decode("utf-8")))
+    except ValueError as exc:
+        raise ApiError(str(exc))
+    return Response.json({"ok": True})
+
+
 ROUTES = {
+    ("GET", "/api/workbench"): workbench_state,
+    ("POST", "/api/workbench/feedback"): workbench_feedback,
     ("GET", "/api/health"): health,
     ("GET", "/api/modules"): modules_index,
     ("GET", "/api/state"): state,

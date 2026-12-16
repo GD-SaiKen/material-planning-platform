@@ -112,7 +112,11 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path or "/"
         query = {key: values[0] for key, values in parse_qs(parsed.query).items()}
         try:
-            body = self._read_body() if method == "POST" else b""
+            if method == "POST" and path == "/api/workbench/feedback":
+                if self.headers.get_content_type() != "application/json":
+                    self.close_connection = True
+                    raise api.ApiError("跟进记录需要 JSON 格式", 415)
+            body = self._read_body(path) if method == "POST" else b""
             if path.startswith("/api/"):
                 try:
                     client = self.client_address[0]
@@ -133,13 +137,16 @@ class Handler(BaseHTTPRequestHandler):
             # 用户提前关页面/取消下载，不是错误
             pass
 
-    def _read_body(self):
+    def _read_body(self, path):
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except (TypeError, ValueError):
             length = 0
         if length <= 0:
             return b""
+        if path == "/api/workbench/feedback" and length > 16384:
+            self.close_connection = True
+            raise api.ApiError("跟进记录过长", 413)
         if length > config.MAX_UPLOAD_BYTES:
             raise api.ApiError(
                 "文件超过 %d MB 上限" % (config.MAX_UPLOAD_BYTES // 1024 // 1024), 413

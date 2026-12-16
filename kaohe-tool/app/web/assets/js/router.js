@@ -26,6 +26,7 @@
   }
 
   function moduleMeta(key) {
+    if (key === 'workbench') { return { label: '计划工作台', group: '计划' }; }
     return meta[key] || { key: key, label: key, group: '', route: '#/' + key };
   }
 

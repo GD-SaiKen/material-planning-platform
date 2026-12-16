@@ -210,6 +210,11 @@
   }
 
   HLH.api = {
+    workbench: function (cb) { get('/api/workbench', cb); },
+    workbenchHistory: function (order, cb) {
+      get('/api/workbench?order=' + encodeURIComponent(order), cb);
+    },
+    workbenchFeedback: function (payload, cb) { postJson('/api/workbench/feedback', payload, cb); },
     health: health,
     modules: modules,
     state: state,
